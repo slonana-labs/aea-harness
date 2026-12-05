@@ -1,6 +1,6 @@
 # Adversarial self-review: what the first design missed
 
-**Revision:** 0.2 · **Date:** 2026-12-05 · **Reviewed baseline:** `357b27a`.
+**Revision:** 0.3 · **Date:** 2026-12-05 · **Reviewed baseline:** `357b27a`, with multisig follow-up to `d505eeb`.
 **Scope:** design review and document refinement only. No implementation greenlight,
 deployment, funded experiment, or independent security audit is implied.
 
@@ -42,6 +42,7 @@ deliberate blockers for the affected release profile.
 | SR-20 | Medium | Is the cheapest tool necessarily the best or does repeated experience create a self-confirming ranking? | Stratify by task/exposure, preserve uncertainty, cap exploratory trials, track selection bias | AT-10/23, M3/M7 |
 | SR-21 | High | Will anyone pay more than the underlying tool's direct price? The design cannot assume a customer values the wrapper. | Product and unit-economics worksheet before planner implementation | M0 value gate, AT-09/23 |
 | SR-22 | Medium | Does one safe agent imply scalable deployment? Shared timer capacity and writable account locks can serialize work. | Multi-agent capacity and contention measurement; no scale claim from one-agent pilot | M0/M7 load gate |
+| SR-23 | High | Does an exact owner signer plus swarm quorum specify multisig custody? No: controller signing, rotation, delays, lost quorum, and global loader authority were missing. | Separate origin/admin authority, verified threshold controller, scoped operating capital, and distinct upgrade/swarm governance | AT-24–27, M0/M1/M6/M7 |
 
 ## 2. The biggest architectural correction: custody
 
@@ -205,6 +206,12 @@ hard failed-invocation bounds, or the proposed dispute integration.
 
 The original live-observation artifact remains a timestamped historical snapshot;
 this pass does not relabel it as a fresh RPC execution test.
+
+The multisig follow-up found a missed source section: the D book's cooperation
+appendix explicitly describes `coop_escrow.d` as permissioned m-of-n escrow. The
+earlier review should have called this out. It does not establish an available
+deployed controller ABI. [MULTISIG.md](MULTISIG.md) records that distinction and
+the authority lifecycle now required by the specification.
 
 ## 7. What changed and the next real gate
 

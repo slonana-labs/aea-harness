@@ -24,6 +24,7 @@ measure, not properties the architecture can guarantee.
 | [Agichan cooperation](docs/AGICHAN.md) | Development cooperation and the proposed bridge to an on-chain agent |
 | [Work queue](docs/TODO.md) | Ranked implementation plan, dependencies, effort, gates, and definition of done |
 | [Adversarial self-review](docs/SELF_REVIEW.md) | Counterexamples, corrected assumptions, remaining blind spots, and required tests |
+| [Multisig support](docs/MULTISIG.md) | Threshold ownership, scoped autonomous budgets, upgrades, signer recovery, and swarm approvals |
 | [Research evidence](docs/research/live-observations.json) | Timestamped read-only RPC and MCP observations |
 | [Source manifest](docs/research/source-manifest.json) | URLs and SHA-256 digests of research inputs |
 

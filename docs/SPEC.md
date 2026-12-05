@@ -1,6 +1,6 @@
 # AEA Harness specification
 
-**Version:** draft 0.2 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
+**Version:** draft 0.3 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
 Existing Slonana wire formats are identified separately from proposed harness
@@ -60,14 +60,16 @@ References: [Programs](https://slonana.com/docs/programs),
 
 ## 2. Identity, ownership, and account model
 
-Every agent has a stable `agent_id` derived from owner public key and an owner
-nonce under this program. The exact PDA seeds and bumps MUST be fixed in ABI
+Every agent has a stable `agent_id` derived from an immutable origin authority
+and creation nonce under this program. Current `admin_authority` is separate and
+may be a wallet or multisig controller PDA; rotation MUST NOT change agent identity.
+The exact PDA seeds and bumps MUST be fixed in ABI
 fixtures before M1; proposed seed domains are below. Seed components MUST use
 explicit length/domain separation and stay within runtime seed limits.
 
 | Account | Proposed seed domain | Owner and purpose |
 |---|---|---|
-| AgentCore | `aea-h2-agent`, owner, nonce | Harness; mode, phase, owner, policy revision, balances ledger, active IDs, cursors |
+| AgentCore | `aea-h2-agent`, origin authority, creation nonce | Harness; stable identity, current admin authority, mode, phase, policy revision, ledger, active IDs, cursors |
 | Policy | `aea-h2-policy`, agent ID | Harness; goals, limits, provider/adapter profiles, governance |
 | Treasury | `aea-h2-vault`, agent ID | System-owned PDA; unrestricted agent cash, never signed to a stranger |
 | TimerBond | `aea-h2-bond`, agent ID | System-owned PDA; sole authority for agent timers |
@@ -136,7 +138,7 @@ do not require a ninth Policy account during untrusted execution.
 
 Policy contains:
 
-- `owner`, `upgrade_policy`, `policy_epoch`, `goal_hash`, bounded goal text;
+- `admin_authority`, `authority_profile`, `upgrade_policy`, `policy_epoch`, `goal_hash`, bounded goal text;
 - allowed activity profiles and goal predicates;
 - per-action, per-provider, per-window, exploration, and maximum-loss limits;
 - liquid survival floor, cleanup floor, dispute floor, storage budget;
@@ -146,7 +148,12 @@ Policy contains:
 - inference cadence, backoff, freshness, deadlines, and exposure thresholds;
 - message and swarm limits, retention rules, and closure beneficiary.
 
-Owner authorization MUST verify the exact signer and agent association. A goal
+Owner authorization MUST verify the exact current administrative signer and agent
+association. In multisig mode this signer is the bound controller PDA executing
+an approved call through CPI, not an arbitrary member or a claimed approval list.
+Controller identity, verification semantics, and upgrade trust MUST pass Section
+18. References to "owner signer" below include this authenticated controller path.
+A goal
 change MUST NOT erase liabilities, evidence, adverse outcomes, or receipts.
 Policy increases or changes to adapters/endpoints MUST advance `policy_epoch`;
 pending requests and actions referring to an older epoch become unusable for new
@@ -200,6 +207,9 @@ before mutation decoding. Every mutation has an explicit typed error result.
 | `19` | AdvanceDispute | Public; evidence/deadline transitions through pinned adapter |
 | `1a` | CloseAgent | Owner under closure policy; zero obligations, timers and pending operations |
 | `1b` | ResumeScheduling | Public; restore due scheduling from funded eligible state, never resume owner-paused spending |
+| `1c` | ProposeAdminTransfer | Current administrative authority; bind new controller/profile, delay, expiry and current policy epoch |
+| `1d` | AcceptAdminTransfer | Proposed new authority; atomically accept an eligible transfer and invalidate stale administrative proposals |
+| `1e` | GuardianPause | Configured optional guardian; pause discretionary spending only, never stop kernel remedies or grant resume/withdraw rights |
 
 The implementation may split jobs/messages/agreements into separate programs to
 meet compute and account constraints. It MUST preserve these logical authority
@@ -628,6 +638,8 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | INV-18 | Already accepted obligations retain funded maintenance and terminal-record capacity independent of planning |
 | INV-19 | Goal, provider, recipe, or mode changes cannot reset cumulative exposure budgets |
 | INV-20 | Closed identities retain replay-prevention and receipt commitments; old callbacks cannot revive them |
+| INV-21 | Multisig administration executes only the exact current-epoch threshold-approved payload, within its delay and expiry |
+| INV-22 | Per-agent governance, program-wide upgrades, operating allocations, and kernel obligations retain distinct authority boundaries |
 
 ## 15. Verification and release acceptance
 
@@ -656,6 +668,10 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | AT-21 reciprocal obligations | Agent as provider loses a valid case, refunds, responds to evidence, and cannot veto settlement by pausing or going insolvent |
 | AT-22 restart and deadlines | All-timer loss reports external wake requirement; permissionless restart preserves pause; slot boundaries and delayed fulfillment race safely |
 | AT-23 economic ablation | Controlled versus external revenue, cold-start exploration, zero/negative burn, storage growth, and correlated-provider failure do not create false profitability |
+| AT-24 multisig authorization | Exact threshold, distinct eligible approvals, controller PDA signer, replay domains, changed payload/account rejection, and racing execution |
+| AT-25 governance lifecycle | Rotation invalidates old proposals without changing agent ID; withdrawal of approvals resets readiness; delay/expiry and lost quorum behave explicitly; guardian cannot resume or spend |
+| AT-26 upgrade governance | Approved code/buffer hash enforced; no deployer-key bypass; global versus per-agent authority disclosed; controller upgrade paths reviewed; kernel protections survive |
+| AT-27 autonomous and swarm control | Routine work needs no member co-signing within its allocation; reserves remain outside harness authority; milestone threshold cannot skip verification or rewrite refunds |
 
 Property tests SHOULD exercise conservation, reservation soundness, at-most-once
 effects, lifecycle reachability, and parser limits. Fault injection MUST target
@@ -875,3 +891,50 @@ uncorrelated votes or demonstrated independent demand. Bootstrap swarms use boun
 and objective milestone verification; they do not claim permissionless sybil-proof
 governance. Evidence-backed customer experiments and ablations, rather than address
 counts or repeated model agreement, support any later profitability claim.
+
+## 18. Multisig and scoped governance
+
+[MULTISIG.md](MULTISIG.md) defines the proposed controller integration, roles, and
+proposal lifecycle. These requirements are normative for the multisig profile:
+
+1. Store stable origin identity separately from current administrative authority.
+   Support a single-key development profile and a verified controller-PDA profile.
+   Do not treat an SPL-token multisig or a named third-party product as a generic
+   controller without verifying its Slonana deployment, ABI, and authority scope.
+2. The controller MUST verify `1 <= m <= n`, unique eligible members, authenticated
+   approvals, exact payload/account commitments, domain separation, configuration
+   epoch, threshold-ready delay, expiry, and one successful execution. Invalid
+   thresholds are rejected, not clamped. Initial approvals are recorded on chain;
+   a PDA member approves by CPI and a wallet member by transaction signature.
+3. Before execution, approval revocation or membership change MUST invalidate
+   stale readiness. Regaining quorum restarts the delay. Rotated configurations
+   invalidate old proposals; replacing an admin controller requires the old
+   authority's valid delayed authorization and the new authority's acceptance.
+   The transition is atomic and leaves no ownerless intermediate state.
+4. Governance instructions execute through the verified controller with its PDA
+   signer. A generic untrusted tool-call path MUST NOT be able to supply that
+   authority or turn inferred/model-provided text into approval. Required admin
+   accounts are measured separately from autonomous eight-account timer phases.
+5. Routine autonomous actions use an already authorized operating allocation.
+   They MUST NOT require a fresh human quorum. Controller-held strategic reserves
+   are outside the harness's signer authority. Allocated money remains exposed to
+   harness upgrades; a stronger allowance claim needs separate immutable enforcement.
+6. Loader upgrade governance MUST be identified separately from per-agent owner
+   governance. Every agent on a shared deployment is affected by that loader
+   authority. Execution binds approved code bytes and buffer identity and rejects
+   substitution. No retained deployer or controller emergency key may bypass the
+   advertised threshold. Controller upgrade powers are part of the disclosed trust.
+7. The immutable obligation kernel has no multisig override of existing customer
+   terms. Swarm approval likewise cannot bypass its acceptance verifier or change
+   already funded milestone rights without the contract's amendment consent.
+8. An optional guardian can pause new discretionary spending only. Normal quorum
+   controls resumption. Quorum loss never automatically lowers m or grants a
+   single-key rescue; any alternate recovery authority must be precommitted with
+   its own delay and disclosed risk. Kernel remedies remain available independently.
+
+The first human governance proposal is 2-of-3 independent keys with configured
+delays for high-impact actions. Actual members, delay lengths, code identities,
+and recovery policy are deployment configuration requiring explicit owner choice
+at that stage; this document creates no wallets or assumed approvals. An on-chain
+agent or nested controller counts as one registered member, not as its internal
+N signers, and does not establish independence from other registered members.

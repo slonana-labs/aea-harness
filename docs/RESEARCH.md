@@ -328,3 +328,32 @@ diagrams, 24 relative links, the JSON example, and both existing research JSON
 artifacts. The review's receipt-rent and repeated-budget arithmetic examples were
 checked separately. These validate the review package, not the proposed runtime
 mechanisms or their economic performance.
+
+## 11. Multisig follow-up, revision 0.3
+
+The owner asked about multisig after `d505eeb`. Re-reading the D book's cooperation
+appendix found `coop_escrow.d`, explicitly described as permissioned m-of-n escrow.
+The initial research had fetched this material but missed that section. It is a
+reference mechanism, not a verified deployed controller or loader integration.
+The book's threshold clamping is intentionally replaced with rejection of invalid
+thresholds in the proposed production profile.
+
+The full [book Markdown](https://slonana.com/d-book.md) was fetched again for this
+pass; SHA-256:
+`29096eb882d1ba61c6aa4b351599d466d92ebed6b1ce77f2cdacd48973d0b6df`.
+Program and AEA documentation were reopened, and public multisig references were
+searched. No particular multisig deployment, external product, wallet UI, or
+controller-to-loader transaction was verified during this pass. Existing live
+RPC observations remain historical and were not silently refreshed.
+
+[MULTISIG.md](MULTISIG.md) adds controller-PDA ownership, stable origin identity,
+independent upgrade governance, scoped autonomous capital, exact proposal
+approval, timelocks, rotation, guardian limits, quorum-loss behavior, and swarm
+thresholds. SPEC AT-24–27 gate those claims. The recommendation is to reuse a
+verified controller where possible and explicitly scope a separate D controller
+if no suitable implementation exists. No keys were generated or funds allocated.
+
+Revision 0.3 documentation checks passed: eight Markdown files, ten Mermaid
+diagrams, 31 local links, JSON parsing, table consistency, and unique IDs for
+27 acceptance tests, 22 invariants, and 23 review findings. Runtime multisig and
+loader tests remain unexecuted implementation gates.

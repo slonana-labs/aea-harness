@@ -1,6 +1,6 @@
 # Work queue and review gates
 
-**Status:** design package refined to revision 0.2 after adversarial review; implementation awaits the owner's explicit
+**Status:** design package refined to revision 0.3 with multisig governance; implementation awaits the owner's explicit
 greenlight. Estimates below are engineering effort for one experienced contributor,
 not a promised delivery date. External dependencies can dominate elapsed time.
 
@@ -27,6 +27,11 @@ Revision 0.2 increases the M0/M1/M4 effort ranges because the self-review expose
 missing custody and maintenance mechanisms. The changes and remaining blockers
 are in [SELF_REVIEW.md](SELF_REVIEW.md). An unsupported mechanism is a gate failure,
 not an implied extension of these estimates.
+
+Revision 0.3 adds [multisig authority](MULTISIG.md) to M0/M1 and upgrade review.
+The listed effort ranges assume a compatible reviewed controller can be reused.
+If a new D controller is required, re-estimate that separate scope before coding;
+do not hide a new custody subsystem inside the existing estimates.
 
 ## 2. This review deliverable
 
@@ -82,6 +87,9 @@ runtime cannot meet its stated properties.
   establish what the runtime actually bounds about one-shot failed invocations.
 - [ ] Measure multiple-agent timer capacity and writable-account contention;
   include rescue scheduling and rotations, not only one happy-path agent.
+- [ ] Identify a controller for m-of-n ownership; verify code/upgrade trust, proposal
+  ABI, distinct approvals, CPI PDA signing, and loader upgrade compatibility on SLON.
+  Review the book's `coop_escrow.d` reference without assuming a deployed ABI.
 
 **Exit gate:** AT-01–04 substrate checks pass, with measured account/compute
 budgets and one functioning inference payment profile. If a capability is absent,
@@ -118,12 +126,19 @@ reserves obligations, and survives interruptions before touching unknown tools.
   closure tombstones, and replay attempts against a closed generation.
 - [ ] Implement rescue-timer retention and `ExternalWakeRequired`; public restart
   must not resume owner-paused spending or depend on a deposit invoking code.
+- [ ] Separate origin identity from current administration; support controller-PDA
+  authorization, delayed two-phase admin transfer, optional pause-only guardian,
+  stale-proposal invalidation and explicit no-quorum recovery behavior.
+- [ ] Prove ordinary agent work proceeds within an allocated budget without member
+  signatures, while the controller's unallocated strategic reserves stay inaccessible.
 
 **Exit gate:** INV-01–05, INV-10–14; AT-07/08/14 relevant portions. The same state
 and inputs produce the same next state. Restart requires account reads, not a
 local private log. No untrusted callee is yet given authority.
 AT-16/18/19/20/22 apply to the implemented core paths. Retry metrics distinguish
 committed logical attempts from unknown rolled-back invocation counts.
+AT-24/25/27 are also required for the implemented administrative profile; a
+single-key prototype must not be advertised as multisig-protected.
 
 ## 5. M2 — discovery and safe action
 
@@ -262,6 +277,8 @@ work, settle contributions, and remember counterparties.
   test duplicate relay and branch-reversal cases and any correction behavior.
 - [ ] Report correlated/unknown ownership and model dependencies; use bounded
   membership and objective verification without claiming sybil-proof independence.
+- [ ] Bind member threshold approvals to exact swarm milestone proposals; test
+  nested controller/PDA members, quorum loss, rotation, and independent refund rules.
 - [ ] Compare one multi-agent job to the same job solved solo, including inference,
   coordination, verification, communication, capital lock, and failed attempts.
 
@@ -273,6 +290,9 @@ cover mirror finality and cooperation experiments with correlated providers.
 
 - [ ] Review signer propagation, parser boundaries, executable pinning, economics,
   reentrancy, dispute authority, upgrade powers, and custody with an independent reviewer.
+- [ ] Audit per-agent versus shared-program upgrade governance, exact upgrade
+  bytes/buffer checks, controller upgrade paths, and remaining deployer/emergency
+  keys; verify multisig claims with AT-24–27 before releasing that profile.
 - [ ] Run property/state-machine tests and full runtime failure injection; verify
   receipts against external transaction/account reads where possible.
 - [ ] Reproduce builds; publish program/ABI/toolchain hashes and manifest.
@@ -287,7 +307,7 @@ cover mirror finality and cooperation experiments with correlated providers.
 - [ ] Publish a concrete go/no-go report. Do not expand capital merely because
   transactions succeed or a few early tasks were profitable.
 
-**Exit gate:** all applicable AT-01–23 pass, full-vision limitations are explicit,
+**Exit gate:** all applicable AT-01–27 pass, full-vision limitations are explicit,
 and the owner authorizes any larger deployment/funding stage. Substrate changes
 that break measured assumptions reopen M0 for the affected capability.
 

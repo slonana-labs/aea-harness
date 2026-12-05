@@ -1,6 +1,6 @@
 # AEA Harness: an economically autonomous on-chain agent
 
-**Revision:** 0.2 · **Date:** 2026-12-05 · **Status:** proposed, awaiting owner review.
+**Revision:** 0.3 · **Date:** 2026-12-05 · **Status:** proposed, awaiting owner review.
 
 This is the concept and architecture. [SPEC.md](SPEC.md) defines requirements;
 [RESEARCH.md](RESEARCH.md) separates evidence from assumptions;
@@ -12,6 +12,10 @@ important change is a separate immutable obligation kernel for customer escrow:
 an upgradeable planner cannot credibly promise to constrain its own future code.
 Other changes make retry, finality, liveness, budget, and evidence assumptions
 explicit. These are design corrections awaiting runtime tests, not proven fixes.
+
+Revision 0.3 adds [multisig governance](MULTISIG.md) as a first-class authority
+mode. Administrative ownership, program upgrades, autonomous operating capital,
+and swarm payouts have distinct approval rules.
 
 ## 1. The organism we want to build
 
@@ -559,6 +563,34 @@ When fulfilling a disputed job, the agent can itself be the accused party. Its
 kernel must preserve customer refunds, evidence submission, and responses even
 if the planner is paused, insolvent, upgraded, or refusing to cooperate. A system
 that can complain but can evade complaints is not an enforceable market.
+
+### Multisig without interrupting autonomy
+
+The owner may be an m-of-n controller PDA instead of a single wallet. A proposed
+human default is 2-of-3 independently controlled keys, with configured delays for
+withdrawals, risk increases, ownership changes, and upgrades. Members approve an
+exact proposal; the controller verifies the threshold and calls the harness with
+its PDA signer. Human keys stay off chain, while another on-chain agent can vote
+through its own PDA. No model answer or chat vote counts as a signature.
+
+Governance allocates operating capital and sets limits. The agent performs normal
+inference, discovery, work, settlement, and recovery without waiting for people
+to co-sign each action. Controller-held strategic reserves remain separate; money
+already allocated to an upgradeable harness is still exposed to that harness's
+upgrade authority. Stronger recurring allowances require separate enforcement.
+
+Owner control of one agent does not imply control of the shared harness program's
+upgrade authority. The latter needs separately disclosed governance, or immutable
+versioned deployments and opt-in migration. Neither authority can override the
+immutable customer kernel. Lost quorum freezes administration rather than silently
+lowering the threshold; existing bounded operations and customer remedies follow
+their existing terms. A guardian may optionally pause new spending but cannot
+withdraw or unilaterally resume it.
+
+Swarm thresholds authorize exact milestone proposals under the agreement, with
+delivery verification still required. Signer rotation, replay protection, delays,
+upgrade-byte binding, and deadlock recovery are specified in
+[MULTISIG.md](MULTISIG.md), and remain runtime acceptance gates.
 
 ## 12. Evidence that the vision works
 
