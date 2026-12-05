@@ -169,6 +169,21 @@ Runtime call-depth or instruction-context checks MUST be established in M0.
 If unavailable, the implementation MUST demonstrate an equivalent reentrancy
 guard and account-exclusion proof; otherwise generic untrusted CPI stays disabled.
 
+### Ordered operating objective
+
+Policy MUST enforce this priority: authorization and custody invariants; funded
+and due contractual maintenance; pause/term/stop constraints; admissible productive
+work; separately capped exploration. A lower-priority benefit MUST NOT justify
+violating an earlier condition. Maintenance can proceed only through its permitted
+bounded transitions; an imminent deadline does not authorize arbitrary spending.
+
+The policy MUST bind mandate-end and last-admission conditions, maximum retained
+operating reserves and any contractual distribution obligations. It MUST NOT extend
+its term by opening new jobs, reclassify distributable claims as survival capital,
+or reset cumulative exposure through a new goal. A model can select among valid
+candidates, not rewrite this objective. [FIRST_SERVICE.md](FIRST_SERVICE.md) defines
+the reference priority flow and its terminal outcomes.
+
 ## 4. Proposed public harness instructions
 
 These are new ABI assignments for this repository, not the old harness's opcodes.
@@ -538,6 +553,34 @@ hash without available evidence bytes is insufficient. Freezing the harness or
 adding an independently immutable receipt store is required before claiming that
 all agent experience is resistant to a malicious harness upgrade.
 
+### Fixed-cohort calibration profile
+
+The reference collection estimator uses a predeclared fixed cohort of at most 32
+comparable admitted jobs. Cohort size, membership rule, service class, code/schema/
+configuration, payment and verifier identities MUST be committed before outcomes
+are used. The cohort MUST contain every job admitted to it; selectively omitting
+losses or changing its size after observing outcomes is forbidden.
+
+Only mature cohorts can support normal economic admission. Pending contracts stay
+visible and reserved; a contractual terminal cutoff without collection counts as
+noncollection for economics, not automatically as misconduct. Historical loss and
+relationship records survive a new cohort or deployment identity.
+
+The estimator is the exact one-sided 95% binomial lower bound, provided through
+an independently verified versioned integer lookup table for valid success/total
+pairs, rounded downward to basis points. Zero observations yield zero positive
+collection confidence. Native D execution uses checked integer lookup and monetary
+arithmetic; no model-generated probability or floating-point library is trusted.
+
+Policy MUST define freshness and comparability invalidation. Material code changes,
+known correlated incidents, stale evidence or unestablished comparability prevent
+using the table as a calibrated confidence claim. Even eligible cohorts depend
+on statistical assumptions and do not guarantee future delivery. Repeated testing,
+cohort shopping and dynamic selection cannot be advertised as perpetual 95% safety.
+Unknown profiles may use only a separately authorized loss-bounded trial or decline.
+All normal actions still require the economic hurdle and hard exposure limits.
+[NIST confidence intervals](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm).
+
 ## 11. Jobs and revenue settlement
 
 The first new job profile MUST use a bounded pre-funded agreement with a
@@ -562,6 +605,33 @@ An adapter for existing `aea_tasks` MUST preserve its actual semantics:
 and documented cancellation after deadlines. It MUST NOT represent that profile
 as payment-guaranteed or dispute-protected. PDA-worker and create-with-seed CPI
 compatibility MUST be tested before autonomous use.
+
+### Funded request and quote matching
+
+The reference service is [BoundedAggregateV1](FIRST_SERVICE.md): at most eight
+unique fixed-width public records, checked integer aggregation, complete on-chain
+output and an immutable predicate. Its input/output semantics and accounting
+fixtures are normative for that profile; commercial demand remains a separate gate.
+
+A customer request MUST bind its authenticated owner, nonce/domain, service/input,
+funding, maximum price, acceptance expiry and refund destination. Request indexing
+MUST use bounded pages and verify the actual request's owner and funding. Index
+entries, external search results and duplicate listings cannot create liabilities.
+
+The reference bounds are eight scanned candidates per round and four eligible
+quotes per request, subject to M0 measurements. Quotes bind request, provider
+identity/generation, exact terms, price, expiry and material policy/code state.
+Publishing a quote MUST NOT occupy the one active job slot or authorize execution.
+Customer selection plus provider authorization MUST atomically reserve capacity
+and maximum costs, lock the accepted price, bind the worker and resolve surplus
+funding. Any failure rolls back acceptance without a partially assigned job.
+
+Request/quote storage is sender-funded and bounded. Expiry, repeated selection,
+competing workers, changed state, exhausted capacity and duplicate transactions
+MUST have deterministic outcomes. No more than one accepted worker or payout may
+exist for the same contract. The job program's concrete encoding and any additional
+instruction requirements MUST be frozen after measured CPI/account feasibility;
+this logical matching protocol does not assert an existing AEA order-book API.
 
 ## 12. Dispute adapter contract
 
@@ -647,6 +717,9 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | INV-23 | Settlement proves exactly the accepted service predicate, with input, version, attribution and availability requirements intact |
 | INV-24 | Partial workflow completion preserves earned entitlements and remaining liabilities; compensation never creates new unapproved authority |
 | INV-25 | An evidence source, protocol descriptor, or transport identity cannot silently become a verifier, spending authority, or independent party |
+| INV-26 | Ordered objectives preserve custody, due remedies and mandate limits ahead of productive work or exploration |
+| INV-27 | A funded request accepts one exact contract atomically with funding, worker identity and agent capacity |
+| INV-28 | Economic confidence uses complete eligible cohorts and declared assumptions; unknown or stale evidence cannot invent normal spending authority |
 
 ## 15. Verification and release acceptance
 
@@ -684,6 +757,9 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | AT-30 partial workflow | Failure after a paid milestone preserves its earned payout, bounds replacement/compensation, refunds eligible remainder, and cannot duplicate subcontractor payment |
 | AT-31 authority and protocol mapping | MCP/A2A/agichan text and external service status cannot grant credentials, create accepted contracts or release funds; restricted data and unsupported work are rejected |
 | AT-32 product pilot | One declared UC-01–03 product completes verifiable paid work against its direct-tool baseline; no demand, thin margin, unavailable evidence and capacity exhaustion produce defined rejection/conservation outcomes |
+| AT-33 funded matching | Spoofed queue entry, unfunded/expired request, racing quote acceptance, excess funding, duplicate selection and full agent slot cannot create partial or duplicate contracts |
+| AT-34 objective priority | Profitable advice cannot outrank a due remedy, pause or mandate expiry; reserve relabeling and fresh jobs cannot evade distributions or wind-down |
+| AT-35 calibrated evidence | Zero/missing observations, omitted losses, immature cohorts, changed versions, correlation and stale bounds fail admission; every lookup matches independent reference vectors with downward rounding |
 
 Property tests SHOULD exercise conservation, reservation soundness, at-most-once
 effects, lifecycle reachability, and parser limits. Fault injection MUST target

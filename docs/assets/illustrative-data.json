@@ -1,0 +1,77 @@
+{
+  "kind": "illustrative_design_examples_not_live_measurements",
+  "units": "abstract accounting units",
+  "job": {
+    "initial": {
+      "agentLiquid": 100,
+      "customerEscrow": 120,
+      "retainedRent": 20
+    },
+    "outcomes": [
+      {
+        "label": "Request refunded",
+        "values": [
+          100,
+          120,
+          0,
+          20
+        ]
+      },
+      {
+        "label": "Verified delivery",
+        "values": [
+          130,
+          0,
+          90,
+          20
+        ]
+      },
+      {
+        "label": "Early failure",
+        "values": [
+          60,
+          120,
+          40,
+          20
+        ]
+      },
+      {
+        "label": "Deadline failure",
+        "values": [
+          10,
+          120,
+          90,
+          20
+        ]
+      },
+      {
+        "label": "Refund + case + recovery",
+        "values": [
+          35,
+          120,
+          65,
+          20
+        ]
+      }
+    ]
+  },
+  "financing": {
+    "customerPayment": 120,
+    "investorPrincipal": 80,
+    "investorSuccessReceipt": 88,
+    "operatorCosts": 10,
+    "operatorSuccessReceipt": 32
+  },
+  "risk": {
+    "alpha": 0.05,
+    "allSuccessSampleSizes": [
+      8,
+      16,
+      24,
+      30,
+      32
+    ],
+    "breakEvenNumerator": 80,
+    "breakEvenDenominator": 88
+  }
+}

@@ -56,6 +56,8 @@ rights/solvency/launch scopes, not additions to the bootstrap service budget.
 - [x] Define threat cases, enforcement mechanisms and discriminating experiments.
 - [x] Specify multisig control, protected obligations and autonomous allocations.
 - [x] Define industry hypotheses, concrete service scenarios and evidence profiles.
+- [x] Specify a bounded reference service, funded matching, complete outcome ledger,
+  ordered objective, calibration profile and human/machine interface contract.
 - [ ] Owner reviews and greenlights implementation.
 
 Documentation validation, Git revision, and push status are reported with the
@@ -94,7 +96,10 @@ runtime cannot meet its stated properties.
 - [ ] Establish a first customer problem, quoted price, acceptance predicate,
   competitor/direct-tool baseline, and full-cost worksheet before planner work.
   Treat controlled-wallet payments as mechanics, not evidence of outside demand.
-- [ ] Select exactly one of UC-01–03. Record buyer, trigger, input rights, canonical
+- [ ] Build measured fixtures for [BoundedAggregateV1](FIRST_SERVICE.md), including
+  its 323-byte maximum input, 347-byte maximum output, malformed/overflow cases
+  and every outcome ledger. Keep these arithmetic inputs separate from measured costs.
+- [ ] Select exactly one of UC-01–03 for the commercial pilot. Record buyer, trigger, input rights, canonical
   deliverable, causal attribution, availability, liability cap, refund and evidence
   requirements. Prove these fit the account/compute/storage envelope.
 - [ ] Demonstrate willingness to fund the service on SLON without assuming fiat,
@@ -126,6 +131,8 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [ ] Implement explicit header/payload codecs and golden vectors, including
   unknown versions, malformed lengths, aliasing, integer overflow, and zero rules.
 - [ ] Implement AgentCore, Policy, Treasury, TimerBond, purses, and account creation.
+- [ ] Enforce the ordered objective, last-admission/mandate slots, protected
+  distributions where applicable and bounded survival reserves; test AT-34.
 - [ ] Implement lifecycle modes, pause/resume, goal/policy epochs, free-only
   withdrawals, initial activation, and wind-down rules.
 - [ ] Implement pure transition functions and fixed-capacity effect plans.
@@ -216,7 +223,11 @@ results influence future choices without corrupting authority or accounting.
   loss caps, checked deficit arithmetic, zero-burn handling, and paid exploration
   that is never counted as estimated operating revenue.
 
-**Exit gate:** AT-04/08/10/13; INV-06/08/09/11/12. A recorded bad outcome changes
+- [ ] Implement the fixed-cohort calibration profile: predeclared comparable jobs,
+  mature complete outcomes, verified integer lower-bound table, freshness and
+  dependency invalidation. AT-35 includes selection bias and correlated failures.
+
+**Exit gate:** AT-04/08/10/13/35; INV-06/08/09/11/12. A recorded bad outcome changes
 selection; an already satisfied goal does not buy redundant actions. Oracle and
 provider fees reconcile, including failures and refunded deposits.
 AT-17/19/23 test finality boundaries, non-resettable budgets, and cold-start economics.
@@ -228,6 +239,9 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
 
 - [ ] Select a narrow maintenance/composition service with a paying customer and
   an on-chain acceptance predicate. Validate demand before optimizing a market.
+- [ ] Implement funded request pages and bounded quotes with sender-funded storage,
+  expiry and authenticated terms. AT-33 races selection against capacity, funding
+  changes and duplicate transactions; acceptance must commit atomically.
 - [ ] Implement fixed quote, prepaid job escrow, input binding, deadline, result,
   verification, payout, refund, and storage/rent lifecycle.
 - [ ] Implement the selected Section 19 ServiceContract profile with canonical
@@ -248,6 +262,9 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
   the next cycle using only collectible earned proceeds.
 - [ ] Exercise no-demand, refused-acceptance, deadline, customer-cancel, and
   provider-outage cases. Obligations must survive owner pause and goal changes.
+- [ ] Build buyer/operator views and equivalent typed reads from the same canonical
+  contracts: exact authorization, paid versus locked money, evidence and independent
+  remedies. Run the FIRST_SERVICE journeys without relying on a privileged UI.
 - [ ] Report external revenue, operating profit, subsidies, locked capital,
   return per job, and risk-adjusted margin against deterministic baselines.
 
@@ -256,7 +273,8 @@ cycle demonstrates the mechanism, not long-term sustainability. If the market
 will not pay the full costs, report that result and change the product or stop.
 AT-15/16/21/22/23 are mandatory before claiming protected customer custody or
 self-funding service. AT-28/29/32 must pass for the selected native product;
-AT-31 must reject unsupported transports/data/work. Show both agent-as-buyer and
+AT-31 must reject unsupported transports/data/work; AT-33–35 cover demand matching,
+objective priority and eligible risk evidence. Show both agent-as-buyer and
 agent-as-seller obligations. Run the single-agent product pilot under a separate
 explicit budget/deployment authorization; the full M7 swarm pilot remains later.
 
@@ -346,7 +364,7 @@ verified evidence profile, so a native fixture may prove swarm mechanics first.
 - [ ] Publish a concrete go/no-go report. Do not expand capital merely because
   transactions succeed or a few early tasks were profitable.
 
-**Exit gate:** all applicable AT-01–32 pass, full-vision limitations are explicit,
+**Exit gate:** all applicable AT-01–35 pass, full-vision limitations are explicit,
 and the owner authorizes any larger deployment/funding stage. Substrate changes
 that break measured assumptions reopen M0 for the affected capability.
 
@@ -365,7 +383,9 @@ that break measured assumptions reopen M0 for the affected capability.
 | Profitable agentic swarms | DESIGN 10/12; SPEC 13 | M6/M7: enforceable milestones and full-cost solo comparison |
 | Survive outages and conserve funds | DESIGN 5/7/11; SPEC 5/8/9 | M1/M3/M7: bounded loss, hibernation, and state-based recovery |
 | Multisig ownership and scoped autonomy | MULTISIG; SPEC 18 | M0/M1/M6/M7: AT-24–27 and explicit authority inventory |
-| Useful industry service | DESIGN 13; SPEC 19 | M0/M4/M7: selected UC-01–03, AT-28/29/32 and buyer-value evidence |
+| Useful industry service | DESIGN 13; SPEC 19; FIRST_SERVICE | M0/M4/M7: reference ledger, selected commercial UC-01–03, AT-28/29/32 and buyer-value evidence |
+| Find funded work and reserve capacity | FIRST_SERVICE 3; SPEC 11 | M4: AT-33 and atomic request/quote acceptance |
+| Prioritize obligations and estimate risk | FIRST_SERVICE 6/7; SPEC 3/10 | M1/M3/M4: AT-34/35 and complete calibration fixtures |
 | Partial work and external boundaries | DESIGN 13; SPEC 19; AGICHAN | M4/M6: AT-30/31, bounded remedies and explicit transport mappings |
 
 The final system is done only when these behaviors are implemented, measured,
@@ -378,7 +398,7 @@ package alone; implementation begins after the owner's greenlight.
 |---:|---|---|---|---|
 | 1 | UC-01 upkeep: attributable job/worker receipt, eligible target and funded buyer | Small native result with measurable recurring value | Within M0 value investigation; actual target and buyer required | Unverified candidate |
 | 2 | UC-02 compatibility: bounded fixture set and independent checkable report | Helps buyers avoid incompatible deployments | Alternative M0 product; verifier cost and version pinning required | Unverified fallback |
-| 3 | UC-03 transformation: canonical small inputs and economical deterministic verifier | Tests useful tool composition | Alternative M0 product; rights, availability and cost bounds required | Unverified fallback |
+| 3 | UC-03 transformation: BoundedAggregateV1 reference contract, plus an outside buyer/value test | Supplies complete accounting and deterministic acceptance fixtures | M0/M4 reference work; commercial selection still requires actual demand | Reference specified; market unverified |
 | 4 | UC-06/12 swarm: same output under solo and three-member budgets | Tests specialization after single-agent value exists | M6 scope; M4/M5, four-milestone cap, AT-30/31 | Deferred |
 | 5 | UC-04–11 external/subjective applications | Broadens potential buyer base | Separately estimated profiles after native pilot; explicit owner scope | Hypotheses only |
 
@@ -397,7 +417,7 @@ requirements, not executed runtime results.
 
 | Priority | Work | Impact | Effort / dependency | Status |
 |---:|---|---|---|---|
-| 1 | Approve one DAO/financing model and rights specification | Defines what capital buys and which code must enforce it | Separate owner design gate; no funds required | Proposed |
+| 1 | Review the fixed closed-end participation class and fill actual offer parameters | Defines concrete rights, costs, maturity and capital limits | Separate owner design gate; no funding or offering authorized | Reference terms specified; parameters and launch unresolved |
 | 2 | Publish reproducible agent profiles and economic metrics | Lets humans and agents assess real work before financing | Depends on harness M4 receipts; scope after data-layout measurements | Not implemented |
 | 3 | Prove vault, controller and claim/token substrate | Establishes custody, issuance and accounting feasibility | Dedicated D/ABI spike; cannot assume M0 already proved token finance | Unverified |
 | 4 | Simulate a fixed-cap closed-end round and four bounded allocations | Exercises capital-to-work-to-return mechanism without public solicitation | After rights design and DS-01–20 fixtures; estimates follow spike | Proposed |

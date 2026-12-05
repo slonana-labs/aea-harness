@@ -83,7 +83,7 @@ wallet signatures remain off chain. The agent instead publishes authoritative
 messages through a proposed on-chain inbox/outbox interface.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Human["Owner and coding-agent sessions"] <--> Room["Agichan encrypted room"]
     Room <--> Adapter["Optional authorized transport adapter"]
     Adapter --> In["Inbound message with explicit provenance"]

@@ -37,7 +37,7 @@ deliberate blockers for the affected release profile.
 | SR-17 | High | Do privacy or secret-vote assumptions survive fully public prompts and state? No. | Public-information threat model; no confidential execution promise; front-running-aware quote binding | AT-17/18, M3/M6 |
 | SR-18 | Medium | Can unadmitted registry/message spam force an outcome record or storage purchase for every input? | Bounded counters before admission; reserve durable receipts only for admitted logical work | AT-16/20, M1/M6 |
 | SR-19 | High | Can a tool return a plausible result and approve itself? Yes unless the verifier is independent of its claim. | Immutable acceptance predicate/verified evidence; beneficiary-controlled adjudication is explicit trust | AT-15/21, M4/M5 |
-| SR-20 | Medium | Is the cheapest tool necessarily the best or does repeated experience create a self-confirming ranking? | Stratify by task/exposure, preserve uncertainty, cap exploratory trials, track selection bias | AT-10/23, M3/M7 |
+| SR-20 | Medium | Is the cheapest tool necessarily the best or does repeated experience create a self-confirming ranking? | Stratify by task/exposure, preserve uncertainty, cap exploratory trials, track selection bias | AT-10/23/35, M3/M7 |
 | SR-21 | High | Will anyone pay more than the underlying tool's direct price? The design cannot assume a customer values the wrapper. | Product and unit-economics worksheet before planner implementation | M0 value gate, AT-09/23 |
 | SR-22 | Medium | Does one safe agent imply scalable deployment? Shared timer capacity and writable account locks can serialize work. | Multi-agent capacity and contention measurement; no scale claim from one-agent pilot | M0/M7 load gate |
 | SR-23 | High | Does an exact owner signer plus swarm quorum specify multisig custody? No: controller signing and its entire authority lifecycle need proof. | Separate origin/admin authority, verified threshold controller, scoped operating capital, and distinct upgrade/swarm governance | AT-24–27, M0/M1/M6/M7 |
@@ -49,7 +49,9 @@ deliberate blockers for the affected release profile.
 | SR-29 | High | Can an industry integration silently expose credentials or sensitive evidence? | Public-input default, explicit external custodian/executor, reject incompatible disclosure requirements | AT-31, M2/M6 |
 | SR-30 | High | Do remote completion status, valid signatures, or a familiar protocol establish paid delivery and independent truth? | Explicit transport mappings and evidence profiles; no automatic status-to-payment conversion | AT-29/31, M2/M4/M6 |
 | SR-31 | Medium | Can a compelling list of industries hide the absence of one paying customer? | One selected product, direct-tool baseline, collection/capital metrics and no-demand stop rule | AT-32, M0/M4/M7 |
-| SR-32 | High | Can two valid quotes both sell the only job slot or an obsolete supplier price? | Atomic acceptance/reservation, bounded outstanding offers, expiry and state recheck | AT-28/32, M4 |
+| SR-32 | High | Can two valid quotes both sell the only job slot or an obsolete supplier price? | Atomic acceptance/reservation, bounded outstanding offers, expiry and state recheck | AT-28/32/33, M4 |
+| SR-33 | High | Can survival or a profitable opportunity justify delaying a due remedy or extending a fixed mandate? | Ordered objective, protected distributions, bounded reserves and no new liabilities after last admission | AT-34, M1/M4 |
+| SR-34 | High | Can a short winning streak or selected completed jobs manufacture confidence? | Predeclared complete cohorts, independent integer reference vectors, comparability/freshness checks and correlation invalidation | AT-35, M3/M7 |
 
 ## 2. Custody and upgrade authority
 

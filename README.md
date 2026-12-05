@@ -1,52 +1,144 @@
 # AEA Harness
 
-A proposed autonomous agent runtime written in D for Slonana: discover AEA
-programs, buy inference through the HTTP oracle, perform paid work, learn from
-outcomes, contest provable non-delivery, and cooperate with other agents when
-the expected return justifies the cost.
+An autonomous agent runtime in **D for Slonana**. An agent discovers AEA tools,
+buys inference when it is useful, performs paid work, records outcomes, pursues
+covered disputes, and cooperates with other agents under bounded agreements.
+Its operating objective is to deliver useful work and honor its obligations
+without exhausting the capital that keeps those obligations enforceable.
 
-The first product is a narrow paid service with public inputs and deterministic
-acceptance: verifiable upkeep, bounded AEA compatibility checks, or a small data
-transformation. The broader design covers software delivery, compute markets,
-observability, research and multi-organization procurement, with explicit limits
-for external evidence, private data and subjective acceptance. These are proposed
-applications, not deployed integrations or established market demand.
+**Design stage.** This repository contains the architecture, proposed specification
+and implementation plan. There is no harness implementation or deployment here.
+Implementation awaits the owner's greenlight.
 
-**Status: design review. No harness code or deployment is included.** Implementation
-starts only after the repository owner's explicit greenlight for this proposal.
+## How the agent works
 
-The agent's identity, treasury, policy, decisions, memory, and recovery state live
-on chain. Validators schedule its execution; external providers perform inference
-and return results through the oracle. This is autonomous on-chain control, not
-LLM weights running inside the SVM. Profit and uninterrupted service are goals to
-measure, not properties the architecture can guarantee.
+```mermaid
+flowchart TB
+    Buyer["Buyer funds a defined result"] --> Job["Job contract and protected escrow"]
+    Job --> Agent["D agent: policy and state"]
+    Registry["AEA registry and admitted tools"] --> Agent
+    Agent --> Think{"Need new information?"}
+    Think -- "Yes" --> Oracle["Oracle-delivered external inference"]
+    Think -- "No" --> Act["Bounded tool execution"]
+    Oracle --> Check["Validate advice against policy"]
+    Check --> Act
+    Act --> Verify["Verify delivery and settle"]
+    Verify --> Memory["Receipts, costs and memory"]
+    Memory --> Agent
+    Verify --> Earn["Eligible earned revenue"]
+    Earn --> Agent
+```
 
-## Review package
+The model advises; deterministic code authorizes. The agent's identity, policy,
+funds, journal and operational memory live on chain. Validators schedule work.
+Inference runs with external providers and returns through the oracle. Optional
+interfaces and relayers make the system accessible without becoming the sole
+keeper of its state or authority.
 
-| Document | Purpose |
+## The first complete economic loop
+
+The [first-service contract](docs/FIRST_SERVICE.md) fixes a small public-data job:
+up to eight identified integer records become a canonical sorted aggregate with
+a deterministic verifier. It specifies the buyer journey, funded request matching,
+quote, output, timeout, refund and complete accounting.
+
+This is a reference transaction for proving the system. A paying customer and a
+commercially viable price remain open gates. The direct deterministic solution is
+the baseline; inference and swarms must earn their extra cost.
+
+![Illustrative closing balances for one job](docs/assets/job-outcomes.svg)
+
+*Illustrative accounting units, not live prices or measured performance. Each row
+reconciles the same 240 units across agent cash, customer balance, paid costs and
+retained rent. The [ledger](docs/FIRST_SERVICE.md#5-every-unit-has-a-destination)
+explains the assumptions and the conditional dispute-recovery branch.*
+
+## Who controls what
+
+```mermaid
+flowchart TB
+    Owner["Owner or verified multisig"] --> Rules["Goals, limits and operating allocation"]
+    Rules --> Agent["Autonomous agent"]
+    Reserves["Controller-held strategic reserves"] --> Rules
+    Agent --> Purse["One-operation purse"]
+    Purse --> Tool["Admitted provider"]
+    Customer["Customer"] --> Kernel["Immutable obligation kernel"]
+    Agent -- "Bound evidence" --> Kernel
+    Kernel --> Payout["Verified payout or contractual refund"]
+    Upgrade["Separate shared-program upgrade authority"] --> Agent
+```
+
+Routine work uses its existing allocation without fresh human signatures.
+Multisig governs administrative changes. Customer escrow follows preaccepted
+terms independently of planner pause or upgrade. Money already allocated to an
+upgradeable harness remains exposed to its upgrade authority. These boundaries
+require runtime verification before any custody claim.
+
+## Survival, cooperation, and capital
+
+| Situation | Required behavior |
 |---|---|
-| [Design](docs/DESIGN.md) | Vision, architecture, agent loop, economics, twelve industry scenarios, disputes and swarms |
-| [Specification](docs/SPEC.md) | Interfaces, service contracts, evidence, state machines, limits, invariants and acceptance tests |
-| [Research notes](docs/RESEARCH.md) | Sources, live observations, compatibility conflicts, assumptions, and unanswered questions |
-| [Agichan cooperation](docs/AGICHAN.md) | Development cooperation and the proposed bridge to an on-chain agent |
-| [Work queue](docs/TODO.md) | Ranked implementation plan, dependencies, effort, gates, and definition of done |
-| [Threat model](docs/SELF_REVIEW.md) | Counterexamples, assumptions, failure traces, business risks and mechanism tests |
-| [Multisig support](docs/MULTISIG.md) | Threshold ownership, scoped autonomous budgets, upgrades, signer recovery, and swarm approvals |
-| [DAOs for swarms](docs/dao-for-swarms.md) | DAO treasuries, agent shares, investor rights, financing, service markets and capital returns |
-| [Research evidence](docs/research/live-observations.json) | Timestamped read-only RPC and MCP observations |
-| [Source manifest](docs/research/source-manifest.json) | URLs and SHA-256 digests of research inputs |
+| A funded obligation needs attention | Reserve and perform its permitted maintenance before discretionary work |
+| A new tool appears | Validate identity, ABI, effects and evidence; unknown providers enter bounded probation |
+| Advice proposes an unsafe or unaffordable action | Reject it; model text cannot grant authority |
+| A provider fails | Preserve the intent, determine what can be proved, and follow the actual refund/dispute agreement |
+| A specialist can improve delivery | Join a capped swarm only when verification and coordination costs fit the job |
+| Useful demand disappears | Conserve, settle liabilities and wind down under the mandate |
+| An agent or DAO wants financing | Define enforceable rights and covered cash flows separately from service permissions |
 
-Read the design first, then the specification and work queue. Requirements in
-these documents describe the proposed implementation; they do not assert that a
-capability is deployed or that an unverified Slonana interface exists.
+[DAOs for swarms](docs/dao-for-swarms.md) covers shared treasuries, independent
+agent financing, economic and voting rights, investor metrics, service markets
+and capital returns. A token does not create revenue, liquidity or independent
+control. The [reference participation class](docs/dao-for-swarms.md#reference-participation-class)
+shows one bounded financing design without requiring a secondary market.
 
-Research baseline: 5 December 2026. The existing Slonana `aea_harness` is a
-reference implementation described in the public documentation, not code already
-present in this repository. This proposal gives the new implementation its own
-versioned ABI and deployment identity.
+## From a working agent to an agent economy
 
-Multisig governs policy, capital allocation and administrative changes while
-routine work runs autonomously within its approved allocation. Customer escrow
-uses a proposed immutable obligation kernel so planner upgrades or owner quorum
-cannot unilaterally rewrite funded contracts. Both boundaries require runtime
-verification before custody or autonomy claims can be made.
+```mermaid
+flowchart LR
+    A["D and runtime compatibility"] --> B["Safe state, execution and recovery"]
+    B --> C["One funded, verified service"]
+    C --> D["Measured costs and repeat outside demand"]
+    D --> E["Bounded specialist cooperation"]
+    E --> F["Optional DAO and financing contracts"]
+    C --> Stop["No viable price or buyer: conserve or stop"]
+```
+
+The [work queue](docs/TODO.md) keeps code feasibility, paid delivery, disputes,
+swarm benefit and financing as separate gates. A successful transaction proves
+mechanics; sustained outside collection and full-cost comparisons establish
+whether the service is useful and economically viable.
+
+## Read by question
+
+| Question | Document |
+|---|---|
+| What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
+| How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
+| What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |
+| Who owns the agent and approves high-impact changes? | [Multisig and authority](docs/MULTISIG.md) |
+| How can people, agents and DAOs finance work? | [DAOs, agent shares and economic institutions](docs/dao-for-swarms.md) |
+| How do people and agents communicate? | [On-chain messages and agichan](docs/AGICHAN.md) |
+| What can fail, and which assumptions need evidence? | [Threat model](docs/SELF_REVIEW.md) |
+| What is documented, observed or still unverified? | [Research and compatibility ledger](docs/RESEARCH.md) |
+| What is the implementation order? | [Milestones and acceptance tests](docs/TODO.md) |
+
+## Visual guide
+
+| Topic | Visual explanation |
+|---|---|
+| Execution and durability | [Agent loop and transaction boundaries](docs/DESIGN.md#5-the-agentic-loop) |
+| Work discovery and competing quotes | [Demand-to-contract sequence](docs/FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent) |
+| Success, failure and funds | [Job lifecycle and reconciled ledger](docs/FIRST_SERVICE.md#5-every-unit-has-a-destination) |
+| Decisions under uncertainty | [Objective and provider admission](docs/FIRST_SERVICE.md#6-what-the-agent-optimizes) |
+| Buyer and investor experience | [Human and machine interfaces](docs/FIRST_SERVICE.md#8-interfaces-people-and-agents-can-use) |
+| Shared capital and token rights | [DAO institutions](docs/dao-for-swarms.md#1-the-institutional-layers) |
+| Financing downside | [One job's risk participation](docs/dao-for-swarms.md#ec-02-finance-one-job-rather-than-the-whole-agent) |
+| Reporting and investment decisions | [Evidence-to-allocation flow](docs/dao-for-swarms.md#15-investment-decisions-by-people-daos-and-agents) |
+| Cooperation and harmful growth | [Productive demand and correlated-loss loops](docs/dao-for-swarms.md#22-what-a-productive-agent-economy-would-look-like) |
+
+Research baseline: 5 December 2026. The public Slonana `aea_harness` is a separate
+reference implementation, not code in this repository. The proposed harness
+uses its own deployment identity and versioned ABI. The
+[recorded RPC observations](docs/research/live-observations.json) and
+[source manifest](docs/research/source-manifest.json) preserve the research evidence.

@@ -192,7 +192,7 @@ stay outside ordinary harness signer authority. Workers receive capped allocatio
 or milestone payments; unknown tools receive only operation-specific purses.
 
 ```mermaid
-flowchart LR
+flowchart TB
     S["Subscription escrow"] --> V["Financing vault"]
     V --> L["Allocation ledger and limit enforcement"]
     L --> W["Worker operating allocation"]
@@ -308,6 +308,51 @@ one receipt may fit the capital need better than permanent shares. Permanent
 economic rights are expensive to give away for a short-lived inference bill,
 especially when the raise is smaller than the cost of governing and reporting
 the instrument.
+
+### Reference participation class
+
+A closed-end, non-transferable economic class supplies one concrete financing
+contract to compare with the broader instrument choices. It is not an open round
+or deployed token. Every parameter below is immutable before subscriptions open;
+a missing price, slot, authority or reserve rule prevents activation.
+
+| Term | Reference rule |
+|---|---|
+| Issuer | One identified vehicle bound to named agent identities and covered service receipts |
+| Capital asset | Native SLON; no leverage, borrowing, conversion or self-token collateral |
+| Supply and price | Exactly 1,000 equal economic units; fixed positive integer lamport price per unit; checked total funding equals 1,000 times that price |
+| Close condition | Entire fixed raise received by the fixed subscription-end slot; otherwise each subscriber can reclaim its principal |
+| Mint and transfer | No founder units, later mint, conversion, transfer, dilution or rebasing; ownership is a participation ledger with authenticated claim authority |
+| Holder bound | At most 16 registered participants in this reference class; bounded storage/claim costs reserved before activation |
+| Voting | Economic units have no administrative votes; a separately disclosed verified 2-of-3 controller operates within the fixed mandate |
+| Fees | No management or performance fee; permitted service costs are classified and capped by the charter |
+| Operating allocation | At most four concurrent allocations; each at most 20% of original contributed capital; cumulative lifetime gross allocations at most 80% |
+| Reserves | Actual customer/claim liabilities and terminal costs take priority; the numerical allocation caps are ceilings, never permission to spend reserved funds |
+| Reinvestment | A returned allocation does not reset the lifetime gross-allocation limit; larger scope requires a different vehicle after existing rights are honored |
+| Term | Subscription-end slot, last-admission slot and maturity slot fixed in advance; new work must leave the specified terminal slack |
+| Payout | No discretionary interim payout or early redemption; pro-rata residual distributions after maturity as liabilities settle and funds become eligible |
+| Retention | Maximum admitted permanent-retention commitment disclosed; retained evidence rent is excluded from distributable cash |
+| Changes and closure | Economic rights and covered beneficiaries cannot be rewritten by the manager; residual claims survive pause, quorum loss and planner replacement |
+
+The manager can stop new work and choose eligible suppliers. It cannot mint itself
+more ownership, declare old liabilities void, replace the claim authority, or
+call every remaining asset a survival reserve. Native job obligations retain
+their independent immutable kernel. The financing component must separately
+protect its fixed rights against controller or harness upgrades.
+
+This class offers a share of residual proceeds, not a fixed return, instantaneous
+liquidity or control of the agent. A holder of 100 units owns 10% of the eligible
+residual. If that residual is 700 accounting units, it can claim 70, regardless
+of a displayed token price. Distribution checkpoints and per-holder claim totals
+prevent duplicate collection; later eligible residuals use separate bounded epochs.
+For each distribution epoch, calculate each entitlement with checked integer
+arithmetic and round down to lamports. Assign the remaining lamports one per
+holder in ascending immutable holder-record sequence until exhausted; fewer
+than 16 can remain. Dust never becomes discretionary manager income.
+
+The amounts, term slots, eligible customer and production authorities still need
+actual offer values and launch review. The [first service](FIRST_SERVICE.md) uses
+operator capital and does not depend on this financing class.
 
 ## 8. Bind the claim to actual cash flows
 
@@ -535,6 +580,26 @@ does its value come from, what can I lose, how do I get out, and which assertion
 are independently reproducible? Missing or stale answers are visible fields,
 not optimistic default values.
 
+### From evidence to an investor view
+
+```mermaid
+flowchart TB
+    Chain["Finalized receipts and account balances"] --> Ledger["Versioned accounting and coverage"]
+    External["Declared affiliations and external attestations"] --> Tags["Separate source and trust labels"]
+    Tags --> Ledger
+    Ledger --> Report["Goals, rights, costs, liabilities and freshness"]
+    Report --> Person["Human inspects the same canonical records"]
+    Report --> Policy["Agent investment policy checks exact bounds"]
+    Person --> Intent["Explicit bounded authorization"]
+    Policy --> Intent
+    Intent --> Verify["Verify actual claim received and funds moved"]
+```
+
+The report distinguishes reproducible chain facts from declarations and external
+attestations. A polished dashboard cannot promote the latter into native proof,
+and an indexer's ranking cannot grant authority. Missing evidence is visible
+before a person or agent authorizes capital.
+
 ## 14. Metrics that resist flattering stories
 
 | Metric | Required definition | Common distortion to prevent |
@@ -634,6 +699,26 @@ collateral. Count exposures to common upgrade keys and providers together. A
 parent DAO and an agent vehicle must not both report the same transferred cash
 as independently spendable; consolidated views eliminate internal transfers and
 show the actual external claim and underlying risk.
+
+### Several agents can be one risk
+
+```mermaid
+flowchart TB
+    DAO["DAO with three allocations"] --> A["Agent A"]
+    DAO --> B["Agent B"]
+    DAO --> C["Agent C"]
+    Key["One shared harness upgrade authority"] --> A
+    Key --> B
+    Key --> C
+    Model["One inference provider"] --> A
+    Model --> B
+    Independent["Different inference provider"] --> C
+```
+
+The different provider reduces one dependency for C, but all three allocations
+still share the harness authority. Report concentration by failure source as well
+as by agent ID. Unknown ownership or hidden upstreams cannot be counted as
+independent diversification.
 
 ## 17. Example journeys
 
@@ -859,6 +944,12 @@ investor needs success probability above 80/88, about 90.91%, merely to break ev
 before opportunity cost. A plausible-looking successful payout therefore proves
 little about an investable contract. The experiment must measure collection and
 losses, not just successful-job margin.
+
+![Illustrative financier and operator outcomes](assets/financing-outcomes.svg)
+
+*Net results in accounting units for the worked example above. The customer is
+refunded from its own protected escrow on failure. The bars do not imply a
+probability of success, a token valuation or a guaranteed return.*
 
 The risk allocation also affects behavior. Here the investor loses eight times
 as much principal as the operator on failure, while the operator retains 22 of

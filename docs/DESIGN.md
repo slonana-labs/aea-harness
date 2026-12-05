@@ -13,6 +13,10 @@ ownership, program upgrades, operating allocations, and swarm approvals.
 The [threat model](SELF_REVIEW.md) identifies the mechanisms and experiments
 needed to establish those boundaries; prose alone does not establish them.
 
+The [first-service contract](FIRST_SERVICE.md) follows one bounded paid job through
+request matching, verification, all terminal balance changes and recovery. It is
+the concrete reference for the buyer/operator interfaces and risk policy.
+
 ## 1. The organism we want to build
 
 An agent starts with an identity, a goal, capital, and a constitution. It wakes
@@ -150,30 +154,19 @@ justify its price. An idle goal is not a reason to buy another model answer.
 
 ```mermaid
 flowchart TD
-    Wake["Wake: timer or permitted public crank"] --> Recover["Reconcile outstanding operations and obligations"]
-    Recover --> Safe{"Policy valid and reserves sufficient?"}
-    Safe -- No --> Conserve["Conserve, hibernate, or wind down"]
-    Safe -- Yes --> Observe["Refresh bounded facts, jobs, messages, registry cursor"]
-    Observe --> Opportunity{"Admissible opportunity?"}
-    Opportunity -- No --> Sleep["Back off and schedule next wake"]
-    Opportunity -- Yes --> Recipe{"Verified recipe available?"}
-    Recipe -- Yes --> Candidate["Build candidate action"]
-    Recipe -- No --> Value{"Inference worth its full cost?"}
-    Value -- No --> Sleep
-    Value -- Yes --> Ask["Commit request and buy oracle inference"]
-    Ask --> Wait["Wait for complete response or expiry"]
-    Wait --> Candidate
-    Candidate --> Admit{"Validate economics, authority, schema, freshness"}
-    Admit -- Reject --> Record["Record decision and reason"]
-    Admit -- Admit --> Prepare["Commit intent, deadline, and maximum loss"]
-    Prepare --> Act["Execute bounded CPI in a later transaction"]
-    Act --> Reconcile["Verify receipt, settlement, and acceptance predicate"]
-    Reconcile --> Learn["Update memory and provider statistics"]
-    Learn --> Case{"Evidence of contractual breach?"}
-    Case -- Yes --> Dispute["Quarantine and pursue applicable dispute procedure"]
-    Case -- No --> Record
-    Dispute --> Record
-    Record --> Sleep
+    Wake["Wake and reconcile obligations"] --> Safe{"Safe to seek work?"}
+    Safe -- No --> Conserve["Conserve or wind down"]
+    Safe -- Yes --> Observe["Read bounded facts and funded jobs"]
+    Observe --> Opportunity{"Eligible opportunity?"}
+    Opportunity -- No --> Sleep["Record and back off"]
+    Opportunity -- Yes --> Plan["Known recipe or cost-justified inference"]
+    Plan --> Admit{"Candidate passes policy?"}
+    Admit -- No --> Sleep
+    Admit -- Yes --> Prepare["Commit intent and maximum loss"]
+    Prepare --> Act["Execute in a later transaction"]
+    Act --> Reconcile["Reconcile evidence and settlement"]
+    Reconcile --> Learn["Record outcome; pursue covered remedies"]
+    Learn --> Sleep
     Conserve --> Sleep
     Sleep --> Wake
 ```
@@ -187,27 +180,27 @@ unconfirmed attempt or timeout, not an invented VM error.
 
 ```mermaid
 sequenceDiagram
-    participant T as Timer or public crank
+    participant T as Wake source
     participant H as Harness
     participant J as Journal
     participant P as Action purse
     participant X as AEA tool
-    T->>H: Prepare candidate with verified capability
-    H->>J: Commit action ID, policy version, accounts, cap, deadline
+    T->>H: Prepare admitted candidate
+    H->>J: Commit intent: ID, policy,<br/>accounts, cap and deadline
     H->>P: Allocate exact bounded exposure
-    Note over J,P: Transaction A commits before the external call
+    Note over J,P: Transaction A commits first
     T->>H: Execute action ID
-    H->>H: Revalidate policy, target, version, and deadline
-    H->>X: CPI with only admitted account privileges
+    H->>H: Recheck policy, target,<br/>version and deadline
+    H->>X: CPI: admitted privileges only
     alt Success and postconditions pass
-        X-->>H: Return bytes and permitted account changes
+        X-->>H: Return output and effects
         H->>J: Commit receipt and completion
     else CPI abort or postcondition failure
-        Note over H,X: Transaction B rolls back and prior intent remains
+        Note over H,X: Transaction B rolls back<br/>prior intent remains
     end
     T->>H: Reconcile after execution or deadline
-    H->>J: Record proven success or unresolved attempt
-    H->>P: Recover unused funds when legally terminal
+    H->>J: Record proven or<br/>unresolved outcome
+    H->>P: Recover unused funds<br/>when permitted
 ```
 
 Retries use the same action ID. A successful on-chain CPI and its receipt commit
@@ -238,7 +231,7 @@ cannot supply unchecked opcodes, arbitrary account privileges, or unrestricted
 instruction bytes. Unknown schemas enter a compatibility queue, not the executor.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Index["Verified registry pages or entries"] --> Candidate["Candidate program"]
     Candidate --> Probe["Isolated tools/list and tools/detail probes"]
     Probe --> Parse["Bounded structural parsing"]
@@ -350,6 +343,12 @@ full delivery cost rather than use the underlying tool directly. Start with a
 concrete customer need, quoted price, verifier, and cost worksheet. Discovery is
 useful only when it finds a way to deliver that value. A successful payment between
 wallets controlled by the operator proves mechanics, not independent demand.
+
+The ordered operating objective is custody and authorization first, then due
+funded obligations, mandate/pause constraints, admissible productive work and
+separately budgeted exploration. [FIRST_SERVICE.md](FIRST_SERVICE.md#6-what-the-agent-optimizes)
+shows the decision path. A predicted profit never buys permission to break an
+earlier constraint or retain capital past its contractual terms.
 
 ### Survival modes
 
@@ -863,7 +862,10 @@ Then rank the candidates by buyer value relative to direct-tool cost, collection
 certainty, working-capital lock, integration effort and actual demand frequency.
 No market-size forecast is required to justify one narrow useful service.
 
-The first pilot selects exactly one of UC-01–03. It records quoted versus actual
+BoundedAggregateV1, a UC-03 instance, is the [reference contract](FIRST_SERVICE.md)
+for executable fixtures and complete accounting. This does not establish that an
+outside buyer wants to purchase it. The commercial pilot selects exactly one of
+UC-01–03 only after its buyer/value gate passes. It records quoted versus actual
 cost, eligible and completed jobs, externally collected revenue, supplier loss,
 verification failures, refund latency in slots, retained storage, owner attention,
 and idle-period burn. Report agent-paid and fully loaded costs, including any

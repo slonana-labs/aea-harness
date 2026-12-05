@@ -75,17 +75,17 @@ On-chain approval is not threshold key sharing or an on-chain private key.
 sequenceDiagram
     participant A as Member A
     participant B as Member B
-    participant G as Governance controller
+    participant G as Controller
     participant H as Harness
     participant T as Agent timers
-    A->>G: Propose exact policy update with expiry and configuration epoch
+    A->>G: Propose exact policy,<br/>expiry and configuration epoch
     A->>G: Approve proposal hash
-    B->>G: Independently approve the same hash
-    Note over G: Check threshold, current configuration, delay and expiry
-    G->>H: Execute exact instruction with controller PDA signer
-    H->>H: Check authority, reservations and policy constraints
-    T->>H: Continue autonomous work under the approved budget
-    Note over T,H: Routine calls need no member signatures
+    B->>G: Approve same hash independently
+    Note over G: Check threshold, configuration,<br/>delay and expiry
+    G->>H: Execute exact instruction<br/>with controller PDA signer
+    H->>H: Check authority,<br/>reserves and policy
+    T->>H: Run within approved budget
+    Note over T,H: Routine work:<br/>no member signatures
 ```
 
 Admin transactions need not fit a timer callback's account count. They still must
