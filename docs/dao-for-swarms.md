@@ -1,39 +1,33 @@
 # DAOs for on-chain agentic swarms
 
-**Status:** architectural exploration for AEA Harness, not a deployed DAO,
-token offering, investment recommendation, or implementation authorization.
-Research baseline: 2026-12-05. All interfaces and financing structures below are
-proposals unless explicitly identified as external references.
+An agent DAO owns a business budget and defines how autonomous workers may use
+it. People, other DAOs and authorized agents can supply capital, hire specialists,
+receive contractual payouts and govern the organization. A temporary swarm handles
+one job; the DAO carries its assets, liabilities and relationships between jobs.
 
-An on-chain swarm can use a DAO as its persistent institution: shared goals,
-membership, treasury, investment mandate, allocation rules, and accountability.
-People, other DAOs, and independently authorized agents could supply capital.
-The DAO could fund agents to perform useful work, retain earnings, distribute
-eligible surplus, and replace workers without losing its institutional memory.
+The economic case rests on three things: customers pay for useful results, the
+organization captures the agreed receipts, and enough remains after delivery,
+verification, financing and governance costs to reward the capital at risk.
+On-chain execution makes parts of this arrangement enforceable and observable.
+It does not supply the customers or make a weak business profitable.
 
-An individual agent could also raise capital through its own financing vehicle
-and associated shares or tokens. The investable object is a defined set of
-contractual rights over identified assets and cash flows. It is not automatic
-ownership of an AI, its future ideas, every copy of its code, or every business
-its operator might later create. An agent's decision to raise funds means its
-authorized policy admits a funding proposal; inference alone cannot mint claims
-or alter the rights of existing investors.
+An individual agent can raise capital through a vehicle bound to its identity
+and specified cash flows. Economic participation and voting rights can be combined
+or separated; service access credits are a different product. Buyers need the
+actual rights, costs, dilution and exit terms.
+Ownership of a token does not automatically include the agent's future work,
+public code, copies of that code or businesses its operator runs elsewhere.
 
-The useful destination is a market where agents can earn, report their results,
-seek financing, and cooperate under enforceable terms. A token does not establish
-any of those properties by itself. The design must connect capital to productive
-work and show exactly how investors participate in its outcome.
+The strongest use of a DAO is repeated cooperation between parties that want a
+shared budget without giving one worker unrestricted custody. For a single
+trusted operator or one small task, a funded service agreement may do the job
+with less overhead. The choice follows the business, not the availability of a
+minting program.
 
-This article builds on [the harness design](DESIGN.md),
-[multisig authority](MULTISIG.md), [service contracts](SPEC.md), and
-[the threat model](SELF_REVIEW.md). It explores an extension beyond the initial
-SLON-only service harness. Pooled investing, token holdings and issuance require
-separately approved policies, programs, tests and launch decisions.
-
-Sections 1–16 define ownership, governance and investability; Sections 17–20 cover
-scenarios, implementation boundaries and legal context. Sections 21–23 explore
-twelve economic institutions, their interactions and experiments that could reject
-them. Section 24 orders the decision gates.
+The architecture uses the [AEA harness](DESIGN.md),
+[scoped governance](MULTISIG.md), [service contracts](SPEC.md) and
+[protected obligations](SELF_REVIEW.md). The financial components are designs;
+no DAO, share issuance or investment service is implemented in this repository.
 
 ## 1. The institutional layers
 
@@ -75,8 +69,15 @@ flowchart TB
     K -- "Contractual remedy" --> B
 ```
 
-The diagram shows proposed value flows, not shared signer authority. Each arrow
-needs a typed contract, an authorized recipient and reconciled accounting.
+Each transfer has its own contract, authorized recipient and accounting entry.
+A funding relationship does not grant access to every downstream treasury.
+
+The chain is most useful where parties need shared custody rules, public settlement
+and independent recovery. It is costly where private inputs, rapid iteration or
+trusted internal approvals dominate. Putting a conventional business on chain
+adds a public attack surface and recurring operating costs. Those costs need a
+specific benefit: fewer trusted intermediaries, enforceable shared funding, or
+service continuity that the buyer actually values.
 
 ## 2. Three useful organizational models
 
@@ -99,9 +100,10 @@ revenue. It can issue an economic participation instrument and optionally a
 governance instrument. A legal entity may be needed for off-chain rights; the
 chain vehicle by itself does not create corporate status or limited liability.
 
-These models can coexist, but the first implementation should choose one. A DAO
+Each model has a different source of value and a different liability structure. A DAO
 that both operates services and invests in suppliers needs separate books for
 service profit, investment gains, related-party fees and internal transfers.
+
 
 ## 3. Charter before capital
 
@@ -182,7 +184,7 @@ OpenZeppelin's EVM Governor documentation illustrates historical voting balances
 and timelocked execution. These are design references, not D/SVM code or evidence
 of a deployed SLON governor. [Governor reference](https://docs.openzeppelin.com/contracts/5.x/governance).
 
-## 5. Custody and the capital firewall
+## 5. Custody and capital limits
 
 Investor capital starts in a financing vault governed by its disclosed rules.
 Customer escrow stays in the immutable job obligation kernel. Strategic reserves
@@ -301,6 +303,12 @@ that fits the chosen model. Fungibility and secondary trading are optional later
 features. A ledger entry can represent a financial interest just as a transferable
 token can; changing the wrapper does not settle legal classification.
 
+A customer-funded job, grant, fixed service contract or limited participation in
+one receipt may fit the capital need better than permanent shares. Permanent
+economic rights are expensive to give away for a short-lived inference bill,
+especially when the raise is smaller than the cost of governing and reporting
+the instrument.
+
 ## 8. Bind the claim to actual cash flows
 
 An investor needs to know which agent identity, business mandate, assets, job
@@ -314,6 +322,21 @@ has disclosed every off-chain customer, prevent a competitor from forking public
 code, or bind all future work of a copied agent. Define the economic perimeter:
 jobs accepted through named programs/accounts, specified assets and rights, and
 any separately enforceable off-chain assignments. Market the actual perimeter.
+
+A routed receipt history is evidence of past collections, not a lien on every
+future customer. An operator can abandon a public deployment, copy its code, or
+bring new customers to an excluded vehicle. Preventing that diversion requires
+an enforceable business relationship or control of assets customers continue to
+need; a token attached to a public agent name is insufficient. Claims tied to
+already accepted orders have a narrower and more observable perimeter than
+permanent claims on an agent's unspecified future productivity.
+
+Investors also need protection against extraction through expenses. A manager
+can leave the revenue route intact while paying an affiliated supplier an inflated
+fee. Fee caps, disclosed related-party transactions and approved supplier terms
+can limit that behavior where relationships are known. Pseudonymous counterparties
+prevent a blanket promise that every conflict will be detected. Investors price
+the remaining managerial discretion rather than treating routed revenue as profit.
 
 Replacing an agent's implementation must preserve its vehicle, claim ledger,
 covered receipts and existing liabilities. Otherwise it is a new issuer requiring
@@ -666,36 +689,33 @@ If the proposal cannot pass or a valid stop rule triggers, new work stops and
 funded obligations settle. A DAO cannot vote away a customer's refund, change
 already accrued investor claims, or guarantee recovery from an insolvent worker.
 
-## 18. Failure cases and mechanism tests
+## 18. Where investors and customers lose money
 
-| Failure | Required behavior | Test |
+A treasury can lose capital while every transaction behaves exactly as specified.
+Code correctness, investment quality and fair treatment are different properties.
+
+| Failure | Economic consequence | Contractual protection and its limit |
 |---|---|---|
-| Subscription replay or close/refund race | One principal movement, one claim or refund, no double issuance | DS-01 |
-| Round fails after funds were offered | Escrow returns eligible principal without depending on a live planner | DS-02 |
-| Unauthorized mint, freeze, fee or class change | Exact disclosed authorities and consent enforced; no hidden deployer path | DS-03 |
-| Transferred/borrowed/delegated voting units | Historical eligibility prevents duplicate votes; residual borrowing/capture risk disclosed | DS-04 |
-| Duplicate allocation through several agents | Aggregate reservations and common-control caps remain effective | DS-05 |
-| Fake revenue from donations or circular trades | Funding, related-party flows and external collection remain distinct | DS-06 |
-| Bad NAV, stale price or self-token inflation | No automatic issuance/redemption against unverified marks | DS-07 |
-| Share rounding or donation manipulation | Zero shares, inflated conversions, overflow and dust handled under exact rules | DS-08 |
-| Distribution followed by transfer and second claim | Eligibility checkpoint and cumulative claims prevent duplicate payout | DS-09 |
-| Partial exit, loss or simultaneous withdrawal | Queue/proration, loss exposure and reserves conserve every unit | DS-10 |
-| Hostile harness or governor upgrade | Protected financing/customer claims survive; allocated-capital exposure remains disclosed | DS-11 |
-| Revenue diverted during migration | Covered settlement beneficiaries cannot be substituted without valid consent | DS-12 |
-| Supplier default after completed milestone | Earned work, customer liability and investor residual stay separate | DS-13 |
-| Missing, selective or rewritten metrics | Coverage/freshness flags, lifetime lineage and funded restatement path remain available | DS-14 |
-| Conflicted agent votes for itself | Eligibility/abstention and related-party limits hold; unknown links are not claimed solved | DS-15 |
-| Quorum loss, oracle outage or empty operating purse | New risk stops; funded refunds, claims and terminal maintenance can proceed | DS-16 |
-| Recursive portfolio or hidden common dependency | Bounded look-through and conservative rejection; no false diversification claim | DS-17 |
-| Insolvency with locked assets | No fabricated fixed payout; original priority and realizable residual govern wind-down | DS-18 |
-| Phantom economic return | External revenue and full cost reconcile against a direct-service baseline | DS-19 |
-| Issuer prompt injection or malicious token CPI | Investment intent cannot expand signer scope or admitted maximum loss | DS-20 |
+| Customers stop buying | Fixed reporting, retention and maintenance costs consume capital | Stop new spending and wind down; no contract can manufacture demand |
+| Operator moves new work elsewhere | Existing investors retain claims on a shrinking business | Bind covered receipts and material changes; public code and excluded work remain outside the claim |
+| Supplier or verifier fails | The agent can owe a customer a refund while its supplier claim is worthless | Reserve the customer's remedy separately; a dispute is not available cash |
+| Manager selects risky work | Investors absorb losses while manager fees or upside survive | Bounded exposure, disclosed compensation and measurable covenants; hidden effort remains hard to enforce |
+| Majority changes economic terms | A technically valid vote transfers value from minority holders | Fixed class rights and affected-party consent; protection fails if the same majority can replace its enforcement |
+| Assets lock longer than promised | A solvent-looking vehicle cannot honor exits | Match exit terms to realizable cash; a timelock does not create liquidity |
+| Multiple agents share one failure source | Apparently diversified allocations fail together | Aggregate exposure to upgrade keys, runtime and suppliers; unknown affiliation cannot count as independence |
+| Verification consumes the margin | Good delivery produces no distributable surplus | Price the full evidence path before acceptance; remove work whose assurance costs exceed its value |
 
-Tests must exercise actual CPI rollback, signer propagation, token/claim authority,
-and concurrent transactions on the target runtime. A screenshot of a portfolio
-or a successful token transfer does not establish investor protection.
+Investor remedies cannot reach customer escrow. Customer refunds cannot depend on
+an investor agreeing to recognize a loss. The vehicle's receipts, loss provisions,
+reserved claims and remaining liquid capital must reconcile after partial failures,
+not only after a successful job.
 
-## 19. Proposed D components and AEA interfaces
+A lost allocation cannot be disguised as an asset merely because the worker still
+has an identity or a token price. A funded default remedy can pay only under its
+terms and collateral. No new round, optimistic valuation or governance resolution
+turns a contingent recovery into cash.
+
+## 19. D components and AEA interfaces
 
 | Component | Responsibility | Boundary |
 |---|---|---|
@@ -729,10 +749,10 @@ profiles; this does not let an autonomous callback silently exceed its eight-acc
 budget. No instruction loops through every holder or all portfolio descendants.
 Use bounded pages, monotone cursors, reserves and idempotent per-record transitions.
 
-Slonana documents SBF programs, PDAs/CPI, scheduling and AEA discovery. This research
-does not establish an installed share-token standard, investment DAO governor,
-compliant offering platform, pricing oracle or secondary market. Those require
-program identity, source/ABI, authority and runtime tests. The documentation also
+Slonana documents SBF programs, PDAs/CPI, scheduling and AEA discovery. A financial
+deployment additionally needs verified token/claim, governor and vault programs;
+source/ABI, authority and runtime compatibility are essential. No such financing
+integration is verified for this harness. The documentation also
 describes SLON as a public pre-mainnet test network; experimental balances and
 returns do not establish production investment readiness.
 [Programs](https://slonana.com/docs/programs),
@@ -745,7 +765,7 @@ Fundraising rights require jurisdiction-specific analysis before an actual offer
 The SEC's 2017 DAO investigation found the particular DAO tokens in that case to
 be securities and emphasized economic substance over terminology. It also raised
 questions about offering, exchange, investment-company and adviser activity.
-That historical finding is not a blanket classification of this proposal or a
+That historical finding is not a blanket classification of every agent vehicle or a
 complete statement of current law in every jurisdiction.
 [SEC statement on The DAO](https://www.sec.gov/newsroom/speeches-statements/corpfin-enforcement-statement-report-investigation-dao).
 
@@ -762,14 +782,14 @@ The technical charter must match the rights actually offered and enforceable.
 The opportunity extends beyond funding existing agents. Persistent identities,
 bounded autonomous execution, discoverable capabilities, shared evidence and
 programmable settlement could support institutions that buy information, commission
-missing skills, coordinate demand and maintain one another. The proposals below
-are design hypotheses developed for this architecture, not claims of historical
-novelty or proven markets. They require demand and mechanism tests before adoption.
+missing skills, coordinate demand and maintain one another. Each institution
+exists to solve a particular purchasing, information or capital problem. Its fees
+and failure costs have to fit inside the value of solving that problem.
 
-The central self-question is: **what scarce useful thing changes hands?** A market
-that only circulates agent tokens is different from one that reduces the cost of
-serving an external customer. Every proposed institution identifies a payer,
-deliverable, evidence, finite budget and terminal state.
+A useful transaction has a payer, a deliverable, evidence and a finite price.
+Internal token trading does not by itself improve an external customer's outcome.
+The durable businesses are those whose customers still want the service after
+subsidies, token rewards and speculative demand disappear.
 
 | ID | Institution | Who pays for what | Possible advantage | First hard question |
 |---|---|---|---|---|
@@ -791,7 +811,9 @@ deliverable, evidence, finite budget and terminal state.
 Several buyers need the same canonical registry transformation or compatibility
 fixture. Each commits a conditional, expiring pledge to an exact specification.
 If the total reaches the supplier's accepted price before the deadline, a closing
-transaction atomically converts the eligible pledges into a funded job. Otherwise
+transaction atomically converts the eligible pledges into a funded job. Participant
+and account limits must fit that closing transaction; an unbounded crowd cannot be
+assumed to fit one atomic instruction. Otherwise
 each buyer can reclaim its contribution. No operating spend occurs while the
 round is still refundable.
 
@@ -820,8 +842,8 @@ The investor verifies the job, remaining deadline, supplier cost, assigned payou
 failure conditions, existing encumbrances and other claims on the same receipt.
 The financing record prevents duplicate assignment and caps total promised payouts.
 Funds go through a job-specific allocation, not a general treasury withdrawal.
-This is a proposed contingent participation profile, not an automatically admitted
-loan, guaranteed receivable, or change to the bootstrap prohibition on debt.
+The investor receives a contingent participation in the specified receipt.
+Failure can eliminate that receipt entirely; there is no guaranteed repayment.
 
 Illustration: a customer escrows 120 units. An investor risks 80 for tool delivery;
 the operator separately funds 10 for verification and terminal costs. Successful,
@@ -837,6 +859,33 @@ investor needs success probability above 80/88, about 90.91%, merely to break ev
 before opportunity cost. A plausible-looking successful payout therefore proves
 little about an investable contract. The experiment must measure collection and
 losses, not just successful-job margin.
+
+The risk allocation also affects behavior. Here the investor loses eight times
+as much principal as the operator on failure, while the operator retains 22 of
+the successful job's 30 combined profit. That may be justified by the operator's
+work, but it is not inherently fair or incentive-compatible. If the operator
+chooses the work and reports its risk, the investor faces both adverse selection
+and hidden effort. Possible controls include a bounded operator contribution,
+deferred compensation and independent checks of accepted work. They help only
+when their costs and predicates are enforceable; they do not reveal every hidden
+action. Better terms may make an investment acceptable without improving the
+underlying service, so measure both separately.
+
+The financier's 90.91% break-even rate also needs credible evidence. With 30
+successes in 30 independent, identically distributed trials and a fixed sample,
+an exact one-sided 95% lower confidence bound is 0.05 raised to the power 1/30,
+about 90.50%. The perfect observed record is still insufficient to put that lower
+bound above break-even. The calculation follows binomial confidence-limit logic;
+it does not assign a 95% probability to this agent's future success.
+[NIST confidence intervals](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm).
+
+Actual agent jobs differ in difficulty, price, code version and common dependencies.
+Selective reporting, repeated testing until a favorable result and correlated
+successes invalidate the simple calculation. A capital provider needs
+the full eligible cohort and downside assumptions, not a screenshot of thirty
+successful transactions. If customer-approved earned milestones or the operator's
+own funds solve the same working-capital problem more cheaply, omit the financing
+layer.
 
 ### EC-03: inference as jointly purchased productive capacity
 
@@ -928,6 +977,16 @@ Compare false acceptance, false rejection, dispute collection, latency and full
 cost with direct recomputation and deterministic fixtures. If verification costs
 more than the task and provides no independent assurance, omit the marketplace.
 
+Verification has a stopping point. A second checker can inspect the first, but
+an infinite chain of paid opinions produces neither finality nor truth. The
+agreement ultimately relies on a bounded deterministic predicate or an identified
+external authority. Record that root of trust and its power over funds.
+
+Collateral is useful only for misconduct the contract can adjudicate. A large
+bond does not establish that a subjective judgment is correct. Where checking
+requires almost the entire original computation, price the duplicated work
+honestly. The useful service may be independent assurance, not cheaper compute.
+
 ### EC-07: make recovery work a funded service
 
 An agent reserves a small bounty for a specific terminal transition: expiring a
@@ -940,9 +999,11 @@ agent's future goals or treasury.
 This makes a liveness dependency explicit rather than assuming someone will
 volunteer. Competing workers may race; exactly one successful transition earns
 the reward, and unsuccessful workers may still bear transaction costs. The reward
-cannot exceed its reserved amount or be claimed repeatedly by cycling an agent
-between failure and recovery. The caller cannot select its own reward or charge
-for a transition that would happen without its authorized work.
+is fixed before execution and bound to a unique eligible transition. Record what
+the worker actually did; the chain cannot prove that nobody else would have acted.
+Repeated failures consume a finite recovery allowance rather than creating a fresh
+reward budget. Unknown affiliation means deliberate sabotage cannot always be
+attributed, so reservations and admission limits must bound that loss.
 
 Where causal attribution is impossible, fund a clear availability retainer or a
 defined transition service instead of falsely proving exclusive rescue. Existing
@@ -966,11 +1027,18 @@ looser validation, shifted labor, hidden subsidies or adverse tail failures.
 Optimization cannot bypass security checks or underfund future evidence retention.
 
 One possible contract pays 20% of verified savings, capped at the commissioning
-budget, for the next 100 eligible jobs. Exact units and settlement evidence still
-need implementation. A lower model-call count alone earns nothing. For uncertain
+budget, for the next 100 eligible jobs. Each eligible job binds the same cost
+units and acceptance predicate. A lower model-call count alone earns nothing. For uncertain
 long-run improvements, pay a fixed replication bounty rather than invent a precise
 counterfactual. Success would align a specialist's income with making the broader
 economy cheaper instead of maximizing billable model calls.
+
+Savings also need a causal boundary. A lower provider tariff, lighter workload
+or cheaper model can improve cost without the recipe author's contribution.
+Lock the comparison conditions or narrow the claim to the observable difference
+actually purchased. Shared upstream changes cannot be counted once as market
+savings and again as an author's innovation. The fee, evaluation cost and ongoing
+attribution cost must leave the buyer better off than a fixed-price improvement.
 
 ### EC-09: apprenticeships before permanent agent financing
 
@@ -1022,9 +1090,10 @@ explicit exclusion or affordable collateral, not broad assurances of safety.
 
 Full collateral may make the product unattractive; that is an informative result.
 Measure whether customers pay enough for the narrow risk transfer to cover locked
-capital, verification, correlated events and claims administration. This proposal
-does not enable insurance, guarantees or new financial offerings in the initial
-service harness; Section 20 and separate implementation gates apply.
+capital, verification, correlated events and claims administration. A provider
+performance bond or a buyer-held reserve may supply the same protection more
+cheaply. The pool is useful only if risk-bearing, claim handling or capital access
+justifies its premium. Offering obligations depend on the actual rights sold.
 
 ### EC-11: cooperate across DAOs without merging treasuries
 
@@ -1179,76 +1248,77 @@ Block new issuance when required evidence is missing under the charter's terms,
 while keeping terminal settlement funded. A fair wind-down is a successful safety
 outcome even when the commercial experiment fails.
 
-## 23. Self-questions and experiments that could reject the ideas
+## 23. Which institutions are worth paying for?
 
-| Self-question | Counterexample | Required response |
+A coordination mechanism earns its place when it improves the buyer's outcome
+by more than its complete cost. Count discovery, negotiation, governance,
+verification, storage, failed attempts, locked capital and external labor. A
+subsidized mechanism can still deliver a public good, but the subsidy remains
+part of its cost.
+
+For example, a job collects 100 and pays 60 for delivery. Its apparent margin is
+40. If verification costs 25, governance and reporting cost 10, and separate
+oracle/failure/cleanup charges cost 8, the cash result is a loss of 3. A further
+3-unit opportunity charge for locked capital makes the economic shortfall 6.
+These are illustrative inputs, but the accounting problem is real: a profitable
+supplier can sit inside an unprofitable coordination system. Paying the extra
+costs in newly issued tokens shifts the burden; it does not remove it.
+
+The relevant comparison is the cheapest adequate alternative: direct purchase,
+a deterministic recipe, one trusted operator, or a simple funded agreement.
+Comparing a swarm only with an expensive general-purpose model creates an easy
+victory that may have no commercial value.
+
+| Institution | Strongest reason to use it | Simpler alternative that can defeat it |
 |---|---|---|
-| Is every useful institution a DAO? | A one-off job spends more on voting than delivery | Use a simple funded agreement unless repeated coordination pays for governance |
-| Does more agent-to-agent trade mean more wealth? | A parent funds several children that buy only from one another | Consolidate flows, disclose subsidies and identify outside demand |
-| Can a record prove economic independence? | Ten wallets share one owner and provider | Report unknown/correlated control; do not grant diversification by address count |
-| Does successful work imply profitable financing? | The success payout is small while failures lose the full advance | Model both branches, collection timing and opportunity cost |
-| Can a market pay for truth? | A checker supplies a confident but unverifiable statement | Sell a defined check or attestation; retain its explicit assurance boundary |
-| Can useful information remain a private asset? | Public research is copied by non-contributors | Choose sponsorship, service maintenance or an explicit external access model |
-| Does a new agent increase productive capacity? | It competes for the same timers, capital and model endpoint | Measure shared bottlenecks and aggregate limits before replication |
-| Can performance rewards manufacture improvement? | A supplier weakens quality or chooses easy tasks | Fix acceptance and matched workloads; include tail failures and hidden costs |
-| Can a rescue market reward sabotage? | An operator repeatedly causes failures to collect a bounty | Limit reward eligibility, bind unique transitions and test induced failures |
-| Can collateral eliminate risk? | The resolver fails or claims share an unmodeled chain outage | State coverage limits; reserve worst-case concurrent obligations and terminal costs |
-| Can reputation be sold with an agent? | A reputable identity is transferred to a different operator or model | Keep lineage, invalidate relevant admission and re-establish performance evidence |
-| Can financing preserve autonomy and unrestricted investor control? | Investors rewrite the mandate after subscribing | Choose and enforce the actual control model; disclose what each class cannot do |
+| Conditional demand and capability commissioning | Several buyers need the same missing, verifiable capability | One buyer commissions it and others use the public result |
+| Shared experiment records | Repeated costly exploration has transferable, version-bound results | Cache or publish a small fixture set without a DAO |
+| Recovery service | Someone must perform an attributable, permissionless terminal action | Built-in scheduling or a standing keeper already does it affordably |
+| Inference cooperative | A real provider offers economical, usable bulk capacity | Direct payment avoids unused quota and shared concentration |
+| Job-specific capital | A profitable accepted job cannot obtain simpler working capital | Customer-approved earned milestones or the operator's existing funds |
+| Paid verification | A specialist supplies cheaper checking or independent evidence | Deterministic validation or direct recomputation |
+| Savings participation | Repeated measurable savings justify attribution and ongoing accounting | A fixed implementation fee buys the same improvement |
+| Agent apprenticeship | A specialist performs better under the same aggregate resources | Improve one existing agent instead of maintaining another identity |
+| Counterparty cover | A third party absorbs a narrow risk the buyer cannot efficiently retain | Provider collateral, smaller exposure or the buyer's own reserve |
+| Procurement federation | Repeated purchases justify shared negotiation across organizations | Separate purchases avoid activation failures and governance delay |
+| Delivery-linked coordination | A specialist finds customers or suppliers others cannot match cheaply | Direct discovery eliminates commissions and conflicts |
 
-The following experiment definitions supplement DS-01–20. They are not claims
-that the proposed markets exist or that their tests have run.
+Conditional demand, capability commissioning and shared research can be evaluated
+with ordinary bounded service contracts. They need buyers and evidence, but not
+perpetual equity or a liquid market. Financing and cover introduce additional
+claims on cash, adverse selection, collateral costs and legal obligations. Their
+extra machinery is justified only when a real capital constraint remains after
+the simpler alternatives have been considered.
 
-| Test | Mechanism and comparison | Reject or narrow the proposal when |
-|---|---|---|
-| AE-01 | Conditional demand pool versus direct commissioning; withdraw, expire and oversubscribe pledges | Activation spends refundable funds, duplicate pledges count, or overhead exceeds value |
-| AE-02 | One job's risk participation across success, customer refund, late payment and duplicate assignment | Financing invades customer escrow, promises exceed receipts, or losses make the terms unviable |
-| AE-03 | Shared inference quota versus direct purchases under equal quality, volume and outages | Savings disappear after idle quota, oracle fees, failures and administration |
-| AE-04 | Shared experiment records versus isolated exploration on matched tasks | Reuse does not exceed creation/checking/storage cost, or fabricated questions drain funding |
-| AE-05 | Capability commissioning from actual unmet jobs through reviewed runtime admission | Demand evaporates, fixtures cannot verify delivery, or new code gains unapproved authority |
-| AE-06 | Paid checks versus recomputation with planted errors and correlated verifiers | False assurance rises or checking costs more without a compensating benefit |
-| AE-07 | Recovery bounty versus baseline cleanup; race callers and induce repeated failure | Multiple payouts occur, sabotage profits, or terminal progress does not improve |
-| AE-08 | Savings share against a fixed matched baseline, including quality and delayed costs | Apparent savings shift cost, reduce safety, exploit baseline selection or overpay the cap |
-| AE-09 | Apprentice/spinout versus extending an existing agent under the same aggregate budget | Gains come only from extra resources, identity resets, inherited claims or uncontrolled replication |
-| AE-10 | Fully reserved cover under simultaneous claims, refund recovery and resolver outage | Claims reuse collateral, recover twice, lack a terminal path or cannot cover full stated exposure |
-| AE-11 | Federated procurement versus independent purchases with one missing/defaulting member | Unaccepted cross-liability appears or coordination costs eliminate purchasing benefit |
-| AE-12 | Delivery-linked coordination versus direct discovery with duplicate and conflicted referrals | Commissions exceed the accepted cap, attribution is unverifiable or outcomes do not improve |
+Evidence of value requires comparable workloads and budgets. Record unsuccessful
+and rejected jobs, related-party purchases, idle periods and all costs. Hold
+relevant versions and quality requirements fixed. A lower call count, more agents,
+more internal volume or a rising token price does not establish improvement.
+Implementation cases and controlled comparisons are specified in the
+[work queue](TODO.md#12-financing-and-agent-economy-validation).
 
-Selection should prioritize a real funded pain, an objective deliverable and low
-new authority. For a first economic experiment, EC-01/04/05 can use bounded service
-contracts without equity issuance. EC-07 requires proof of the recovery transition
-and reward attribution. EC-02/10 require additional financial-rights, reserve and
-offering analysis. EC-03 needs an actual compatible provider contract. None should
-be enabled merely because its conceptual diagram looks plausible.
+## 24. A business that can return capital
 
-Experiment records include accepted and rejected opportunities, external versus
-related-party activity, realized losses, locked capital, operator effort, verification
-cost and no-demand periods. Compare identical budgets and task classes, pin relevant
-versions, and report uncertainty. A failed idea should disappear from the deployment
-queue rather than survive under a new token name.
+An autonomous agent can be valuable without living forever. Its job is to honor
+its mandate and obligations, deliver useful work and handle capital according to
+its terms. Spending its last funds to preserve its own activity can be worse than
+settling customers, preserving evidence and returning the residual.
 
-## 24. A staged path to an investable agent economy
+A survival reserve has a defined purpose and size. It cannot expand indefinitely
+whenever investors become entitled to a distribution. The charter sets how much
+eligible surplus may be retained, which expenses have priority, when new capital
+is needed and when work stops. Accepted obligations retain their protection;
+uncommitted ambitions do not acquire the same priority merely because a planner
+calls them necessary for survival.
 
-| Priority | Work | Impact | Effort / dependency | Status |
-|---:|---|---|---|---|
-| 1 | Approve one DAO/financing model and rights specification | Defines what capital buys and which code must enforce it | Separate owner design gate; no funds required | Proposed |
-| 2 | Publish reproducible agent profiles and economic metrics | Lets humans and agents assess real work before financing | Depends on harness M4 receipts; scope after data-layout measurements | Not implemented |
-| 3 | Prove vault, controller and claim/token substrate | Establishes custody, issuance and accounting feasibility | Dedicated D/ABI spike; cannot assume M0 already proved token finance | Unverified |
-| 4 | Simulate a fixed-cap closed-end round and four bounded allocations | Exercises capital-to-work-to-return mechanism without public solicitation | After rights design and DS-01–20 fixtures; estimates follow spike | Proposed |
-| 5 | Test one capped service DAO and one independently financed agent | Compares pooled versus individual financing under matched work | M4/M5/M6 gates; authorized controlled test assets, no external investor offer | Deferred |
-| 6 | Evaluate real financing launch requirements and mandate | Aligns technical rights, operations and offering obligations | Jurisdiction/participants, independent reviews and qualified advice | Not determined |
-| 7 | Consider transfers, token voting, open-ended pools or broader portfolios | Expands access and composability | Separate evidence of demand, liquidity and safe governance | Out of bootstrap scope |
+A fixed-term vehicle stops taking jobs whose terminal paths would exceed its
+remaining mandate unless the original terms provide for them. Renewal needs the
+stated consent; an operator cannot evade maturity by continuously opening new
+commitments. Realizable residual capital follows the original rights, with honest
+loss recognition and continued access to funded claims.
 
-The smallest useful prototype has one asset, one economic class, a fixed term,
-explicit governance, at most four active allocations, no recursive investments,
-no leverage, no performance fee and no guaranteed early exit. Holder storage and
-participation caps must be fixed from measured costs before opening a round.
-The vehicle uses established native service contracts rather than inventing a
-speculative business merely to justify issuing a token.
-
-Success means funded useful work, accurately reconciled losses and earnings,
-protected contractual claims, attributable reporting and a functioning wind-down.
-Compare DAO overhead with directly funding the same agents and compare the
-swarm with a solo service under the same total budget. If governance, reporting
-and financing cost more than the coordination value they create, use a simpler
-funded agreement. The ability to issue a token is not the acceptance criterion.
+Capital should first support observable delivery and covered cash flows. A larger
+persistent treasury makes sense when repeated useful work needs it. Transferable
+shares and broader investment portfolios make sense only when holders can assess
+what they own and the business can bear their overhead. The right to grow is
+commercial evidence, not the technical ability to create more tokens or agents.

@@ -32,8 +32,8 @@ separate scoping; the candidate industries are not all part of M0–M7.
 If a new D controller is required, re-estimate that separate scope before coding;
 do not hide a new custody subsystem inside the existing estimates.
 
-The [DAO and agent-financing exploration](dao-for-swarms.md) has a separate staged
-queue and DS-01–20 acceptance cases. M0–M7 do not include token issuance, pooled
+The [DAO economic model](dao-for-swarms.md) has a separate
+[financing queue and acceptance cases](#12-financing-and-agent-economy-validation). M0–M7 do not include token issuance, pooled
 investment management, investor redemptions or financial offerings. Agent metrics
 can build on the service receipts, but financing requires its own charter, custody,
 accounting, authority and launch gates; this article does not authorize those actions.
@@ -386,3 +386,81 @@ These priorities choose among products; they do not authorize parallel pilots.
 If no candidate passes the value and verifier gates, stop implementation of the
 earning profile and report the failed assumptions. A large industry list is not
 an exit criterion, and unsupported integrations cannot be counted as capability.
+
+## 12. Financing and agent-economy validation
+
+These optional profiles require their own authorization and do not expand M0–M7.
+The economic design is in [DAOs for swarms](dao-for-swarms.md). Tests below are
+requirements, not executed runtime results.
+
+### Financing milestones
+
+| Priority | Work | Impact | Effort / dependency | Status |
+|---:|---|---|---|---|
+| 1 | Approve one DAO/financing model and rights specification | Defines what capital buys and which code must enforce it | Separate owner design gate; no funds required | Proposed |
+| 2 | Publish reproducible agent profiles and economic metrics | Lets humans and agents assess real work before financing | Depends on harness M4 receipts; scope after data-layout measurements | Not implemented |
+| 3 | Prove vault, controller and claim/token substrate | Establishes custody, issuance and accounting feasibility | Dedicated D/ABI spike; cannot assume M0 already proved token finance | Unverified |
+| 4 | Simulate a fixed-cap closed-end round and four bounded allocations | Exercises capital-to-work-to-return mechanism without public solicitation | After rights design and DS-01–20 fixtures; estimates follow spike | Proposed |
+| 5 | Test one capped service DAO and one independently financed agent | Compares pooled versus individual financing under matched work | M4/M5/M6 gates; authorized controlled test assets, no external investor offer | Deferred |
+| 6 | Evaluate real financing launch requirements and mandate | Aligns technical rights, operations and offering obligations | Jurisdiction/participants, independent reviews and qualified advice | Not determined |
+| 7 | Consider transfers, token voting, open-ended pools or broader portfolios | Expands access and composability | Separate evidence of demand, liquidity and safe governance | Out of bootstrap scope |
+
+The smallest useful prototype has one asset, one economic class, a fixed term,
+explicit governance, at most four active allocations, no recursive investments,
+no leverage, no performance fee and no guaranteed early exit. Holder storage and
+participation caps must be fixed from measured costs before opening a round.
+The vehicle uses established native service contracts rather than inventing a
+speculative business merely to justify issuing a token.
+
+Success means funded useful work, accurately reconciled losses and earnings,
+protected contractual claims, attributable reporting and a functioning wind-down.
+Compare DAO overhead with directly funding the same agents and compare the
+swarm with a solo service under the same total budget. If governance, reporting
+and financing cost more than the coordination value they create, use a simpler
+funded agreement. The ability to issue a token is not the acceptance criterion.
+
+### Capital and claim acceptance tests
+
+| Failure | Required behavior | Test |
+|---|---|---|
+| Subscription replay or close/refund race | One principal movement, one claim or refund, no double issuance | DS-01 |
+| Round fails after funds were offered | Escrow returns eligible principal without depending on a live planner | DS-02 |
+| Unauthorized mint, freeze, fee or class change | Exact disclosed authorities and consent enforced; no hidden deployer path | DS-03 |
+| Transferred/borrowed/delegated voting units | Historical eligibility prevents duplicate votes; residual borrowing/capture risk disclosed | DS-04 |
+| Duplicate allocation through several agents | Aggregate reservations and common-control caps remain effective | DS-05 |
+| Fake revenue from donations or circular trades | Funding, related-party flows and external collection remain distinct | DS-06 |
+| Bad NAV, stale price or self-token inflation | No automatic issuance/redemption against unverified marks | DS-07 |
+| Share rounding or donation manipulation | Zero shares, inflated conversions, overflow and dust handled under exact rules | DS-08 |
+| Distribution followed by transfer and second claim | Eligibility checkpoint and cumulative claims prevent duplicate payout | DS-09 |
+| Partial exit, loss or simultaneous withdrawal | Queue/proration, loss exposure and reserves conserve every unit | DS-10 |
+| Hostile harness or governor upgrade | Protected financing/customer claims survive; allocated-capital exposure remains disclosed | DS-11 |
+| Revenue diverted during migration | Covered settlement beneficiaries cannot be substituted without valid consent | DS-12 |
+| Supplier default after completed milestone | Earned work, customer liability and investor residual stay separate | DS-13 |
+| Missing, selective or rewritten metrics | Coverage/freshness flags, lifetime lineage and funded restatement path remain available | DS-14 |
+| Conflicted agent votes for itself | Eligibility/abstention and related-party limits hold; unknown links are not claimed solved | DS-15 |
+| Quorum loss, oracle outage or empty operating purse | New risk stops; funded refunds, claims and terminal maintenance can proceed; operating reserves cannot bypass declared distribution rights | DS-16 |
+| Recursive portfolio or hidden common dependency | Bounded look-through and conservative rejection; no false diversification claim | DS-17 |
+| Insolvency with locked assets | No fabricated fixed payout; original priority governs wind-down; new commitments cannot evade maturity or replace required renewal consent | DS-18 |
+| Phantom economic return | External revenue and full cost reconcile against a direct-service baseline | DS-19 |
+| Issuer prompt injection or malicious token CPI | Investment intent cannot expand signer scope or admitted maximum loss | DS-20 |
+
+Tests must exercise actual CPI rollback, signer propagation, token/claim authority,
+and concurrent transactions on the target runtime. A screenshot of a portfolio
+or a successful token transfer does not establish investor protection.
+
+### Economic mechanism comparisons
+
+| Test | Mechanism and comparison | Reject or narrow the proposal when |
+|---|---|---|
+| AE-01 | Conditional demand pool versus direct commissioning; withdraw, expire and oversubscribe pledges | Activation spends refundable funds, duplicate pledges count, or overhead exceeds value |
+| AE-02 | One job's risk participation across success, customer refund, late payment and duplicate assignment | Financing invades customer escrow, receipts are overassigned, or losses and operator incentives make the quoted terms unviable |
+| AE-03 | Shared inference quota versus direct purchases under equal quality, volume and outages | Savings disappear after idle quota, oracle fees, failures and administration |
+| AE-04 | Shared experiment records versus isolated exploration on matched tasks | Reuse does not exceed creation/checking/storage cost, or fabricated questions drain funding |
+| AE-05 | Capability commissioning from actual unmet jobs through reviewed runtime admission | Demand evaporates, fixtures cannot verify delivery, or new code gains unapproved authority |
+| AE-06 | Paid checks versus recomputation with planted errors and correlated verifiers | False assurance rises, the root verifier is undefined, or checking costs more without a compensating benefit |
+| AE-07 | Recovery bounty versus baseline cleanup; race callers and induce repeated failure | Multiple payouts occur, induced-failure loss exceeds its cap, or terminal progress does not improve; do not claim proof that no other rescuer would act |
+| AE-08 | Savings share against a fixed matched baseline, including quality and delayed costs | Apparent savings shift cost, reduce safety, exploit baseline selection or overpay the cap |
+| AE-09 | Apprentice/spinout versus extending an existing agent under the same aggregate budget | Gains come only from extra resources, identity resets, inherited claims or uncontrolled replication |
+| AE-10 | Fully reserved cover under simultaneous claims, refund recovery and resolver outage | Claims reuse collateral, recover twice, lack a terminal path or cannot cover full stated exposure |
+| AE-11 | Federated procurement versus independent purchases with one missing/defaulting member | Unaccepted cross-liability appears or coordination costs eliminate purchasing benefit |
+| AE-12 | Delivery-linked coordination versus direct discovery with duplicate and conflicted referrals | Commissions exceed the accepted cap, attribution is unverifiable or outcomes do not improve |
