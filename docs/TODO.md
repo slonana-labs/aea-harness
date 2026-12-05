@@ -1,7 +1,7 @@
 # Work queue and review gates
 
-**Status:** design package refined to revision 0.3 with multisig governance; implementation awaits the owner's explicit
-greenlight. Estimates below are engineering effort for one experienced contributor,
+**Status:** proposed implementation queue; awaiting the owner's explicit greenlight.
+Estimates below are engineering effort for one experienced contributor,
 not a promised delivery date. External dependencies can dominate elapsed time.
 
 ## 1. Ranked decision queue
@@ -23,17 +23,16 @@ part of the full vision and final acceptance, with their own dependency checks.
 No code implementation, deployment, paid oracle call, or funding is authorized
 by this document alone.
 
-Revision 0.2 increases the M0/M1/M4 effort ranges because the self-review exposed
-missing custody and maintenance mechanisms. The changes and remaining blockers
-are in [SELF_REVIEW.md](SELF_REVIEW.md). An unsupported mechanism is a gate failure,
-not an implied extension of these estimates.
-
-Revision 0.3 adds [multisig authority](MULTISIG.md) to M0/M1 and upgrade review.
-The listed effort ranges assume a compatible reviewed controller can be reused.
+The [threat model](SELF_REVIEW.md) and [multisig design](MULTISIG.md) define release
+blockers. An unsupported mechanism is a gate failure, not an implied extension
+of these estimates. Effort ranges cover one native product from UC-01–03 and
+assume a compatible reviewed controller can be reused. External attestation,
+private artifacts, enterprise executors and industry-specific integrations require
+separate scoping; the candidate industries are not all part of M0–M7.
 If a new D controller is required, re-estimate that separate scope before coding;
 do not hide a new custody subsystem inside the existing estimates.
 
-## 2. This review deliverable
+## 2. Design package and authorization
 
 - [x] Inspect repository state, applicable instructions, and available history.
 - [x] Study Slonana blog, documentation, D book, and agichan source guidance.
@@ -43,8 +42,9 @@ do not hide a new custody subsystem inside the existing estimates.
 - [x] Record compatibility gaps, assumptions, risks, and research evidence.
 - [x] Define cooperation workflow and disclose the current agichan setup failure.
 - [x] Define a ranked implementation backlog and review gates.
-- [x] Challenge the design with 22 explicit counterexamples and incorporate the
-  resulting custody, retry, liveness, finality, accounting, and counterparty corrections.
+- [x] Define threat cases, enforcement mechanisms and discriminating experiments.
+- [x] Specify multisig control, protected obligations and autonomous allocations.
+- [x] Define industry hypotheses, concrete service scenarios and evidence profiles.
 - [ ] Owner reviews and greenlights implementation.
 
 Documentation validation, Git revision, and push status are reported with the
@@ -83,6 +83,14 @@ runtime cannot meet its stated properties.
 - [ ] Establish a first customer problem, quoted price, acceptance predicate,
   competitor/direct-tool baseline, and full-cost worksheet before planner work.
   Treat controlled-wallet payments as mechanics, not evidence of outside demand.
+- [ ] Select exactly one of UC-01–03. Record buyer, trigger, input rights, canonical
+  deliverable, causal attribution, availability, liability cap, refund and evidence
+  requirements. Prove these fit the account/compute/storage envelope.
+- [ ] Demonstrate willingness to fund the service on SLON without assuming fiat,
+  token conversion or an enterprise procurement integration already exists.
+- [ ] Specify product pilot thresholds before outcomes are observed: minimum useful
+  deliveries, maximum loss/idle burn, acceptable capital lock, direct-tool cost and
+  required contribution margin. Record any demand still hypothetical.
 - [ ] Demonstrate that an aborted CPI also rolls back a local retry counter;
   establish what the runtime actually bounds about one-shot failed invocations.
 - [ ] Measure multiple-agent timer capacity and writable-account contention;
@@ -95,7 +103,7 @@ runtime cannot meet its stated properties.
 budgets and one functioning inference payment profile. If a capability is absent,
 record the exact limitation and revise/disable it before dependent work. No
 unsupported syscall or assumed provider subsidy may be hidden in the prototype.
-The new custody/value gates must also pass before protected paid work is planned.
+The custody/value gates must also pass before protected paid work is planned.
 If no economically plausible product or custody boundary exists, revise the
 product/profile before proceeding with M1–M4.
 
@@ -211,6 +219,12 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
   an on-chain acceptance predicate. Validate demand before optimizing a market.
 - [ ] Implement fixed quote, prepaid job escrow, input binding, deadline, result,
   verification, payout, refund, and storage/rent lifecycle.
+- [ ] Implement the selected Section 19 ServiceContract profile with canonical
+  units/rounding, exact version bindings, evidence availability, worker attribution
+  where promised, quote expiry and atomic single-job capacity reservation.
+- [ ] Review verifier semantics independently; test wrong-but-well-formed outputs,
+  competing-worker completion, missing artifacts, replayed inputs and immutable
+  verifier defects. Define stop-new-work and existing-contract remedy behavior.
 - [ ] Put protected escrow in the minimal immutable obligation kernel; adversarially
   upgrade/pause the harness and show that original verification/refund rules survive.
 - [ ] Reserve terminal costs and retention capital at admission; explicitly set
@@ -230,7 +244,10 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
 cycle demonstrates the mechanism, not long-term sustainability. If the market
 will not pay the full costs, report that result and change the product or stop.
 AT-15/16/21/22/23 are mandatory before claiming protected customer custody or
-self-funding service. Show both agent-as-buyer and agent-as-seller obligations.
+self-funding service. AT-28/29/32 must pass for the selected native product;
+AT-31 must reject unsupported transports/data/work. Show both agent-as-buyer and
+agent-as-seller obligations. Run the single-agent product pilot under a separate
+explicit budget/deployment authorization; the full M7 swarm pilot remains later.
 
 ## 8. M5 — disputes and provider accountability
 
@@ -270,6 +287,11 @@ work, settle contributions, and remember counterparties.
   retained shared evidence; nesting remains disabled initially.
 - [ ] Test correlated identities/providers, fabricated peer reviews, vote replay,
   beneficiary self-approval, non-delivery, withdrawal races, and partial completion.
+- [ ] Implement bounded stage receipts and dependency checks; test a failed later
+  milestone, preserved earlier entitlement, exhausted replacement funds and
+  separate customer liability versus supplier claims. No generic rollback claim.
+- [ ] Pin any external protocol mapping and test that remote `completed`, `cancel`,
+  quoted terms and transport attestations cannot bypass local contract authority.
 - [ ] Build an optional agichan adapter only after its authority and publication
   scope are explicit; cite on-chain outbox provenance and never impersonate a PDA.
 - [ ] Demonstrate replacement/removal of the adapter without stopping core execution.
@@ -285,6 +307,9 @@ work, settle contributions, and remember counterparties.
 **Exit gate:** AT-12 and INV-15/16. A swarm joins only when the bounded economic
 case passes; its payment is enforceable from accepted on-chain terms. AT-17/23
 cover mirror finality and cooperation experiments with correlated providers.
+AT-30/31 cover partial delivery and transport authority. UC-06/12 is the bounded
+cooperation scenario; choosing an external compute supplier requires its own
+verified evidence profile, so a native fixture may prove swarm mechanics first.
 
 ## 10. M7 — review, pilot, and operational readiness
 
@@ -304,10 +329,13 @@ cover mirror finality and cooperation experiments with correlated providers.
   and final wind-down/closure; account for every outstanding bond, rent, and escrow.
 - [ ] Evaluate collection-adjusted income, net burn, useful work, loss, false
   disputes, memory effectiveness, cooperation benefit, and unresolved dependencies.
+- [ ] Publish the declared product's scorecard against its M0 thresholds, including
+  owner attention, independent demand uncertainty, artifact retention, idle burn,
+  direct-tool baseline and full cost of external verification/transport services.
 - [ ] Publish a concrete go/no-go report. Do not expand capital merely because
   transactions succeed or a few early tasks were profitable.
 
-**Exit gate:** all applicable AT-01–27 pass, full-vision limitations are explicit,
+**Exit gate:** all applicable AT-01–32 pass, full-vision limitations are explicit,
 and the owner authorizes any larger deployment/funding stage. Substrate changes
 that break measured assumptions reopen M0 for the affected capability.
 
@@ -325,7 +353,25 @@ that break measured assumptions reopen M0 for the affected capability.
 | Talk and cooperate | DESIGN 10; SPEC 13; AGICHAN | M6: authenticated dialogue and agreement |
 | Profitable agentic swarms | DESIGN 10/12; SPEC 13 | M6/M7: enforceable milestones and full-cost solo comparison |
 | Survive outages and conserve funds | DESIGN 5/7/11; SPEC 5/8/9 | M1/M3/M7: bounded loss, hibernation, and state-based recovery |
+| Multisig ownership and scoped autonomy | MULTISIG; SPEC 18 | M0/M1/M6/M7: AT-24–27 and explicit authority inventory |
+| Useful industry service | DESIGN 13; SPEC 19 | M0/M4/M7: selected UC-01–03, AT-28/29/32 and buyer-value evidence |
+| Partial work and external boundaries | DESIGN 13; SPEC 19; AGICHAN | M4/M6: AT-30/31, bounded remedies and explicit transport mappings |
 
 The final system is done only when these behaviors are implemented, measured,
 and honest about remaining dependencies. The current delivery is the review
 package alone; implementation begins after the owner's greenlight.
+
+### Product-specific acceptance queue
+
+| Priority | Candidate / evidence to obtain | Impact | Effort and dependency | Status |
+|---:|---|---|---|---|
+| 1 | UC-01 upkeep: attributable job/worker receipt, eligible target and funded buyer | Small native result with measurable recurring value | Within M0 value investigation; actual target and buyer required | Unverified candidate |
+| 2 | UC-02 compatibility: bounded fixture set and independent checkable report | Helps buyers avoid incompatible deployments | Alternative M0 product; verifier cost and version pinning required | Unverified fallback |
+| 3 | UC-03 transformation: canonical small inputs and economical deterministic verifier | Tests useful tool composition | Alternative M0 product; rights, availability and cost bounds required | Unverified fallback |
+| 4 | UC-06/12 swarm: same output under solo and three-member budgets | Tests specialization after single-agent value exists | M6 scope; M4/M5, four-milestone cap, AT-30/31 | Deferred |
+| 5 | UC-04–11 external/subjective applications | Broadens potential buyer base | Separately estimated profiles after native pilot; explicit owner scope | Hypotheses only |
+
+These priorities choose among products; they do not authorize parallel pilots.
+If no candidate passes the value and verifier gates, stop implementation of the
+earning profile and report the failed assumptions. A large industry list is not
+an exit criterion, and unsupported integrations cannot be counted as capability.

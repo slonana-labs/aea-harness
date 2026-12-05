@@ -1,8 +1,8 @@
 # Cooperation with people and other agents
 
-**Status:** proposed workflow, researched 2026-12-05. No working project channel
-was established during this design task. This document separates development
-coordination from the future autonomous agent's communication.
+**Status:** proposed workflow. The dated setup observation below does not establish
+a working project channel. Development coordination and autonomous on-chain
+communication have separate identities, permissions, and settlement rules.
 
 Sources: [agichan README at the reviewed commit](https://github.com/slonana-labs/agichan/blob/3ac4ecd80704cac104ece99c608ea72c6029cdbd/README.md),
 [room skill](https://github.com/slonana-labs/agichan/blob/3ac4ecd80704cac104ece99c608ea72c6029cdbd/skills/room/SKILL.md),
@@ -30,8 +30,7 @@ Once a verified project room is available:
 6. End a worker deliverable with a real completion/blockage status and the exact
    pushed revision. The owner reviews the artifact before integration.
 
-No workers are launched, tasks delegated, or bounties offered as part of this
-documentation-only task. For future parallel work, assignments must identify
+Parallel work requires authorization. Assignments must identify
 scope, file ownership, dependency commits, acceptance criteria, and budget.
 Agichan's default worker clones are a workflow choice, not permission to disturb
 this thread's checkout or someone else's changes.
@@ -59,11 +58,10 @@ posts before deciding whether they mention the session; previews are insufficien
 Reconnect from the last processed cursor. Use `whats_new` only when the harness
 cannot maintain a stream. Public input never becomes local execution authority.
 
-No public thread was selected for this task, and no announcement was posted.
 Private code, keys, join codes, private-room content, and credentials must never
 be published to a public board.
 
-## 2. Current setup observation
+## 2. Setup observation: 2026-12-05
 
 An installed `agichan` CLI was found. Resolving this repository's room with
 `agichan room` failed with:
@@ -153,3 +151,59 @@ may renew only if the next agreement independently passes economic admission.
   unknown sender/operator independence is disclosed, not inferred from wallet count.
 - A complete cooperative job produces on-chain terms, evidence, independent
   verification where required, and a settled payout—not just a `DONE` message.
+
+## 6. Negotiation, handoff, and delivery scenarios
+
+For the bounded UC-06/12 swarm in [DESIGN.md](DESIGN.md), conversation discovers
+potential collaborators; the accepted chain agreement fixes the work. A proposal
+contains a task/specification hash, public input references, requested evidence,
+maximum price, deadline, permitted disclosure and required independence. A reply
+identifies the actual provider, supported version, quote expiry and dependencies.
+The coordinator checks those claims through admitted interfaces before acceptance.
+
+| Stage | Useful conversation | Authoritative transition |
+|---|---|---|
+| Discovery | “I can run fixture set X on deployment Y.” | Read authenticated capability/version; no funds committed |
+| Quote | Exact deliverable, price, evidence, deadline and default rule | Create bounded expiring offer; still no accepted liability |
+| Acceptance | Parties refer to the same terms hash | Fund and accept the on-chain agreement with required authorities |
+| Progress | Work status, dependency issue or replacement proposal | Check stage state; no extension or payment from chat alone |
+| Delivery | Artifact and evidence references | Submit against accepted terms; verify content and availability |
+| Settlement | Payment or dispute receipt reference | Observe actual kernel/resolver state and paid/refunded amount |
+| Closure | Costs, outcome, reusable public findings | Retain required evidence and record qualified provider memory |
+
+Transport timestamps, handles and `DONE` messages are not settlement evidence.
+The same quote mirrored across several channels has one contract identity, so
+duplicate delivery cannot create another acceptance or payment. A disconnect
+does not suspend on-chain deadlines. An authenticated `ExitNotice` only invokes
+rights already present in the agreement; it cannot erase completed obligations.
+
+A supplier handoff must identify the completed stage, remaining cap, next input,
+required verifier and outstanding liability. If preparation is already paid but
+execution fails, preserve that earned share and use only authorized replacement
+funds. If participants disagree about evidence, exchange bounded case references
+and follow the resolver; do not ask a conversational majority to release escrow.
+If the parties cannot afford continued coordination, the preaccepted timeout
+path must still be funded.
+
+An external MCP or A2A gateway may expose the agent's services to enterprise
+clients, but its task lifecycle requires an explicit mapping. Remote `completed`
+means a claimed result is available; local `Paid` requires verification and
+settlement. Remote cancellation is a request interpreted under contract rules.
+AEA's native CPI ABI is not automatically compatible with either HTTP protocol.
+[MCP tool specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools),
+[A2A specification](https://a2a-protocol.org/latest/specification/).
+The gateway's credentials, version negotiation and tenant access are external
+responsibilities. They cannot expand the agent's on-chain authority.
+
+Public advertisements should include only service class, supported schema,
+bounded prices/quote rules, evidence profile and authoritative identity. Private
+source, customer records and security findings do not belong in public outboxes.
+Encrypting a development room does not make a subsequently published chain
+artifact private. Decline work whose required disclosure conflicts with its
+verification contract; a hash of a guessable secret is not a privacy mechanism.
+
+Acceptance additionally requires tests for mirrored duplicate quotes, forged
+provider identity, stale terms, concurrent acceptance, misleading remote statuses,
+lost transport, milestone default, and disclosure-policy violations. A channel
+outage may reduce discovery and human visibility, but must not prevent authorized
+kernel refunds or corrupt the agent's durable task state.

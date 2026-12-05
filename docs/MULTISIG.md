@@ -1,24 +1,23 @@
 # Multisig ownership, upgrades, and agent cooperation
 
 **Status:** proposed design, 2026-12-05; no deployed controller is selected or
-verified. This extends the design review without authorizing implementation.
+verified. Implementation remains subject to owner authorization.
 
 Multisig is a first-class authority mode. It governs who may change the agent's
 constitution, allocate capital, withdraw free funds, and authorize upgrades.
 It does not require a human signature for each ordinary inference or tool call.
 
-## 1. What was missing
+## 1. Authority model
 
-The original specification used an exact `owner` signer and separately described
-swarm quorum. That left threshold ownership, signer rotation, timelocks, recovery,
-and global upgrade authority unspecified. An m-of-n controller PDA can satisfy
+Threshold ownership includes signer rotation, timelocks, recovery, and a defined
+relationship to global upgrade authority. An m-of-n controller PDA can satisfy
 an exact signer check through CPI, but only after its own threshold rules are
 verified; an unsigned account containing a list of members cannot.
 
 Slonana's [D book](https://slonana.com/book) includes an appendix entry for
 `coop_escrow.d`, describing permissioned m-of-n release and replay protection.
-That entry was missed in the first review. It is a conceptual/source example,
-not evidence here of a deployed ABI, audited custody, wallet integration, or
+It is a conceptual/source example, not evidence here of a deployed ABI,
+audited custody, wallet integration, or
 compatibility with the proposed harness. Its practice of clamping m into range
 is not adopted: invalid governance thresholds must be rejected explicitly.
 
@@ -199,3 +198,47 @@ and autonomous work continuing without human approvals inside its allocation.
 
 No mainnet-style custody or third-party multisig compatibility is claimed until
 these tests run against the selected deployed Slonana controller and loader.
+
+## 8. Organizational operating scenarios
+
+| Setting | Governance arrangement | Autonomous scope | Boundary to verify |
+|---|---|---|---|
+| Founder-operated service | Proposed 2-of-3 independent owner/security/continuity members | Quoted jobs inside a funded allocation | No one host/key controls all members; guardian cannot drain or resume |
+| Protocol or consortium service | Existing verified treasury controller allocates an explicit service budget | Native upkeep and approved subcontracting | Per-agent owners do not control a shared harness's loader authority |
+| Enterprise procurement | Organization controller funds a specific public-data service | Supplier selection under fixed terms and maximum loss | Chain signatures do not grant employee, cloud or tenant credentials |
+| Temporary agent swarm | Agreement-specific member authorities and exact milestone threshold | Accepted task graph and scoped contributions | Different keys may share one operator; customer verification and refunds survive deadlock |
+
+These are role examples, not prescribed identities or deployed controllers.
+Combining buyer, supplier, verifier, treasury and upgrade roles must be disclosed.
+A provider approving its own delivery is a conflict even if it uses a second key.
+For objective initial services, threshold approval supplements the pinned output
+predicate; it does not replace it. Subjective contracts must name the acceptance
+authority and its conflicts before funding.
+
+A routine purchase already permitted by the policy consumes only its allocation.
+A larger request becomes a typed proposal for a new allocation and waits for its
+normal quorum/delay; waiting cannot block existing kernel remedies. The agent
+must decline new liabilities it cannot fund while that proposal is pending.
+Quorum unavailability is priced as a capacity constraint, not an excuse to borrow
+from customer escrow or lower the threshold.
+
+The signer-facing proposal must expose exact amounts, recipients, remaining
+strategic reserves, policy changes, exposure to upgrade authority, effective slot,
+expiry and consequences for already queued work. Its display must be derived
+from the same canonical bytes executed on chain. A friendly title such as
+“maintenance renewal” cannot conceal an unrestricted transfer or broader scope.
+Reviewers approve the actual action, not a model's summary of it.
+
+For upgrades, emergency pause can stop new discretionary work while the normal
+delayed upgrade is reviewed. It does not make an urgent patch instantaneous,
+repair an immutable verifier, or recover spent operating funds. An active kernel
+contract retains its original settlement/timeout semantics. A replacement product
+version accepts new agreements only after its verifier and migration boundaries
+are checked. Firms needing an instantaneous override of customer contracts do
+not fit the protected-custody promise.
+
+Business controls such as invoices, employee authority, sanctions/compliance
+processes, tax treatment and customer identity remain external integrations where
+applicable. A valid multisig execution proves the configured on-chain authority;
+it does not independently establish an organization's legal authorization or
+make a private document safe to publish.

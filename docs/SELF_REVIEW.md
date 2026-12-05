@@ -1,14 +1,12 @@
-# Adversarial self-review: what the first design missed
+# Threat model, assumptions, and failure scenarios
 
-**Revision:** 0.3 · **Date:** 2026-12-05 · **Reviewed baseline:** `357b27a`, with multisig follow-up to `d505eeb`.
-**Scope:** design review and document refinement only. No implementation greenlight,
+**Scope:** architectural threat model and acceptance gates. No implementation greenlight,
 deployment, funded experiment, or independent security audit is implied.
 
-The first draft described the happy path more convincingly than it proved the
-boundaries. In particular, I wrote several desirable properties as invariants
-before naming the mechanism that could enforce them. Calling something a reserve,
-an immutable receipt, or a bounded retry does not make it one. The corrections
-below replace those promises with enforceable conditions or explicit limits.
+The design must survive hostile providers, unavailable dependencies, ambiguous
+delivery, weak demand, and its own operator's mistakes. Every guarantee needs an
+enforcing mechanism and a counterexample test. Naming an account a reserve, an
+immutable receipt, or a retry budget does not supply that mechanism.
 
 ## 1. Findings ranked by consequence
 
@@ -18,12 +16,12 @@ economics. `Medium` means a bounded but important degradation or misleading metr
 Every row is **addressed in the draft, not verified in code**. Remaining gates are
 deliberate blockers for the affected release profile.
 
-| ID | Severity | Self-question and counterexample | Refinement | Required proof |
+| ID | Severity | Self-question and counterexample | Required control | Required proof |
 |---|---|---|---|---|
 | SR-01 | Critical | What stops an owner upgrading the harness to transfer its customer escrow? Nothing in the old program constrains new code. | Separate immutable obligation kernel; no harness-only release or verifier replacement | AT-15, M0/M4 |
 | SR-02 | Critical | How does a retry counter advance when the entire execution transaction aborts? It does not. | Bound separately committed scheduling rounds and funding; disclose unknown raw failed-invocation count | AT-19, M0/M1 |
 | SR-03 | High | If Hibernate cancels every timer, what notices a later deposit? No program invocation occurs. | Preserve rescue scheduling or expose `ExternalWakeRequired`; public restart preserves pause | AT-22, M1 |
-| SR-04 | Critical | Can one hung model request or full journal block a customer's refund/dispute response? The serial pipeline allowed that possibility. | Separate bounded maintenance record, reserved terminal capacity, kernel settlement independent of planner | AT-16, M1/M4 |
+| SR-04 | Critical | Can one hung model request or full journal block a customer's refund/dispute response? | Separate bounded maintenance record, reserved terminal capacity, kernel settlement independent of planner | AT-16, M1/M4 |
 | SR-05 | High | Can a reverted intent still cause an HTTP purchase or public post? External effects cannot be rolled back. | Read/inference-only initial oracle profile; finalized authorization and deduplication before enabling external effects | AT-17, M3/M6 |
 | SR-06 | High | Is a pinned tool safe if its router or configuration changes? Direct code identity does not cover either. | Include transitive code, mutable configuration, writable scope, verifier, and settlement in the trust boundary | AT-18, M2 |
 | SR-07 | High | Can a stranger prefund a future PDA or donate to a purse to break initialization or inflate exposure/revenue? | Explicit prefunded-account handling; ledger-bound caps; unsolicited transfers are contributions | AT-18, M1/M2 |
@@ -31,7 +29,7 @@ deliberate blockers for the affected release profile.
 | SR-09 | High | Is positive cash profit enough if permanent receipts lock more capital each cycle? No. | Include retained-storage capital, liquidity, and full terminal-path funding in acceptance | AT-20/23, M1/M4 |
 | SR-10 | High | Does changing the goal/provider or crossing a window reset a loss allowance? A naïve implementation could spend it repeatedly. | Persistent cumulative ceilings, fixed window origin, carried reservations, adjacent-window burst cap | AT-19, M3 |
 | SR-11 | High | Who wins when payment, submission, cancellation, or timeout lands at the deadline? | Explicit exclusive submission / inclusive expiry boundary for new contracts; actual adapter rules preserved | AT-22, M4/M5 |
-| SR-12 | High | Can the agent lose a dispute as a seller, even while paused or insolvent? The first draft mainly protected it as a buyer. | Customer-initiated claims, reserved liability, independent refund, adverse-outcome memory | AT-21, M4/M5 |
+| SR-12 | High | Can the agent lose a dispute as a seller, even while paused or insolvent? | Customer-initiated claims, reserved liability, independent refund, adverse-outcome memory | AT-21, M4/M5 |
 | SR-13 | High | Do distinct wallets prove distinct customers, judges, or operators? No. | Explicit known/correlated/unknown independence; controlled demos separated from demand; objective bounded swarm settlement | AT-12/23, M4/M6 |
 | SR-14 | Medium | Does a conservative profit gate prevent all learning about unknown providers? It can. | Separate capped experiments from income-seeking work; no invented positive prior to unlock spend | AT-23, M3 |
 | SR-15 | High | Can a new fact/price change after planning but before Act? Code pinning does not freeze state. | Execution-time predicates and account reads; reject adapters whose full state checks do not fit | AT-18/22, M2/M4 |
@@ -42,9 +40,18 @@ deliberate blockers for the affected release profile.
 | SR-20 | Medium | Is the cheapest tool necessarily the best or does repeated experience create a self-confirming ranking? | Stratify by task/exposure, preserve uncertainty, cap exploratory trials, track selection bias | AT-10/23, M3/M7 |
 | SR-21 | High | Will anyone pay more than the underlying tool's direct price? The design cannot assume a customer values the wrapper. | Product and unit-economics worksheet before planner implementation | M0 value gate, AT-09/23 |
 | SR-22 | Medium | Does one safe agent imply scalable deployment? Shared timer capacity and writable account locks can serialize work. | Multi-agent capacity and contention measurement; no scale claim from one-agent pilot | M0/M7 load gate |
-| SR-23 | High | Does an exact owner signer plus swarm quorum specify multisig custody? No: controller signing, rotation, delays, lost quorum, and global loader authority were missing. | Separate origin/admin authority, verified threshold controller, scoped operating capital, and distinct upgrade/swarm governance | AT-24–27, M0/M1/M6/M7 |
+| SR-23 | High | Does an exact owner signer plus swarm quorum specify multisig custody? No: controller signing and its entire authority lifecycle need proof. | Separate origin/admin authority, verified threshold controller, scoped operating capital, and distinct upgrade/swarm governance | AT-24–27, M0/M1/M6/M7 |
+| SR-24 | High | Can a supplier get paid for an artifact nobody can retrieve? A matching hash alone permits that mistake. | Available bytes or an implemented delivery/availability predicate; funded retention | AT-29, M4 |
+| SR-25 | High | Can an agent collect an execution bounty after somebody else did the work? A public postcondition proves state, not causation. | Target-bound job/worker receipt or an explicitly different observation contract | AT-28/29, M0/M4 |
+| SR-26 | High | Does an immutable verifier enforce the intended business rule if its units, rounding or input semantics are wrong? No. | Canonical typed terms, semantic adversarial fixtures, independent review, fixed timeout rules | AT-28/29, M4 |
+| SR-27 | High | Can a successful first milestone be unpaid or paid twice when a later supplier fails? | Separate earned shares, liabilities, remaining escrow and bounded compensation | AT-30, M4/M6 |
+| SR-28 | High | Does one supplier default excuse the agent's own delivery promise? No, unless the original terms say so. | Separate customer liability and supplier claims; pre-funded bounded remedies | AT-21/30, M4/M5 |
+| SR-29 | High | Can an industry integration silently expose credentials or sensitive evidence? | Public-input default, explicit external custodian/executor, reject incompatible disclosure requirements | AT-31, M2/M6 |
+| SR-30 | High | Do remote completion status, valid signatures, or a familiar protocol establish paid delivery and independent truth? | Explicit transport mappings and evidence profiles; no automatic status-to-payment conversion | AT-29/31, M2/M4/M6 |
+| SR-31 | Medium | Can a compelling list of industries hide the absence of one paying customer? | One selected product, direct-tool baseline, collection/capital metrics and no-demand stop rule | AT-32, M0/M4/M7 |
+| SR-32 | High | Can two valid quotes both sell the only job slot or an obsolete supplier price? | Atomic acceptance/reservation, bounded outstanding offers, expiry and state recheck | AT-28/32, M4 |
 
-## 2. The biggest architectural correction: custody
+## 2. Custody and upgrade authority
 
 **Question:** Can an upgradeable harness credibly promise that its operator cannot
 take escrowed customer money?
@@ -53,7 +60,7 @@ take escrowed customer money?
 that money. A pause flag, separate account, or different PDA under the same program
 does not repair that authority boundary.
 
-The revised initial earning system uses two D components: an upgradeable planner
+The initial earning system uses two D components: an upgradeable planner
 and a minimal independently immutable obligation kernel. The kernel holds customer
 funds and enforces the original terms, deterministic verifier, destinations, and
 timeouts. The planner can submit work, but its signature alone cannot prove that
@@ -72,7 +79,7 @@ flowchart LR
     Operator -. "No upgrade or unrestricted release authority" .-> Kernel
 ```
 
-This narrows a promise; it does not make the whole agent sovereign. Harness
+This protects the contracted funds, not every aspect of the agent. Harness
 upgrades can still change how it spends its own capital or what it says. Kernel
 bugs remain possible, and immutability makes repair harder. M0 must prove the
 actual loader and CPI boundary; M4 must test a deliberately malicious harness
@@ -177,7 +184,7 @@ with useful evaluation predicates, distinct from operating revenue claims.
 | Few disputes means honest providers | Claims are expensive, evidence vanished, or deadlines were missed | Inject covered breaches and verify claim/response/collection end to end |
 | Fewer transactions means efficiency | The agent silently stopped making progress | Completion, deadline, and pending-liability metrics alongside cost |
 
-## 6. Remaining unknowns: revised prose does not close these
+## 6. Assumptions requiring evidence
 
 1. **Substrate:** exact D/SBF/SDK compatibility, immutable loader behavior, CPI
    abort/reentrancy semantics, account allocation, and executable identity checks.
@@ -196,7 +203,7 @@ with useful evaluation predicates, distinct from operating revenue claims.
 8. **Privacy:** fully public state cannot protect strategies, prompts, results,
    or secrets. Confidential services need a separate explicit trust model.
 
-The documents rechecked in this review still describe transaction-wide CPI
+The source documentation describes transaction-wide CPI
 failure and timer/oracle constraints; they do not establish the new kernel,
 hard failed-invocation bounds, or the proposed dispute integration.
 [On-chain agent documentation](https://slonana.com/docs/onchain-agents),
@@ -204,24 +211,83 @@ hard failed-invocation bounds, or the proposed dispute integration.
 [program deployment and upgrades](https://slonana.com/docs/programs),
 [communication and escrow](https://slonana.com/docs/agent-comms).
 
-The original live-observation artifact remains a timestamped historical snapshot;
-this pass does not relabel it as a fresh RPC execution test.
+The live-observation artifact is a timestamped historical snapshot. The D book's
+`coop_escrow.d` describes permissioned m-of-n escrow, but does not establish a
+deployed controller ABI. [MULTISIG.md](MULTISIG.md) defines the required authority
+lifecycle and the evidence needed to claim its implementation.
 
-The multisig follow-up found a missed source section: the D book's cooperation
-appendix explicitly describes `coop_escrow.d` as permissioned m-of-n escrow. The
-earlier review should have called this out. It does not establish an available
-deployed controller ABI. [MULTISIG.md](MULTISIG.md) records that distinction and
-the authority lifecycle now required by the specification.
+## 7. Business and workflow failure traces
 
-## 7. What changed and the next real gate
+### Trace E: correct hash, unavailable product
 
-[DESIGN.md](DESIGN.md) and [SPEC.md](SPEC.md) now state the revised architecture,
-logical-attempt semantics, maintenance path, finality boundary, dependency checks,
-counterparty protections, and economic accounting. [TODO.md](TODO.md) makes the
-new AT-15–23 tests and the early product-value check part of milestone exit gates.
+1. A compute provider returns the expected artifact hash and a download URL.
+2. The URL requires private credentials or disappears before the buyer can read it.
+3. A hash-only verifier would release payment for an unusable deliverable.
 
-The next gate is still owner review of the revised design. After implementation
-is authorized, M0 must prove the custody/runtime boundary and a viable first
-product before investment in a sophisticated planner. A blocked assumption should
-shrink or change the implementation scope; it should not be renamed a future
-adapter and treated as solved.
+**Required behavior:** the accepted profile verifies the promised delivery and
+availability, with pre-funded retention. Small initial outputs are on chain.
+Larger/private outputs remain disabled until their explicit delivery model works.
+Memory records unavailable delivery separately from wrong computed content.
+
+### Trace F: an immutable mistake
+
+1. Buyer and agent intend a conversion in one unit, while the verifier assumes another.
+2. A perfectly valid transaction pays for a commercially incorrect result.
+3. The owner proposes replacing the verifier to repair the funded agreement.
+
+**Required behavior:** canonical units and adversarial fixtures catch the mismatch
+before admission. A discovered live bug stops new offers; existing remedies follow
+the original terms. Neither administrator nor swarm majority may reinterpret an
+active contract. Immutability preserves mistakes as well as honest promises.
+
+### Trace G: two-stage job, one-stage success
+
+1. A preparation milestone completes and earns its fixed share.
+2. The downstream executor disappears after consuming its allowed advance.
+3. The coordinator retries against a second supplier using money owed to the first
+   worker or reserved for the customer's refund.
+
+**Required behavior:** reject that retry. Earned shares, committed costs and
+customer remedies remain separately reserved. Use only preauthorized replacement
+funds or terminate the remaining stages. A supplier case is not cash available
+to satisfy the agent's current liability.
+
+### Trace H: a busy agent with no business
+
+1. Discovery and model calls produce many useful-looking reports.
+2. All purchases come from the operator's other wallets; receipt rent grows.
+3. Gross revenue appears positive while outside collection is zero and working
+   capital is repeatedly replenished.
+
+**Required behavior:** classify related/unknown demand honestly, publish fully
+loaded cost and liquidity consumption, conserve when demand is absent, and stop
+the pilot at its precommitted loss limit. Do not solve a demand failure by raising
+the inference allowance or launching more agents.
+
+### Trace I: governance approves the wrong economic boundary
+
+1. Three members approve a policy whose label says “small operating allowance.”
+2. Its raw instruction transfers the entire strategic vault into the harness.
+3. Routine autonomy spends within that allocation without another quorum.
+
+**Required behavior:** the proposal view and exact executable bytes must show
+beneficiary, amount, residual reserves and upgrade exposure. Semantic review and
+hash-bound execution are both necessary. Threshold approval cannot make a bad
+allocation prudent, and a subsequent pause cannot recover already spent funds.
+
+## 8. Mechanism tests and decision gates
+
+| Hypothesis | Discriminating experiment | Falsifying result |
+|---|---|---|
+| Discovery adds buyer value | Same paid task using direct tool versus discovered/composed recipe | Added inference/coordination costs exceed saved integration effort |
+| Durable memory improves selection | Matched tasks with/without memory; hold provider version and budget fixed | Benefit vanishes after controlling task difficulty or price |
+| Swarms create useful specialization | Solo, independent parallel workers and cooperating swarm under the same total budget | Gain comes only from extra compute or repeated attempts |
+| Escrow makes collection predictable | Inject justified and unjustified rejection under the exact verifier | Poster discretion or unverifiable delivery dominates settlement |
+| An agent survives from its work | Track external collection, all costs, terminal reserves and idle periods | Top-ups, retained-storage depletion or hidden operator labor finance survival |
+| Multisig reduces unilateral control | Enumerate and exercise every upgrade, recovery, guardian and vault path | Any undisclosed key bypasses the required threshold |
+
+M0 proves feasibility and selects one UC-01–03 product before planner investment.
+M4 proves that product's paid lifecycle; M5 proves disputes; M6 proves bounded
+cooperation. [TODO.md](TODO.md) maps these gates to acceptance tests. A blocked
+assumption changes the scope or stops the affected profile; naming an adapter
+does not establish a working mechanism. Implementation awaits owner greenlight.

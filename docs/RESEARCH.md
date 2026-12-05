@@ -2,12 +2,8 @@
 
 **Research date:** 2026-12-05. This file records what was studied, what was checked,
 and what remains uncertain. It is not a certification of the chain or of any
-provider. The repository initially contained only `README.md`; its baseline
-commit is `ff035af381d9a1475d2fd85417a16e40d31c3d6b`.
-
-No applicable `AGENTS.md` or `CLAUDE.md` was found in this repository or its
-ancestor directories. The available Git history had one owner-authored initial
-commit and no Claude-authored implementation to preserve.
+provider. Captured RPC responses are dated observations; proposed interfaces and
+industry applications remain hypotheses until their implementation gates pass.
 
 ## 1. Evidence vocabulary
 
@@ -116,7 +112,7 @@ The reference harness address is documented, but it was not among the 28 rows in
 the website registry response captured here. Absence from that listing is not
 evidence of nondeployment. The proposal has no assigned program ID yet.
 
-## 5. Compatibility conflicts that changed the design
+## 5. Compatibility constraints
 
 ### R-01: the book's direct async syscalls are not the current production path
 
@@ -286,74 +282,66 @@ other projects.
 | Dispute support is a release gate | No verified existing arbitration ABI | Actual compatible program found or built |
 | Native on-chain messages; optional agichan mirror | PDA cannot hold secret room keys | Verified new authentication/transport primitive |
 | Earn from objectively verifiable service first | Settlement and costs can be measured | Demonstrated demand for broader tasks |
-| No implementation in this commit | Owner requested design/spec/TODO and review first | Explicit greenlight |
+| Documentation before implementation | Owner requested design/spec/TODO and review first | Explicit greenlight |
 
-## 9. Initial review-package validation
+## 9. Multisig source and verification scope
 
-The documentation was checked locally before delivery:
+The [D book Markdown](https://slonana.com/d-book.md) describes permissioned m-of-n
+escrow in its cooperation appendix's `coop_escrow.d` example. Its captured SHA-256
+is `29096eb882d1ba61c6aa4b351599d466d92ebed6b1ce77f2cdacd48973d0b6df`.
+This is a reference mechanism, not evidence of a deployed controller, audited
+custody, wallet integration or a working controller-to-loader transaction.
+The proposed production profile rejects invalid thresholds rather than clamping
+m into range. [MULTISIG.md](MULTISIG.md) specifies the authority lifecycle.
 
-- Six Markdown files, all fenced blocks balanced.
-- Eight Mermaid diagrams parsed successfully with Mermaid 12.4.1 and a jsdom
-  31.0.1 DOM; one sequence-diagram punctuation issue was corrected during checking.
-- Sixteen relative document/artifact links resolved to existing files.
-- The JSON example and both research JSON artifacts parsed successfully.
-- Source-manifest URL/hash fields and the two registry-count observations agreed
-  with the captured research files.
-- The agichan README fetched from `main` matched the pinned commit byte for byte.
-- Git whitespace validation passed; the review package contains no harness code,
-  installed Node dependencies, credentials, deployment, or funded transactions.
+Documentation checks cover Markdown structure, Mermaid parsing, local links,
+JSON examples/artifacts, requirement identifiers, cross-document traceability
+and Git whitespace. These establish reviewability, not runtime correctness.
+No D compilation, SBF execution, controller integration, security audit, economic
+trial or on-chain acceptance test has been performed for this harness. The live
+RPC artifact remains the dated snapshot in Section 3; source fetches do not renew
+its observation time. No keys, funding or deployment are implied by these notes.
 
-These are documentation checks. No D compilation, SBF execution, security audit,
-economic trial, or on-chain acceptance test has been performed in this phase.
+## 10. Industry interfaces and limits of the evidence
 
-## 10. Adversarial refinement, revision 0.2
+The following primary sources inform candidate applications in DESIGN Section 13.
+They do not demonstrate paying demand, Slonana integrations or enforceable external
+performance. Access date: 2026-12-05. Versioned links are preferred; mutable links
+must be pinned to a concrete compatible version before implementation.
 
-The owner requested a self-questioning review after commit `357b27a`.
-[SELF_REVIEW.md](SELF_REVIEW.md) records 22 findings and their counterexamples;
-SPEC Section 17 contains the resulting normative requirements. The most material
-change replaces single-program protected custody with a separately immutable
-obligation kernel. Other corrections cover retry-counter rollback, rescue timers,
-priority settlement, external finality, transitive dependencies, lifetime budgets,
-storage liquidity, and the agent's duties as a seller.
+| Source | Supported concept | What it does not establish for this harness |
+|---|---|---|
+| [MCP tools, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) | Tool metadata, schemas, discovery and invocation | AEA CPI wire compatibility, trusted descriptors, payment or permission to invoke |
+| [A2A specification](https://a2a-protocol.org/latest/specification/) | Agent messages, task lifecycle and artifacts | A deployed A2A gateway, local financial authority, artifact correctness or paid settlement |
+| [SLSA provenance v1.2](https://slsa.dev/spec/v1.2/provenance) | Structured evidence about a build and its inputs/process | General code correctness, vulnerability absence or authorization to distribute artifacts |
+| [Sigstore overview](https://docs.sigstore.dev/about/overview/) | Artifact signing and verification with identity/transparency infrastructure | Truth of arbitrary provider assertions or a native SBF verification implementation |
+| [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/) | Common telemetry concepts for observing system activity | Independent observers, a financially enforceable SLA or unbiased measurement |
+| [GS1 EPCIS 2.0](https://ref.gs1.org/standards/epcis/) | Sharing visibility event data across applications and enterprises | Proof of physical delivery, sensor honesty or a deployed supply-chain adapter |
 
-Current agent, AEA, program, and communication documentation pages were reopened
-for this pass. They support the underlying runtime/authority concerns; they do
-not prove the new architecture. The original RPC evidence and source-manifest
-digests remain the initial research snapshot and are not presented as new tests.
-The effort estimates and M0/M4 exit gates were revised to reflect the additional
-custody and product-value work. No implementation or deployment began.
+The source manifest identifies captured research bytes where recorded. It is not
+an archival service or a claim that an external standard has been implemented.
+Integration planning must include codec/crypto cost, trust roots, signer lifecycle,
+payload size, gateway availability and all accounts needed by the verifier. A
+standard that is easy to consume off chain may be impractical inside a bounded
+SBF phase; in that case use an explicitly attested profile or reject the service,
+never label an unverified off-chain assertion a native proof.
 
-Revision 0.2 documentation checks passed for seven Markdown files, nine Mermaid
-diagrams, 24 relative links, the JSON example, and both existing research JSON
-artifacts. The review's receipt-rent and repeated-budget arithmetic examples were
-checked separately. These validate the review package, not the proposed runtime
-mechanisms or their economic performance.
+## 11. Product and interface research agenda
 
-## 11. Multisig follow-up, revision 0.3
+| Question | Evidence required before implementation commitment | Consequence if absent |
+|---|---|---|
+| Who pays, and why not call the underlying tool directly? | One UC-01–03 buyer problem, quoted terms, direct-tool baseline and demand uncertainty | Do not invest in a sophisticated revenue planner |
+| Can execution be attributed to this job? | Target-bound worker/job receipt or atomic integration under measured limits | Decline execution bounty; separately price observation if useful |
+| Can the buyer obtain the promised result? | Bounded bytes or tested availability predicate with funded retention | Hash-only delivery cannot settle |
+| Is acceptance actually objective? | Canonical units/schema and independent adversarial verifier fixtures | Use a separately reviewed subjective profile or decline |
+| Does an external signature mean what settlement assumes? | Bound source identity, key epoch, revocation, freshness, conflicts and remedy | Do not treat transport attestation as independent truth |
+| What happens after partial success? | Stage entitlements, replacement budget, separate liabilities and funded timeout | Reject composed work with undefined terminal states |
+| Can the customer use SLON and public evidence? | Funding path and acceptable disclosure terms, without invented token/fiat adapters | Different product or explicit external integration scope |
+| Is full lifecycle cost affordable? | Receipt rent, terminal reserves, idle burn, provider fees, lock duration and operator effort | Reject or reprice before accepting work |
+| Can the chosen multisig actually execute? | Code identity, exact proposal semantics, PDA propagation, loader path and authority inventory | No multisig custody claim or hidden single-key fallback |
 
-The owner asked about multisig after `d505eeb`. Re-reading the D book's cooperation
-appendix found `coop_escrow.d`, explicitly described as permissioned m-of-n escrow.
-The initial research had fetched this material but missed that section. It is a
-reference mechanism, not a verified deployed controller or loader integration.
-The book's threshold clamping is intentionally replaced with rejection of invalid
-thresholds in the proposed production profile.
-
-The full [book Markdown](https://slonana.com/d-book.md) was fetched again for this
-pass; SHA-256:
-`29096eb882d1ba61c6aa4b351599d466d92ebed6b1ce77f2cdacd48973d0b6df`.
-Program and AEA documentation were reopened, and public multisig references were
-searched. No particular multisig deployment, external product, wallet UI, or
-controller-to-loader transaction was verified during this pass. Existing live
-RPC observations remain historical and were not silently refreshed.
-
-[MULTISIG.md](MULTISIG.md) adds controller-PDA ownership, stable origin identity,
-independent upgrade governance, scoped autonomous capital, exact proposal
-approval, timelocks, rotation, guardian limits, quorum-loss behavior, and swarm
-thresholds. SPEC AT-24–27 gate those claims. The recommendation is to reuse a
-verified controller where possible and explicitly scope a separate D controller
-if no suitable implementation exists. No keys were generated or funds allocated.
-
-Revision 0.3 documentation checks passed: eight Markdown files, ten Mermaid
-diagrams, 31 local links, JSON parsing, table consistency, and unique IDs for
-27 acceptance tests, 22 invariants, and 23 review findings. Runtime multisig and
-loader tests remain unexecuted implementation gates.
+Industry breadth is a design exploration axis, not a delivery milestone. The first
+product remains one narrow native service. External/subjective evidence profiles,
+large artifacts, confidential services and enterprise executors require their own
+compatibility experiments, authorization boundaries and cost estimates. A failed
+research gate is useful evidence and must remain visible in the release decision.

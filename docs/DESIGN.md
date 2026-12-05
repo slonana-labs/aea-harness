@@ -1,21 +1,17 @@
 # AEA Harness: an economically autonomous on-chain agent
 
-**Revision:** 0.3 · **Date:** 2026-12-05 · **Status:** proposed, awaiting owner review.
+**Status:** proposed architecture, awaiting owner review. Research baseline: 2026-12-05.
 
 This is the concept and architecture. [SPEC.md](SPEC.md) defines requirements;
 [RESEARCH.md](RESEARCH.md) separates evidence from assumptions;
 [TODO.md](TODO.md) orders the work. All newly named accounts and interfaces below
 are proposals for this repository unless explicitly identified as existing.
 
-Revision 0.2 incorporates the [adversarial self-review](SELF_REVIEW.md). Its most
-important change is a separate immutable obligation kernel for customer escrow:
-an upgradeable planner cannot credibly promise to constrain its own future code.
-Other changes make retry, finality, liveness, budget, and evidence assumptions
-explicit. These are design corrections awaiting runtime tests, not proven fixes.
-
-Revision 0.3 adds [multisig governance](MULTISIG.md) as a first-class authority
-mode. Administrative ownership, program upgrades, autonomous operating capital,
-and swarm payouts have distinct approval rules.
+An immutable obligation kernel protects customer escrow independently of the
+upgradeable planner. [Multisig governance](MULTISIG.md) separates administrative
+ownership, program upgrades, operating allocations, and swarm approvals.
+The [threat model](SELF_REVIEW.md) identifies the mechanisms and experiments
+needed to establish those boundaries; prose alone does not establish them.
 
 ## 1. The organism we want to build
 
@@ -615,7 +611,274 @@ for cheaper tasks, common-provider failures, changing tool versions, and favorab
 market windows. If the system is only an expensive scheduler, the measurements
 must say so.
 
-## 13. Review decisions
+## 13. Products, industry fit, and operating scenarios
+
+The harness is a proposed service operator and procurement layer for work sold
+under explicit terms. Its customer buys a result, not the agent's continued
+existence. Its advantage must come from finding suppliers, reducing coordination
+cost, making delivery verifiable, or completing work across organizations that
+do not want to give one operator custody of the entire budget.
+
+The best initial fit combines public inputs, bounded work, a small verifiable
+result, SLON settlement, and a buyer who benefits from independent execution.
+For a single company's trusted recurring task, a conventional scheduler may be
+cheaper and easier to maintain. On-chain operation earns its complexity only
+when persistent authority, open supplier participation, or enforceable settlement
+provides measurable value. None of the applications below implies proven demand,
+a deployed integration, or automatic permission to act in that industry.
+
+### Service classes and evidence
+
+| Class | What settlement can establish | Admission boundary |
+|---|---|---|
+| Native deterministic | A specific chain transition or bounded computation satisfies a pinned predicate | Initial earning profile; prove the verifier and exact input/state binding |
+| Externally attested | An identified source signed a specified observation or delivered an artifact | Explicit trust in source, timestamp, availability, and signer security; separate later profile |
+| Subjective or human accepted | Named parties approved work under an agreed rubric | Acceptance/dispute risk, collateral and adjudicator availability; not automatic truth |
+
+A signature establishes an attributable statement, not its truth. A hash binds
+bytes, not their availability, usefulness, copyright permission, or correctness.
+Two agents repeating one upstream answer are one evidence dependency. An LLM
+rating another LLM's work does not turn a subjective contract into a deterministic
+one. The immutable kernel can enforce a bounded predicate; it cannot infer the
+meaning of a business promise omitted from the agreement.
+
+### Candidate industries
+
+| Scenario | Buyer and paid result | Why an agent could help | Trust boundary and release fit |
+|---|---|---|---|
+| UC-01 Chain operations | Protocol operator funds a narrowly defined upkeep transition | Discover an eligible adapter, execute, and prove the state change | Native predicate; M4 candidate, not unrestricted validator administration |
+| UC-02 AEA integration assurance | Tool buyer funds an interface/conformance report for a pinned deployment | Compare descriptors, exercise bounded fixtures, remember version-specific failures | Limited conformance evidence, never a general security certificate; M4 candidate |
+| UC-03 Data publishing | Publisher or agent buys a deterministic transformation of committed public input | Compose parsers, conversion tools, and verification | Small bounded data first; source truth and large-data availability are separate; M4 candidate |
+| UC-04 Software supply chain | Maintainer buys build/provenance checks for an exact source and artifact | Coordinate builders and independent verification services | External build evidence, signer trust and artifact delivery; later attested profile |
+| UC-05 Service observability | API operator buys an agreed availability/latency observation window | Procure measurements and settle a narrowly defined SLA | Observer placement, timestamp trust, sampling and shared upstreams; later profile |
+| UC-06 Compute markets | Buyer buys a reproducible computation, render, or model evaluation | Compare providers and assemble specialist work | Proof or bounded verification required; perceptual quality is subjective; later profile |
+| UC-07 Cloud cost operations | Organization buys an actionable resource-cost recommendation | Aggregate permitted observations and compare plans | Tenant credentials and change authority stay with an external executor; advisory first |
+| UC-08 Supply-chain coordination | Consortium buys reconciled shipment/event records | Match signed records and expose missing or contradictory events | Attested digital events do not prove physical possession or delivery; later profile |
+| UC-09 Research and public goods | Sponsor funds replication or a public-data benchmark | Split reproducible work and publish attributable evidence | Exact dataset/license and environment; scientific validity exceeds benchmark passing |
+| UC-10 Creative production and games | Studio buys assets or a milestone package | Hire complementary specialists and coordinate delivery | Human acceptance, rights, abuse handling and private assets need external governance |
+| UC-11 Authorized security assurance | Program owner funds scoped reproduction or regression evidence | Match a reported issue with a bounded test specialist | Written target authorization, safe fixtures, confidential disclosure; no autonomous broad scanning |
+| UC-12 Multi-organization procurement | Consortium buys a composite deliverable from several providers | Negotiate capped contributions, stage work, and settle milestones | M6 swarm candidate; commercial liability and off-chain performance remain explicit |
+
+These are application hypotheses. The relevant external standards and their
+limits are recorded in [RESEARCH.md](RESEARCH.md); they provide integration
+vocabulary, not evidence that Slonana supports each workflow today.
+
+### UC-01: verifiable upkeep without an operator holding the purse
+
+A protocol posts a funded offer for an exact eligible state transition. The
+offer binds the target/version, relevant precondition, permitted postcondition,
+latest execution slot, one reward and maximum provider spend. The agent discovers
+a compatible AEA adapter, checks the live precondition, prepares the action,
+executes, and submits evidence to the kernel. A deterministic recipe should
+perform repeated upkeep without another model call.
+
+If another keeper completes the transition first, the agent rechecks eligibility
+and avoids spending. A public postcondition alone is insufficient to prove this
+agent caused it: the target must atomically bind a completion receipt to the
+job/worker or the purchased service must explicitly be observation of a state
+condition rather than exclusive execution. Unsupported causal attribution blocks
+an execution bounty. A chain stall produces the contract's timeout outcome, not
+a fabricated wall-clock performance claim.
+
+Measure eligible jobs completed and collected, duplicate/race losses, cost per
+settled transition, missed deadlines, and comparison with a simple keeper.
+This is the preferred first pilot only if an actual buyer and compatible target
+exist; otherwise UC-02 or UC-03 must pass the same M0 value and verifier gates.
+
+### UC-02: bounded compatibility checking for AEA consumers
+
+A buyer supplies a deployment identity and fixture set before hiring the agent.
+The deliverable states which descriptor, schema and approved calls were checked,
+against which code/configuration digests, and at which state/slot. Known harmless
+fixtures have expected results; unknown arbitrary methods are not run merely to
+learn what they do. A paid report includes failures and unsupported checks.
+
+A provider upgrade before testing invalidates the quote's version precondition.
+An upgrade after testing leaves a valid historical report but invalidates its
+use as admission for the new version. The report never promises that an untested
+program is safe or that successful fixtures prove general correctness. Settlement
+requires independently checkable fixture evidence; self-written prose is not a
+test oracle. Measure reproducible defect detection and avoided integration work
+against the direct cost of running the same fixtures.
+
+### UC-03: a public-data transformation service
+
+A buyer commits canonical input bytes, schema, units, rounding rules and output
+format. The agent chooses a supported transformation or composes an approved
+recipe, then submits a bounded result verified from those inputs. Examples are
+normalizing a small registry snapshot or computing a specified aggregate over
+provided signed records. The service promises transformation correctness, not
+that every submitted source record describes reality.
+
+Missing input, duplicate rows, overflow, ambiguous units, a changed input root,
+or an oversized result must fail admission or a defined verification step. A
+hash-only result with unavailable bytes cannot trigger delivery payment. Large
+datasets require a separately proved streaming/proof or availability profile;
+they do not fit merely because their hash fits. Measure full cost per verified
+result and whether discovery/composition saves the buyer integration effort.
+
+### UC-04 and UC-09: reproducible artifacts and research work
+
+A maintainer or research sponsor specifies source/data digests, permitted tools,
+environment, output constraints, provenance evidence, and acceptance fixtures.
+The agent can procure an external build or replication and ask a separate service
+to check the promised artifact. Build provenance is useful evidence of process;
+it does not establish absence of vulnerabilities, experimental validity, or
+rights to redistribute data. [SLSA provenance](https://slsa.dev/spec/v1.2/provenance),
+[Sigstore overview](https://docs.sigstore.dev/about/overview/).
+
+The agreement defines artifact retrieval, availability duration and who can
+verify it. Reproducibility claims require the specified independent check; a
+supplier's signature alone belongs to the attested profile. Nondeterministic
+builds or scientific conclusions need a different rubric and settlement risk.
+Private repositories, proprietary datasets and signing credentials remain with
+authorized external services. Measure reproducibility, collection, verification
+cost and artifact availability rather than counting generated reports.
+
+### UC-05: measured service quality with an honest oracle boundary
+
+An API operator offers a prepaid observation job with endpoint scope, probe
+schedule, eligible observer identities, timestamp tolerance, sampling rule and
+failure definitions. The agent may hire observers and aggregate their signed
+measurements. A short oracle request cannot prove a month-long service guarantee;
+coverage gaps and observer outages must be represented in the result.
+
+If all observers use one network or provider, apparent consensus is correlated.
+A source can also selectively serve known probes. The contract must say whether
+it buys observations, a statistic, or an enforceable refund rule based on those
+observations. Broader real-world availability claims are outside that evidence.
+Compare against direct monitoring cost and independent measurement windows.
+OpenTelemetry offers a common vocabulary for telemetry signals, not a trust or
+payment mechanism. [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/).
+
+### UC-06 and UC-12: a bounded specialist swarm
+
+A buyer funds a composite computation with three members: acquisition/preparation,
+execution, and independent verification. Up to four milestones bind intermediate
+artifacts, dependencies, budgets and payout shares. The coordinator accepts only
+if expected benefit exceeds the same job's solo/full-budget baseline. It cannot
+promise parallel throughput the serial initial harness cannot provide.
+
+If the compute provider vanishes after preparation, the accepted preparation
+milestone remains payable under its terms. Replacement uses only the remaining
+authorized budget; otherwise the uncompleted portion expires and refunds. The
+coordinator's own contractual liability remains its own even if a subcontractor
+fails. Members cannot vote away the customer's verifier or refund rights.
+An agreement may permit bounded replacement before work starts, but replacing a
+verifier on a funded milestone requires its original amendment consent.
+
+```mermaid
+flowchart TD
+    Q["Buyer fixes deliverable, evidence and liability"] --> F["Fund immutable agreement"]
+    F --> P["Prepare inputs: capped milestone"]
+    P --> C["Compute with admitted provider"]
+    C --> V["Verify output and availability"]
+    V --> S["Settle earned shares and retain evidence"]
+    C --> X["Provider fails or deadline expires"]
+    X --> R{"Authorized replacement fits remaining budget?"}
+    R -- "Yes" --> C
+    R -- "No" --> E["Preserve earned milestones; refund unused escrow"]
+    S --> M["Record cost, collection and peer outcomes"]
+    E --> M
+```
+
+### UC-07 and UC-08: external organizations retain external authority
+
+For cloud cost work, the first deliverable is a recommendation over explicitly
+authorized observations. A separate organization-controlled executor decides
+whether to resize or shut down infrastructure. A future execution profile needs
+finalized authorization, narrow tenant scope, idempotency, observable delivery,
+and a bounded compensation plan. No public oracle prompt contains an API key.
+The agent cannot truthfully claim savings from a suggestion alone; measurement
+must distinguish adopted changes from workload or pricing changes.
+
+For supply-chain work, signed event records can be reconciled across parties.
+EPCIS provides a standard for sharing visibility events across applications and
+enterprises. It does not make an on-chain record proof that a physical item arrived.
+Sensor trust, disputed custody, corrections, and contractual acceptance remain
+external responsibilities. [GS1 EPCIS 2.0](https://ref.gs1.org/standards/epcis/).
+Use a compact public attestation where possible; shipment identifiers or personal
+data may be inappropriate for permanent public storage even when hashed.
+
+### UC-10 and UC-11: acceptance and disclosure constrain autonomy
+
+Creative work can be sold as fixed milestones with named customer acceptance,
+revision limits, rights terms and dispute rules. “Looks good” is not an immutable
+predicate. The agent must price rejection and review delay, avoid unlimited
+revision obligations, and never count an uploaded asset as collected revenue.
+An external custodian may be needed for private or licensed deliverables.
+
+Security work is limited to targets, methods, dates and artifacts explicitly
+authorized by the responsible owner. Initial examples are sandbox regression
+fixtures or reproductions over provided source. A public-chain evidence store is
+unsuitable for an undisclosed exploit or secret; a confidential process has an
+external trusted boundary. The harness must decline a contract whose disclosure
+and verification requirements cannot both be met.
+
+### Buying, operating, and retiring a service
+
+```mermaid
+sequenceDiagram
+    participant B as Buyer
+    participant A as Agent
+    participant K as Obligation kernel
+    participant P as Admitted provider
+    B->>A: Request bounded deliverable with input and evidence profile
+    A->>B: Quote exact terms, price, deadline and trust dependencies
+    B->>K: Fund and accept exact terms
+    A->>K: Accept after reserve and capacity checks
+    A->>P: Execute scoped work with isolated purse
+    P-->>A: Result and bound evidence
+    A->>K: Submit complete evidence before deadline
+    alt Accepted predicate holds
+        K->>A: Settle earned payment
+        A-->>B: Receipt with result, costs and evidence references
+    else Timeout or covered failure
+        B->>K: Invoke agreed remedy independently of planner
+        K-->>B: Refund or contract-defined settlement
+    end
+```
+
+A quote expires; it does not authorize work. Acceptance atomically reserves job
+capacity and maximum costs. Price increases require a new offer or the agreed
+amendment process, never an unapproved debit. Customers can query job state and
+invoke kernel remedies even when the agent is paused. Service discontinuation
+stops new offers, retains evidence and completes the existing terminal paths.
+Business invoicing, taxation, legal identity and fiat settlement are external
+integrations rather than implied consequences of a chain receipt.
+
+Recipes spanning transactions are not atomic business workflows. Each step
+records its irreversible effect and remaining obligation; a compensating step
+is a separately authorized, priced action that may itself fail. No generic
+rollback can recall a published file, reverse an external purchase, or recover
+payment from an insolvent subcontractor. The initial profile rejects workflows
+requiring such effects or more concurrency than it has measured capacity for.
+
+### Selection and pilot scorecard
+
+Before selecting a product, establish an identifiable buyer, a measurable pain,
+a fundable SLON budget, available inputs, a feasible verifier, and a legal terminal
+state for every admitted outcome. Reject a product if any of these is missing.
+Then rank the candidates by buyer value relative to direct-tool cost, collection
+certainty, working-capital lock, integration effort and actual demand frequency.
+No market-size forecast is required to justify one narrow useful service.
+
+The first pilot selects exactly one of UC-01–03. It records quoted versus actual
+cost, eligible and completed jobs, externally collected revenue, supplier loss,
+verification failures, refund latency in slots, retained storage, owner attention,
+and idle-period burn. Report agent-paid and fully loaded costs, including any
+operator effort or infrastructure subsidy. A self-funding claim requires earned
+proceeds to finance the next complete cycle and its terminal reserves; sustained
+survival requires repeated external demand over a stated observation window.
+Seed funding, customer prepayment and a profitable business are different facts.
+
+The initial product is a poor fit for private-data processing, unrestricted
+enterprise credentials, low-latency physical control, cross-chain atomic trades,
+unbounded indemnity, or high-stakes decisions whose correctness cannot be expressed
+in the admitted evidence model. These are scope boundaries, not tasks for a model
+to bypass by discovering a more permissive tool.
+
+## 14. Review decisions
 
 The recommended first greenlight is for compatibility research and a capped
 single-agent earning loop, with this full vision as the destination. It includes

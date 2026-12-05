@@ -1,6 +1,6 @@
 # AEA Harness specification
 
-**Version:** draft 0.3 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
+**Status:** proposed requirements, not an implemented ABI. Research baseline: 2026-12-05.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
 Existing Slonana wire formats are identified separately from proposed harness
@@ -18,11 +18,10 @@ task/review adapters, enforceable disputes, and on-chain swarm agreements.
 Protected customer escrow requires a separate minimal immutable D obligation
 kernel by M4. The harness's upgrade authority MUST NOT control that kernel or
 replace an active agreement's verifier. Agent-owned capital remains subject to
-harness upgrade authority until that authority is removed. The original
-single-program custody assumption is superseded by this boundary.
+harness upgrade authority until that authority is removed.
 
-Section 17 and [SELF_REVIEW.md](SELF_REVIEW.md) specify the counterexamples and
-revised gates introduced in draft 0.2. No runtime verification is implied.
+Section 17 and [SELF_REVIEW.md](SELF_REVIEW.md) specify lifecycle constraints,
+counterexamples, and release gates. No runtime verification is implied.
 
 The planning pipeline is serial: discovery, inference, and external execution do
 not share the journal concurrently. A separately reserved bounded maintenance
@@ -547,6 +546,11 @@ deposit, service price, input/spec hash, output verifier, deadline, refund rule,
 dispute route, and maximum delivery liability. External dependencies and their
 prices MUST be included before accepting the job.
 
+The service profile in Section 19 binds evidence, delivery availability, causal
+attribution where promised, and any permitted workflow stages. A text goal alone
+MUST NOT be a payable contract. Initial native jobs MUST reject attested,
+subjective, oversized, or externally state-changing work outside that profile.
+
 `Offered -> Accepted -> Submitted -> Verified -> Paid` is the success path.
 `Offered -> Expired` and contract-specific cancellation/refund paths are mandatory.
 Deadline semantics MUST specify inclusive/exclusive slot comparisons. A customer
@@ -640,6 +644,9 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | INV-20 | Closed identities retain replay-prevention and receipt commitments; old callbacks cannot revive them |
 | INV-21 | Multisig administration executes only the exact current-epoch threshold-approved payload, within its delay and expiry |
 | INV-22 | Per-agent governance, program-wide upgrades, operating allocations, and kernel obligations retain distinct authority boundaries |
+| INV-23 | Settlement proves exactly the accepted service predicate, with input, version, attribution and availability requirements intact |
+| INV-24 | Partial workflow completion preserves earned entitlements and remaining liabilities; compensation never creates new unapproved authority |
+| INV-25 | An evidence source, protocol descriptor, or transport identity cannot silently become a verifier, spending authority, or independent party |
 
 ## 15. Verification and release acceptance
 
@@ -672,6 +679,11 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | AT-25 governance lifecycle | Rotation invalidates old proposals without changing agent ID; withdrawal of approvals resets readiness; delay/expiry and lost quorum behave explicitly; guardian cannot resume or spend |
 | AT-26 upgrade governance | Approved code/buffer hash enforced; no deployer-key bypass; global versus per-agent authority disclosed; controller upgrade paths reviewed; kernel protections survive |
 | AT-27 autonomous and swarm control | Routine work needs no member co-signing within its allocation; reserves remain outside harness authority; milestone threshold cannot skip verification or rewrite refunds |
+| AT-28 service terms | Wrong input root, units, rounding, source epoch, recipient, expired quote or changed verifier cannot settle; concurrent acceptances cannot oversubscribe capacity |
+| AT-29 evidence and delivery | Missing artifact bytes, forged or revoked attestation, replayed source observation, self-issued proof, and another worker's completion cannot pass the wrong service predicate |
+| AT-30 partial workflow | Failure after a paid milestone preserves its earned payout, bounds replacement/compensation, refunds eligible remainder, and cannot duplicate subcontractor payment |
+| AT-31 authority and protocol mapping | MCP/A2A/agichan text and external service status cannot grant credentials, create accepted contracts or release funds; restricted data and unsupported work are rejected |
+| AT-32 product pilot | One declared UC-01–03 product completes verifiable paid work against its direct-tool baseline; no demand, thin margin, unavailable evidence and capacity exhaustion produce defined rejection/conservation outcomes |
 
 Property tests SHOULD exercise conservation, reservation soundness, at-most-once
 effects, lifecycle reachability, and parser limits. Fault injection MUST target
@@ -705,7 +717,7 @@ pending cleanup, and dispute state. Liveness distinguishes profitable progress,
 legitimate waiting, lack of demand, budget hibernation, and blocked recovery.
 Monitoring and agichan mirrors are optional observers, not execution authority.
 
-## 17. Adversarial refinements and non-negotiable boundaries
+## 17. Safety and lifecycle constraints
 
 ### 17.1 Upgrade-resistant obligations
 
@@ -938,3 +950,141 @@ and recovery policy are deployment configuration requiring explicit owner choice
 at that stage; this document creates no wallets or assumed approvals. An on-chain
 agent or nested controller counts as one registered member, not as its internal
 N signers, and does not establish independence from other registered members.
+
+## 19. Service profiles, delivery evidence, and composed work
+
+The scenario IDs in [DESIGN.md](DESIGN.md) identify application hypotheses, not
+extra instructions or already supported adapters. All profiles use the existing
+offer/accept/submit/settle lifecycle. Concrete wire layouts MUST be fixed only
+after M0 account, payload, verifier and compute measurements. The following is a
+logical contract schema; its digest alone does not make omitted terms enforceable.
+
+Each contract, delivery and verification phase MUST have a measured account/compute
+footprint. Additional logical fields do not relax the eight-account autonomous
+phase limit. Split bounded phases where valid or reject the profile when all
+required checks cannot fit; do not omit a verifier dependency to fit the budget.
+
+### 19.1 ServiceContract and admission
+
+| Logical field group | Required meaning |
+|---|---|
+| Domain and parties | Network/deployment, kernel/version, agent generation, customer and provider authorities, nonce, payment/refund beneficiaries |
+| Service identity | Scenario/class, immutable service/schema version, adapter and dependency identities, permitted methods and account scope |
+| Input and output | Canonical input commitment and availability, encoding, units, rounding, size bounds, output schema and delivery channel |
+| Evidence | Predicate/verifier identity, required records, causal attribution if sold, source/signer/configuration bindings and freshness |
+| Quote | SLON price, maximum expenditure, deposits/collateral, collection rule, quote expiry, capacity reservation rule |
+| Lifecycle | Acceptance, submission, challenge and expiry boundaries; slot basis; cancellation, partial completion and settlement states |
+| Risk and remedies | Maximum agent liability, reserved terminal cost, refund/dispute coverage, covered versus uncovered losses, provider default |
+| Retention | Required public evidence, artifact availability period, receipt retention, payer for storage and cleanup |
+| Workflow | Bounded stage/dependency graph if supported, milestone prices and proofs, replacement and compensation permissions |
+
+Canonical encoding MUST be versioned, length-delimited, and unambiguous, with
+checked monetary arithmetic and explicit rounding. Terms required for enforcement
+MUST be available to the kernel/verifier in validated accounts; essential business
+semantics MUST NOT be an unreadable hash or mutable URL. Code, schemas, evidence
+identities and configuration covered by a contract cannot change silently.
+
+Acceptance MUST atomically check quote expiry, exact terms and funding, reserve
+capacity and worst-case costs, and bind an immutable contract ID. Repeated accepts
+return/refer to the same accepted contract or reject; they MUST NOT create a
+second liability. The initial implementation has one active delivery job per
+agent and one serial planning pipeline. Separate cleanup/claim obligations remain
+tracked and funded; being able to maintain them does not create extra job slots.
+Unaccepted offers MUST be capped and sender-funded where storage is required.
+
+Provider price or state changes after quoting require re-admission before
+commitment. After commitment they are an agent delivery risk within its reserved
+cap; the customer cannot be charged extra without the contract's amendment
+consent. Unsupported liability, insufficient deadline slack, missing delivery
+rights, unavailable evidence or unknown resource bounds MUST reject admission.
+The contract MUST identify any off-chain obligations it does not enforce. A
+numerical on-chain liability cap MUST NOT be advertised as eliminating external
+legal obligations.
+
+### 19.2 Evidence profiles and availability
+
+`NativeDeterministic` is the initial earning profile. It accepts only a measured
+bounded predicate over authenticated chain state and available committed inputs.
+An execution bounty MUST bind attributable completion to this job and worker;
+merely reading a postcondition that another actor caused does not qualify. When
+the target supplies no suitable receipt or atomic integration, the agent MUST
+decline that bounty or offer a distinctly priced observation service instead.
+
+`AttestedExternal` and `SubjectiveAccepted` are disabled until separately reviewed
+and implemented. Their contracts MUST identify source/adjudicator authority,
+collateral, timeout, equivocation handling, conflicts and settlement assumptions.
+An oracle transport signature authenticates the transport's committed response;
+it MUST NOT be promoted into source independence or a proof of physical truth.
+Source key rotation/revocation MUST follow precommitted temporal rules: when an
+observation was valid, which key epoch signed it, and whether later revocation
+affects an unsettled claim. An arbitrary new key cannot replace a contracted one.
+
+Delivery evidence MUST bind artifact bytes or an implemented availability proof
+to the agreed recipient/channel and period. Hash-only delivery MUST NOT satisfy
+a promise of accessible bytes. Initial small outputs reside in bounded on-chain
+records under the kernel or a pinned immutable store, with rent and retention
+funded before acceptance. An upgradeable planner MUST NOT be able to erase the
+bytes needed for an active remedy or contracted availability period. Large artifacts
+need a separate tested delivery/verification profile; off-chain pointers alone do not
+suffice. Transport success, provider `completed` status and invoice issuance are
+not equivalent to verified delivery or collected payment.
+
+Acceptance verifiers MUST have adversarial semantic fixtures, not just a passing
+example: wrong units, duplicate records, rounding boundaries, malformed encodings,
+stale observations, substituted outputs, unavailable artifacts and wrong workers.
+An immutable verifier bug cannot be repaired by unilateral substitution on a live
+contract. New jobs can stop; existing funds follow the original bounded terminal
+rules or an explicitly preaccepted mutual amendment route. No emergency majority
+may invent seizure rights. Migration is for new terms, not silent reinterpretation.
+A semantically wrong but contract-valid payout is a contract/verifier failure;
+it MUST NOT automatically be classified as provider fraud or clawed back without
+an applicable preaccepted remedy. Record that distinction in outcome memory.
+
+### 19.3 Recipes, partial effects, and compensation
+
+Initial earning jobs use one bounded service with deterministic acceptance.
+Serial recipes have at most eight bounded steps, may call admitted tools, and
+MUST reserve their complete worst-case cost and fit the single active job.
+M6 agreements have at most three members and
+four milestones, no nested swarms, and a bounded acyclic dependency graph. Each
+stage binds its input/output, verifier, spend cap, dependency, deadline, and result.
+Larger graphs, indefinite subscriptions and unrestricted fan-out are disabled.
+
+Multiple transactions MUST NOT be described as an atomic workflow. A completed
+stage is an irreversible fact unless the underlying service supplies a separately
+authorized reversal. Failure stops dependent stages, records the specific cause,
+and follows preaccepted replacement, refund or compensation rules. Retrying an
+ambiguous external effect requires a delivery query and stable operation ID;
+unknown delivery cannot justify blind repurchase. Compensation has its own cap,
+deadline, evidence and failure state. It cannot guarantee restoration.
+
+Milestone settlement MUST preserve earned shares when later stages fail. The
+sum of paid, reserved and refundable amounts MUST reconcile without double use.
+The agent's customer obligation and its supplier claim are separate records;
+a failed supplier does not automatically excuse the agent or fund the customer's
+refund. Required buffers, subcontractor collateral and terminal resources MUST
+be reserved at acceptance. The initial profile MUST reject a contract requiring
+uncapped consequential loss, an unfunded guarantee, or automatic borrowing.
+
+### 19.4 External interfaces and data boundaries
+
+External MCP/A2A/agichan adapters are optional transports and discovery surfaces.
+They MUST map remote identity, schema version, task ID, status, evidence and error
+states explicitly to local typed records. A remote task marked complete MUST NOT
+map directly to `Paid`; a remote cancel MUST NOT bypass committed liabilities.
+AEA's SVM discovery/CPI conventions are distinct from HTTP protocol conformance.
+Claiming compatibility requires pinned protocol fixtures and actual integration
+tests; a similar tool name or JSON schema does not establish it.
+
+The default agent accepts public inputs and publishes public evidence. Secrets,
+private source, personal records and undisclosed vulnerabilities MUST NOT be put
+in public prompts, messages or evidence. Hashes of guessable sensitive values
+MUST NOT be represented as confidential storage. A private-data profile requires
+an explicit external custodian, allowed use/retention, credential management and
+an evidence mechanism compatible with the contract. No API key is stored on chain.
+
+Enterprise or physical-system actions require a separately authorized external
+executor with exact tenant/target/method scope. An authenticated peer message
+does not grant that scope. Initial profiles allow no such side effects. Optional
+future profiles MUST satisfy Section 17.4 finality/idempotency requirements and
+test the specified remedy when the external executor fails or refuses delivery.
