@@ -37,6 +37,11 @@ queue and DS-01–20 acceptance cases. M0–M7 do not include token issuance, po
 investment management, investor redemptions or financial offerings. Agent metrics
 can build on the service receipts, but financing requires its own charter, custody,
 accounting, authority and launch gates; this article does not authorize those actions.
+Its EC-01–12 mechanism proposals have separate AE-01–12 experiments. Select at
+most one against a concrete funded need and a direct-service baseline; conditional
+demand, shared research and capability commissioning can be evaluated without
+issuing equity. Financial participation and counterparty cover remain separate
+rights/solvency/launch scopes, not additions to the bootstrap service budget.
 
 ## 2. Design package and authorization
 

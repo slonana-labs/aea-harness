@@ -32,7 +32,7 @@ measure, not properties the architecture can guarantee.
 | [Work queue](docs/TODO.md) | Ranked implementation plan, dependencies, effort, gates, and definition of done |
 | [Threat model](docs/SELF_REVIEW.md) | Counterexamples, assumptions, failure traces, business risks and mechanism tests |
 | [Multisig support](docs/MULTISIG.md) | Threshold ownership, scoped autonomous budgets, upgrades, signer recovery, and swarm approvals |
-| [DAOs for swarms](docs/dao-for-swarms.md) | Shared capital, independent agent financing, shares/tokens, investor metrics, governance and exit rights |
+| [DAOs for swarms](docs/dao-for-swarms.md) | Shared capital, agent shares/tokens, investor metrics, twelve economic institutions and their failure tests |
 | [Research evidence](docs/research/live-observations.json) | Timestamped read-only RPC and MCP observations |
 | [Source manifest](docs/research/source-manifest.json) | URLs and SHA-256 digests of research inputs |
 

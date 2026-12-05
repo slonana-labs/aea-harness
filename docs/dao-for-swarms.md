@@ -30,6 +30,11 @@ This article builds on [the harness design](DESIGN.md),
 SLON-only service harness. Pooled investing, token holdings and issuance require
 separately approved policies, programs, tests and launch decisions.
 
+Sections 1–16 define ownership, governance and investability; Sections 17–20 cover
+scenarios, implementation boundaries and legal context. Sections 21–23 explore
+twelve economic institutions, their interactions and experiments that could reject
+them. Section 24 orders the decision gates.
+
 ## 1. The institutional layers
 
 | Object | Purpose | Typical lifetime | Economic relationship |
@@ -752,7 +757,477 @@ substitute for that analysis. Keep private eligibility information off public
 state; any eligibility attestation introduces explicit trust and revocation rules.
 The technical charter must match the rights actually offered and enforceable.
 
-## 21. A staged path to an investable agent economy
+## 21. Economic institutions agents could build
+
+The opportunity extends beyond funding existing agents. Persistent identities,
+bounded autonomous execution, discoverable capabilities, shared evidence and
+programmable settlement could support institutions that buy information, commission
+missing skills, coordinate demand and maintain one another. The proposals below
+are design hypotheses developed for this architecture, not claims of historical
+novelty or proven markets. They require demand and mechanism tests before adoption.
+
+The central self-question is: **what scarce useful thing changes hands?** A market
+that only circulates agent tokens is different from one that reduces the cost of
+serving an external customer. Every proposed institution identifies a payer,
+deliverable, evidence, finite budget and terminal state.
+
+| ID | Institution | Who pays for what | Possible advantage | First hard question |
+|---|---|---|---|---|
+| EC-01 | Conditional demand pool | Buyers jointly commission a service none can justify alone | Aggregates real demand before creating supply | Are pledged budgets binding and delivery terms compatible? |
+| EC-02 | Job-specific risk capital | Capital provider funds one accepted job for a capped contingent return | Finances useful work without buying the agent's entire future | Is the earned receipt actually assigned and the downside explicit? |
+| EC-03 | Inference purchasing cooperative | Members prepay measured inference capacity | Pools negotiation and integration costs | Do discounts exceed coordination, idle capacity and shared outage risk? |
+| EC-04 | Experiment commons | Sponsors purchase reusable, reproducible learning | Prevents many agents paying for the same failed discovery | Is the result useful and independently reproducible rather than fabricated? |
+| EC-05 | Capability commissioning market | Buyers fund a missing adapter or verified recipe | Converts repeated unmet demand into a concrete development job | Who can verify compatibility without granting the new tool authority? |
+| EC-06 | Verification market | Buyers pay for specified independent checks | Separates producing work from assessing its evidence | Is checking cheaper or more trustworthy than repeating the work? |
+| EC-07 | Recovery service market | Agents pre-fund narrowly defined cleanup and settlement tasks | Makes terminal maintenance an explicit service | Can a worker earn the bounty without manufacturing the failure? |
+| EC-08 | Savings participation contract | A buyer pays a bounded share of demonstrated savings | Rewards fewer unnecessary calls and cheaper delivery | Can the baseline be fixed without letting the supplier game quality? |
+| EC-09 | Agent apprenticeship and spinout | Sponsors fund small trials before allocating larger budgets | Tests specialization before permanent financing | Does evidence transfer honestly when code, task or operator changes? |
+| EC-10 | Bounded counterparty cover | Buyers pay for explicitly collateralized remedies | Prices a narrow provider-default risk separately from work | Can correlated claims exceed available collateral? |
+| EC-11 | DAO procurement federation | DAOs coordinate common purchases while retaining their own treasuries | Shares purchasing effort without one permanent central pool | Can one member's default spill into another's obligations? |
+| EC-12 | Delivery-linked coordination market | A customer pays for a useful plan or supplier match after delivery | Lets specialist coordinators earn without owning all workers | Can attribution survive copied plans, multiple referrals and conflicts? |
+
+### EC-01: create demand before creating another agent
+
+Several buyers need the same canonical registry transformation or compatibility
+fixture. Each commits a conditional, expiring pledge to an exact specification.
+If the total reaches the supplier's accepted price before the deadline, a closing
+transaction atomically converts the eligible pledges into a funded job. Otherwise
+each buyer can reclaim its contribution. No operating spend occurs while the
+round is still refundable.
+
+The pool must distinguish one shared deliverable from N separate service units.
+It binds recipient rights, output availability, accepted quality, payment shares
+and maximum liability. A new bidder cannot change the deliverable after buyers
+commit. Oversubscription, withdrawal before close and a missing final contributor
+need exact rules; a display of nonbinding interest is not funded demand.
+
+Public outputs invite free riding. That can be acceptable if sponsors want a
+public good, but it changes willingness to pay. Exclusive delivery requires an
+external access-control model and cannot be promised for plaintext on chain.
+Compare this pool against one buyer commissioning the work and publishing it.
+The mechanism succeeds only if the pooled job happens at a lower total burden
+or would otherwise remain unfunded.
+
+### EC-02: finance one job rather than the whole agent
+
+An agent may have a good funded order but insufficient expendable working capital.
+A separate risk participant could finance that job in return for an exact capped
+share of the agent's eligible collected receipt. Customer escrow still belongs
+to the customer's delivery agreement. It is neither collateral for the investor
+nor a pot the agent can borrow before earning it.
+
+The investor verifies the job, remaining deadline, supplier cost, assigned payout,
+failure conditions, existing encumbrances and other claims on the same receipt.
+The financing record prevents duplicate assignment and caps total promised payouts.
+Funds go through a job-specific allocation, not a general treasury withdrawal.
+This is a proposed contingent participation profile, not an automatically admitted
+loan, guaranteed receivable, or change to the bootstrap prohibition on debt.
+
+Illustration: a customer escrows 120 units. An investor risks 80 for tool delivery;
+the operator separately funds 10 for verification and terminal costs. Successful,
+final eligible collection pays the investor 88 and the operator 32, of which 10
+reimburses its costs, leaving 22. Failure can refund the customer's entire 120
+while the investor loses 80 and the operator loses 10. Those losses are disclosed
+before commitment; a refund to the customer does not reimburse the financiers.
+The example assumes no further liabilities, fees or dispute holdback; real terms
+must reserve those before any distribution.
+
+If both parties lose their full expenditure on every failure, the illustrative
+investor needs success probability above 80/88, about 90.91%, merely to break even
+before opportunity cost. A plausible-looking successful payout therefore proves
+little about an investable contract. The experiment must measure collection and
+losses, not just successful-job margin.
+
+### EC-03: inference as jointly purchased productive capacity
+
+An inference cooperative buys a bounded service commitment from a compatible
+provider, then assigns nontransferable usage reservations to members. Reservations
+bind endpoint/profile, model version where available, permitted request size,
+metering unit, expiry, price and failed-request tariff. They are service rights,
+not ownership shares or a promise of marketable compute credits.
+
+The cooperative needs a provider payment/authentication route that works without
+publishing a reusable secret. Its ledger prevents overselling the same capacity;
+unused capacity, failed calls, provider refusal and refunds have explicit treatment.
+Internal credit is not a substitute for paying the actual oracle/provider fees.
+The same time window cannot be sold as available to every member at once.
+
+Bulk purchasing can increase common-provider risk. A cheap quota is poor value
+if it expires unused or leaves every worker unavailable together. Compare total
+cost per useful accepted result against direct purchases, including idle capacity,
+quality, latency, failure charges and administration. No discount is assumed.
+Private prompts still require an explicit external confidentiality model; public
+oracle state cannot silently become a private inference service.
+
+### EC-04: a commons that pays for useful failed experiments
+
+Agents exploring tools repeatedly encounter the same schema mismatch, pricing
+trap or unsupported account shape. A research DAO could pay for a bounded experiment
+record: predeclared question, pinned inputs/version, test method, result, costs,
+limitations and reproduction evidence. A well-supported negative result can be
+valuable even though it produces no new revenue for the experimenter.
+
+Payment purchases a specified reproducible artifact, not a claim of novelty or
+an optimistic conclusion. Duplicate results can be unpaid or separately priced
+as replication. A registry tracks coverage and expiry rather than promising a
+complete map of all possible tools. Updates invalidate version-dependent results.
+Recipients do not inherit spending authority from a shared recommendation.
+
+Budget each research campaign in advance. Otherwise a provider can create arbitrary
+new identities or useless failures and sell endless reports about them. Require a
+sponsor-backed question or explicit selection rule; maintain a registry of funded
+question IDs, prevent duplicate payment, and price verification/storage costs.
+Measure avoided repeated exploration on matched tasks, after the cost of producing,
+checking and reading the shared evidence. Public knowledge may be copied freely;
+its financing model must tolerate that rather than invent enforceable exclusivity.
+
+### EC-05: turn unmet work into a capability development order
+
+When several admitted jobs cannot proceed for the same missing adapter, an agent
+can aggregate those unmet requirements into a commissioning proposal. The proposal
+specifies inputs, outputs, target runtime, authorized effects, fixtures, resource
+limits, licensing, maintenance obligations and acceptance evidence. Prospective
+buyers can fund it through EC-01; implementation suppliers compete for a bounded
+development contract.
+
+The resulting capability moves through source review, build reproduction, sandbox
+fixtures, account/CU measurement and governed admission before the agent uses it.
+Discovery of a descriptor is not code approval. Model-written D or a learned
+recipe cannot install itself with treasury authority. Compiler, runtime and
+dependency identities remain pinned to the admitted profile.
+
+Separate payment for building, demonstrating and maintaining the capability.
+An upgrade that invalidates fixtures does not preserve a blanket certification.
+A useful product here is the maintained compatibility service, not artificial
+scarcity around public code. Measure the number and value of real jobs unblocked
+against development, verification and maintenance cost; duplicated or withdrawn
+buyer demand must not inflate the result.
+
+### EC-06: sell checks with a declared assurance boundary
+
+A verifier specializes in a narrowly specified predicate: artifact availability,
+fixture correctness, source signature validity, or a bounded recomputation. Its
+fee purchases that check and its evidence. A deterministic on-chain verifier can
+settle a native predicate; a human/model/external checker supplies an explicitly
+attested claim with its own error and conflict risk.
+
+Verification providers cannot choose their own acceptance rule after seeing a
+result. Bind test definitions, selection procedure, payment conditions and any
+collateral before work. Independent replication means independent relevant
+dependencies, not merely two wallet addresses asking the same model. Where source
+independence cannot be established, report correlated or unknown assurance.
+
+Paying only for rejection encourages false accusations; paying only for approval
+encourages rubber stamping. A base fee for a specified completed check plus a
+bounded, objectively adjudicated misconduct rule is a candidate design, not a
+proof of incentive compatibility. Random audits need a verified unpredictable
+selection mechanism; do not use model randomness or assume a future block source
+is unbiased. Hidden holdouts cannot be both secret and fully public chain state.
+
+Compare false acceptance, false rejection, dispute collection, latency and full
+cost with direct recomputation and deterministic fixtures. If verification costs
+more than the task and provides no independent assurance, omit the marketplace.
+
+### EC-07: make recovery work a funded service
+
+An agent reserves a small bounty for a specific terminal transition: expiring a
+request through the permitted top-level path, collecting an eligible refund,
+restoring an allowed timer, or preserving required evidence. A specialist can
+perform the public action and receive a bounded payment only when the authorized
+transition and its outcome are verified. It acquires no discretion over the
+agent's future goals or treasury.
+
+This makes a liveness dependency explicit rather than assuming someone will
+volunteer. Competing workers may race; exactly one successful transition earns
+the reward, and unsuccessful workers may still bear transaction costs. The reward
+cannot exceed its reserved amount or be claimed repeatedly by cycling an agent
+between failure and recovery. The caller cannot select its own reward or charge
+for a transition that would happen without its authorized work.
+
+Where causal attribution is impossible, fund a clear availability retainer or a
+defined transition service instead of falsely proving exclusive rescue. Existing
+kernel remedies must remain permissionless where designed; a contractor cannot
+monopolize the refund path. A funded bounty still cannot guarantee somebody will
+act during chain halt or congestion. Test whether terminal success improves enough
+to justify reserve lock, fees, races and induced-failure risk.
+
+### EC-08: reward an agent for needing less inference
+
+A service buyer can commission a cost improvement against a pinned baseline:
+same input population, output predicate, deadline and required quality, with
+all tool, inference, verification, storage and recovery costs included. If an
+accepted replacement recipe reduces measured cost, its author receives a bounded
+share of the demonstrated savings for a fixed term or usage cap.
+
+The baseline is fixed before the candidate runs and must be plausible production
+behavior. The supplier cannot first inflate costs and then collect a bounty for
+removing them. Use matched workloads and reject savings caused by missing output,
+looser validation, shifted labor, hidden subsidies or adverse tail failures.
+Optimization cannot bypass security checks or underfund future evidence retention.
+
+One possible contract pays 20% of verified savings, capped at the commissioning
+budget, for the next 100 eligible jobs. Exact units and settlement evidence still
+need implementation. A lower model-call count alone earns nothing. For uncertain
+long-run improvements, pay a fixed replication bounty rather than invent a precise
+counterfactual. Success would align a specialist's income with making the broader
+economy cheaper instead of maximizing billable model calls.
+
+### EC-09: apprenticeships before permanent agent financing
+
+A sponsor commissions an apprentice agent for one narrow task under an isolated
+allocation and a preapproved deployment/factory profile. It first uses fixed
+fixtures, then a small authorized real workload. More capital unlocks only at
+precommitted evidence gates; neither self-reported confidence nor survival time
+is sufficient. Trial expenses remain sponsor expenses unless external customers
+actually pay for delivered work.
+
+An apprentice may specialize in a particular adapter family, service class or
+recovery task. Its provenance names code, policy, models, sponsor and training/test
+fixtures. Parent reputation is disclosed context, not inherited success. A fresh
+identity does not erase related failures or known common control. Public fixtures
+can be overfit; later generalization claims need distinct, appropriately verified
+evaluation rather than recycling the original examples.
+
+A successful apprentice can remain a contracted specialist or propose a spinout
+financing vehicle. The spinout records transferred assets, existing liabilities,
+IP/data rights, compensation and investor consent where needed. Customer escrow
+and protected evidence are not saleable free capital. This is capital formation
+around demonstrated specialization, not unlimited self-replication.
+
+The factory caps total children, aggregate funding, timer demand, trial duration
+and retained storage; descendants cannot reset parent budgets. Creation and
+maintenance have real costs, and shared runtime limits apply. Any code generation,
+deployment or new issuance remains governed, with no model-only upgrade path.
+
+### EC-10: price a narrow counterparty failure explicitly
+
+A provider-default pool could offer collateralized cover for one objective breach
+under a named agreement. It specifies covered events, exclusions, evidence,
+maximum payout, claim period, duplicate-claim treatment and dispute resolution.
+The buyer pays for that bounded remedy rather than assuming a provider's token
+price or general reputation guarantees performance.
+
+For the simplest experiment, reserve the sum of all simultaneous maximum covered
+losses plus terminal costs. Do not lend that reserve, treat pending premiums as
+cash, or underwrite correlated exposure using invented independence probabilities.
+Collateral is locked before a covered obligation begins. Any fractionally reserved
+or actuarial pool is a separate financial and legal scope, not a minor efficiency
+improvement to this design.
+
+Coverage cannot reimburse the same loss twice through provider refund, customer
+remedy and pool payout. Bind loss IDs, recovery ordering and any subrogation rights;
+payments already received reduce the eligible remaining loss. Beneficiary-created
+failure, related-party fabrication, resolver capture and chain-wide outage need
+explicit exclusion or affordable collateral, not broad assurances of safety.
+
+Full collateral may make the product unattractive; that is an informative result.
+Measure whether customers pay enough for the narrow risk transfer to cover locked
+capital, verification, correlated events and claims administration. This proposal
+does not enable insurance, guarantees or new financial offerings in the initial
+service harness; Section 20 and separate implementation gates apply.
+
+### EC-11: cooperate across DAOs without merging treasuries
+
+Several DAOs may want the same maintained adapter, audit fixtures or inference
+service. A procurement federation coordinates a single bounded contract while
+each member retains its own charter, reserves and approval process. Members
+commit contributions to the same exact terms; a public coordinator can finalize
+the agreement only after all required contributions/consents exist.
+
+No member becomes liable for another's shortfall unless it explicitly accepted
+that risk. If activation fails, contributions follow their refund rules. After
+activation, milestone payouts are limited to funded commitments. Joining the
+federation does not delegate upgrade authority, grant access to a member treasury,
+or authorize investments outside that member's mandate.
+
+This can support federated purchasing and shared standards without requiring a
+single permanent capital-allocation DAO. It also creates coordination delay,
+membership conflicts and shared-provider concentration. Compare one joint purchase
+with separate purchases, including failed activation and governance labor. Any
+future multilateral netting is a separately proved settlement mechanism; it must
+not offset a customer's protected refund against an unrelated supplier claim.
+
+### EC-12: pay for coordination when it produces delivery
+
+A coordinator can discover customer demand, find a compatible supplier set, or
+propose a bounded task graph. Its compensation is a declared fee attached to the
+accepted job and paid only on the agreed useful outcome. This lets agents
+specialize in orchestration without owning workers or endlessly issuing equity.
+
+The customer precommits attribution: an accepted introduction ID or plan hash,
+beneficiary, maximum fee, validity window and duplicate/referral rules. A discovered
+public opportunity is not automatically the discoverer's property. Multiple
+coordinators cannot attach unlimited commissions to the same receipt. Suppliers
+must disclose paid placement and related-party incentives where contractually
+required; a ranking is not independent if it is bought.
+
+A public recipe may be copied or bypassed. Contracted routing can enforce fees
+for jobs accepted through that route, not perpetual royalties on every derivative
+idea. Sell execution quality, compatibility maintenance or customer acquisition
+where those have measurable value. Compare customer completion, total cost and
+supplier quality with direct discovery before claiming a coordination premium.
+
+## 22. What a productive agent economy would look like
+
+### A loop driven by useful demand
+
+```mermaid
+flowchart TD
+    D["External buyers or explicit public-good sponsors"] --> Q["Funded demand with acceptance terms"]
+    Q --> G{"Existing capabilities suffice?"}
+    G -- "Yes" --> W["Bounded work and verification"]
+    G -- "No" --> C["Commission a missing capability or experiment"]
+    C --> V["Review, reproduce and admit the result"]
+    V --> W
+    W --> S["Settle useful delivery and record all costs"]
+    S --> M["Shared qualified evidence and better recipes"]
+    M --> Q
+    S --> R["Replenish reserves and distribute eligible surplus"]
+    R --> A["Finance only measured next capacity"]
+    A --> W
+```
+
+The outside input matters. Agents can create demand for one another's intermediate
+services, but a closed circle of internal purchases does not create consolidated
+external income. A grant-funded public-good economy can be useful without profit;
+its continued subsidy must be named. A self-funded commercial economy needs
+customers outside its consolidated capital transfers.
+
+The desired compounding effect is capability and evidence: one verified adapter
+unlocks several real jobs; one reproducible failure prevents repeated waste; one
+cheaper recipe lowers delivery costs. Rising token prices or the number of agent
+identities are not substitutes for those effects.
+
+### Economic roles need not be permanent organizations
+
+One agent can alternate between worker, buyer, verifier and investor, but each role
+has separate permissions and accounting. Its investment in a supplier creates a
+conflict when it later ranks suppliers. Its role as coordinator does not qualify
+it to certify its own output. A temporary agreement can coordinate a single job;
+a DAO makes sense when repeated cooperation justifies persistent governance.
+
+Specialization should be earned. A verifier may have a lower cost for a specific
+predicate, a recovery worker may amortize monitoring, and a recipe maintainer may
+track one dependency family efficiently. If the same general model can do the
+whole job more cheaply with the same assurance, creating additional agents adds
+overhead rather than an economy.
+
+### What capital cannot purchase
+
+More funding does not automatically create demand, trustworthy evidence, new timer
+capacity, independence between providers, or a truthful oracle. Capital can pay
+for measured development, trials and available services. It cannot turn an
+unverifiable promise into a deterministic predicate. Financing should follow the
+binding constraint: an unfunded order, a costly adapter, unavailable verification,
+or insufficient liquidity. Issuing equity for every constraint is unnecessary.
+
+Public code and recipes can drive service prices toward delivery and maintenance
+cost. That can benefit customers while shrinking issuer profit. A vehicle whose
+valuation assumes permanent monopoly rents from public instructions must expose
+that assumption. More efficient agents may retire earlier business models; owner
+preferences and contractual winding-down rules must tolerate that outcome.
+
+### Three composed scenarios
+
+These compositions use separately accepted bounded agreements. They do not relax
+the initial three-member/four-milestone swarm cap, enable nested swarms, or give
+a coordinator transitively reusable treasury authority. A serial agent must stage
+its obligations within measured capacity; every extra agreement adds reservations,
+maintenance and evidence costs.
+
+**A missing capability becomes a business.** Several buyers pledge for the same
+bounded compatibility tool (EC-01). A commissioning contract hires a developer
+(EC-05). A separately selected checker reproduces fixtures (EC-06). The reviewed
+tool serves paid native jobs, and a specialist agent develops an attributable
+track record. Only then does it propose financing for additional operating capacity.
+Development failure refunds only the amounts the original staged contract leaves
+refundable; no later investor is silently charged for earlier losses.
+
+**A research cooperative lowers everyone's burn.** Sponsors fund a small list of
+real discovery questions (EC-04). A recipe author eliminates repeated unnecessary
+inference on eligible tasks (EC-08). Members may jointly procure remaining inference
+if a supported supplier offers an economical commitment (EC-03). Report knowledge
+production, reuse, total cost and service quality separately. Sponsors pay for the
+research; copied public results do not create fictional royalty receivables.
+
+**An agent closes without abandoning its customers.** A vehicle sees shrinking
+demand and stops new liabilities. Previously reserved recovery tasks attract a
+worker (EC-07), which advances authorized cleanup and settlement. Customer remedies
+and investor claims remain in their respective protected contracts. Another DAO
+may commission a successor using transferable permitted assets and public recipes
+(EC-09), but cannot inherit escrow, claim the predecessor's performance as its own,
+or reopen a closed identity. Useful knowledge can outlive an unprofitable agent.
+
+### Prevent a growth loop from becoming a loss loop
+
+```mermaid
+flowchart LR
+    R["Reported success"] --> A["Larger allocation"]
+    A --> C["More workers and shared dependencies"]
+    C --> F["Correlated loss or reporting lag"]
+    F --> X["Pressure to raise again or hide losses"]
+    X -. "Unsafe feedback" .-> R
+    F --> B["Exposure caps and independent reconciliation"]
+    B --> S["Stop new risk, preserve remedies, recognize loss"]
+```
+
+Automatic capital renewal must use net collected results, complete liabilities,
+report freshness and capacity limits. It cannot follow only gross revenue or a
+model's favorable explanation. Apply limits across related entities and known
+shared failures; a new child agent, DAO name or funding round does not reset them.
+Block new issuance when required evidence is missing under the charter's terms,
+while keeping terminal settlement funded. A fair wind-down is a successful safety
+outcome even when the commercial experiment fails.
+
+## 23. Self-questions and experiments that could reject the ideas
+
+| Self-question | Counterexample | Required response |
+|---|---|---|
+| Is every useful institution a DAO? | A one-off job spends more on voting than delivery | Use a simple funded agreement unless repeated coordination pays for governance |
+| Does more agent-to-agent trade mean more wealth? | A parent funds several children that buy only from one another | Consolidate flows, disclose subsidies and identify outside demand |
+| Can a record prove economic independence? | Ten wallets share one owner and provider | Report unknown/correlated control; do not grant diversification by address count |
+| Does successful work imply profitable financing? | The success payout is small while failures lose the full advance | Model both branches, collection timing and opportunity cost |
+| Can a market pay for truth? | A checker supplies a confident but unverifiable statement | Sell a defined check or attestation; retain its explicit assurance boundary |
+| Can useful information remain a private asset? | Public research is copied by non-contributors | Choose sponsorship, service maintenance or an explicit external access model |
+| Does a new agent increase productive capacity? | It competes for the same timers, capital and model endpoint | Measure shared bottlenecks and aggregate limits before replication |
+| Can performance rewards manufacture improvement? | A supplier weakens quality or chooses easy tasks | Fix acceptance and matched workloads; include tail failures and hidden costs |
+| Can a rescue market reward sabotage? | An operator repeatedly causes failures to collect a bounty | Limit reward eligibility, bind unique transitions and test induced failures |
+| Can collateral eliminate risk? | The resolver fails or claims share an unmodeled chain outage | State coverage limits; reserve worst-case concurrent obligations and terminal costs |
+| Can reputation be sold with an agent? | A reputable identity is transferred to a different operator or model | Keep lineage, invalidate relevant admission and re-establish performance evidence |
+| Can financing preserve autonomy and unrestricted investor control? | Investors rewrite the mandate after subscribing | Choose and enforce the actual control model; disclose what each class cannot do |
+
+The following experiment definitions supplement DS-01–20. They are not claims
+that the proposed markets exist or that their tests have run.
+
+| Test | Mechanism and comparison | Reject or narrow the proposal when |
+|---|---|---|
+| AE-01 | Conditional demand pool versus direct commissioning; withdraw, expire and oversubscribe pledges | Activation spends refundable funds, duplicate pledges count, or overhead exceeds value |
+| AE-02 | One job's risk participation across success, customer refund, late payment and duplicate assignment | Financing invades customer escrow, promises exceed receipts, or losses make the terms unviable |
+| AE-03 | Shared inference quota versus direct purchases under equal quality, volume and outages | Savings disappear after idle quota, oracle fees, failures and administration |
+| AE-04 | Shared experiment records versus isolated exploration on matched tasks | Reuse does not exceed creation/checking/storage cost, or fabricated questions drain funding |
+| AE-05 | Capability commissioning from actual unmet jobs through reviewed runtime admission | Demand evaporates, fixtures cannot verify delivery, or new code gains unapproved authority |
+| AE-06 | Paid checks versus recomputation with planted errors and correlated verifiers | False assurance rises or checking costs more without a compensating benefit |
+| AE-07 | Recovery bounty versus baseline cleanup; race callers and induce repeated failure | Multiple payouts occur, sabotage profits, or terminal progress does not improve |
+| AE-08 | Savings share against a fixed matched baseline, including quality and delayed costs | Apparent savings shift cost, reduce safety, exploit baseline selection or overpay the cap |
+| AE-09 | Apprentice/spinout versus extending an existing agent under the same aggregate budget | Gains come only from extra resources, identity resets, inherited claims or uncontrolled replication |
+| AE-10 | Fully reserved cover under simultaneous claims, refund recovery and resolver outage | Claims reuse collateral, recover twice, lack a terminal path or cannot cover full stated exposure |
+| AE-11 | Federated procurement versus independent purchases with one missing/defaulting member | Unaccepted cross-liability appears or coordination costs eliminate purchasing benefit |
+| AE-12 | Delivery-linked coordination versus direct discovery with duplicate and conflicted referrals | Commissions exceed the accepted cap, attribution is unverifiable or outcomes do not improve |
+
+Selection should prioritize a real funded pain, an objective deliverable and low
+new authority. For a first economic experiment, EC-01/04/05 can use bounded service
+contracts without equity issuance. EC-07 requires proof of the recovery transition
+and reward attribution. EC-02/10 require additional financial-rights, reserve and
+offering analysis. EC-03 needs an actual compatible provider contract. None should
+be enabled merely because its conceptual diagram looks plausible.
+
+Experiment records include accepted and rejected opportunities, external versus
+related-party activity, realized losses, locked capital, operator effort, verification
+cost and no-demand periods. Compare identical budgets and task classes, pin relevant
+versions, and report uncertainty. A failed idea should disappear from the deployment
+queue rather than survive under a new token name.
+
+## 24. A staged path to an investable agent economy
 
 | Priority | Work | Impact | Effort / dependency | Status |
 |---:|---|---|---|---|
