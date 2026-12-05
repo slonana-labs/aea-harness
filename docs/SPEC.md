@@ -1,0 +1,645 @@
+# AEA Harness specification
+
+**Version:** draft 0.1 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
+
+`MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
+Existing Slonana wire formats are identified separately from proposed harness
+formats. Where compatibility has not been established, the implementation MUST
+fail closed or disable that profile; it MUST NOT substitute an imaginary API.
+
+## 1. Scope and implementation profile
+
+The initial release is one D SBF program hosting independent agents, each with
+one outstanding external action and one outstanding inference request at a time.
+It supports on-chain AEA CPI tools, oracle-delivered inference, prepaid jobs,
+durable receipts, and bounded self-scheduling. Optional modules add verified AEA
+task/review adapters, enforceable disputes, and on-chain swarm agreements.
+
+The initial pipeline is serial: discovery, inference, and external execution do
+not share the journal concurrently. Expired oracle records may remain as tracked
+cleanup obligations after the active pipeline has advanced.
+
+The target is the SLON network identified by a deployment manifest, not a host
+name alone. Observed genesis on 2026-12-05:
+`91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n`.
+The build MUST bind the supported runtime profile, feature requirements, external
+program identities, and adapter versions. A deployment MUST verify that profile
+against the chain before activation. A program cannot call JSON-RPC from its
+execution context to check these facts.
+
+### D requirements
+
+- Pure transition functions SHOULD be `pure @safe nothrow @nogc`.
+- All unsafe account decoding and syscalls MUST remain in a small reviewed boundary.
+- Use LDC targeting SBF and a pinned compatible linker/SDK; native D compilation
+  alone MUST NOT count as a successful on-chain build.
+- No mutable global state, runtime GC, exception handling, hidden allocations,
+  unbounded recursion, wall-clock reads, or floating-point monetary arithmetic.
+- Use explicit LE codecs, checked arithmetic, bounded buffers, and tagged errors.
+- Schema strings MUST be fixed immutable arrays; each discovery return MUST fit
+  1,024 bytes. Do not rely on D string-slice relocation behavior.
+- Use book-compatible pure `Result`/`Plan` concepts where the target supports them;
+  a fixed-capacity implementation may replace allocating examples. The public
+  SDK types MUST be audited before selecting or recreating their implementation.
+- `sol_timer_create`, `sol_watcher_create`, and ring-buffer syscalls MUST NOT be
+  emitted under the currently documented runtime profile.
+
+References: [Programs](https://slonana.com/docs/programs),
+[AEA build guide](https://slonana.com/docs/aea),
+[D book](https://slonana.com/book).
+
+## 2. Identity, ownership, and account model
+
+Every agent has a stable `agent_id` derived from owner public key and an owner
+nonce under this program. The exact PDA seeds and bumps MUST be fixed in ABI
+fixtures before M1; proposed seed domains are below. Seed components MUST use
+explicit length/domain separation and stay within runtime seed limits.
+
+| Account | Proposed seed domain | Owner and purpose |
+|---|---|---|
+| AgentCore | `aea-h2-agent`, owner, nonce | Harness; mode, phase, owner, policy revision, balances ledger, active IDs, cursors |
+| Policy | `aea-h2-policy`, agent ID | Harness; goals, limits, provider/adapter profiles, governance |
+| Treasury | `aea-h2-vault`, agent ID | System-owned PDA; unrestricted agent cash, never signed to a stranger |
+| TimerBond | `aea-h2-bond`, agent ID | System-owned PDA; sole authority for agent timers |
+| OraclePurse | `aea-h2-oracle`, agent ID | System-owned PDA; pays only the pinned oracle program |
+| ActionPurse | `aea-h2-spend`, agent ID, action sequence | System-owned PDA; only the current action's admitted exposure |
+| ActionJournal | `aea-h2-action`, agent ID | Harness; committed intent, complete bounded execution snapshot, result |
+| CapabilityPage | `aea-h2-caps`, agent ID, page | Harness; verified descriptors and versioned capability records |
+| ReceiptPage | `aea-h2-log`, agent ID, page | Harness; append-only receipts and prior-page commitment |
+| FactPage | `aea-h2-facts`, agent ID, page | Harness; current facts, evidence links, expiry |
+| ProviderPage | `aea-h2-peers`, agent ID, page | Harness; outcome statistics, costs, identity correlations, quarantine |
+| Job | `aea-h2-job`, agent ID, sequence | Harness or pinned agreement program; acceptance terms and obligations |
+| EvidencePage | `aea-h2-proof`, case ID, page | Harness or dispute program; bounded immutable evidence chunks |
+| Inbox/Outbox | `aea-h2-msg`, agent ID, page | Proposed messaging program or harness; authenticated durable messages |
+| SwarmAgreement | `aea-h2-swarm`, agreement ID | Proposed/pinned agreement program; shared terms and scoped escrow |
+
+Escrowed customer or swarm money MUST NOT be merged into unencumbered Treasury.
+PDA derivation MUST NOT be confused with create-with-seed addresses used by some
+existing AEA programs. The adapters MUST implement each program's actual format.
+
+### Common header for new harness-owned records
+
+The following 64-byte prefix is proposed for harness-owned serialized accounts.
+System-owned purses and existing third-party accounts do not use this header.
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 8 | Magic: ASCII `AEAHARN2` |
+| 8 | 2 | Schema version, LE u16, initially 1 |
+| 10 | 1 | Account kind |
+| 11 | 1 | Flags |
+| 12 | 2 | Header length, 64 |
+| 14 | 2 | Reserved, zero |
+| 16 | 4 | Payload length, LE u32 |
+| 20 | 8 | Revision, LE u64 |
+| 28 | 32 | Agent ID |
+| 60 | 4 | Reserved, zero |
+
+Payload codecs MUST declare every field width, maximum, and padding byte in M1
+fixtures. The logical schemas below define requirements, not a license to use
+compiler struct layout. Unsupported schema versions and nonzero reserved bytes
+MUST be rejected until explicitly supported by migration.
+
+### State and storage budgets
+
+Initial *proposed* allocation ceilings, subject to measured compute/rent gates:
+AgentCore 4 KiB; Policy 4 KiB; ActionJournal 8 KiB; capability/fact/provider pages
+8 KiB each; receipt pages 64-byte header plus sixteen 512-byte receipt slots.
+Records MUST use fixed bounds and a separately calculated rent reserve. These
+sizes are design targets, not measured deployable layouts.
+
+The journal MUST contain enough execution data that Act does not need a separate
+capability page or receipt page. A completed journal MUST be appended to durable
+receipts before it is reused. Lack of receipt capacity blocks new work, not
+settlement of existing work. Evidence is chunked and charged before admission.
+
+Core MUST hold the bounded authoritative hot policy needed on every execution:
+pause/mode, policy epoch/hash, reserve and debit caps, current reservations, and
+the active operation commitment. Detailed policy lives in Policy. A separate
+validated planning phase reads Policy and writes a hash-bound journal snapshot;
+Execute MUST compare that snapshot to Core. The account budgets below therefore
+do not require a ninth Policy account during untrusted execution.
+
+## 3. Policy and authorization
+
+Policy contains:
+
+- `owner`, `upgrade_policy`, `policy_epoch`, `goal_hash`, bounded goal text;
+- allowed activity profiles and goal predicates;
+- per-action, per-provider, per-window, exploration, and maximum-loss limits;
+- liquid survival floor, cleanup floor, dispute floor, storage budget;
+- maximum outstanding obligations and reserved capital;
+- approved oracle profiles, model/provider versions where available, and pricing;
+- allowed ABI adapters, trust tiers, executable-version verification modes;
+- inference cadence, backoff, freshness, deadlines, and exposure thresholds;
+- message and swarm limits, retention rules, and closure beneficiary.
+
+Owner authorization MUST verify the exact signer and agent association. A goal
+change MUST NOT erase liabilities, evidence, adverse outcomes, or receipts.
+Policy increases or changes to adapters/endpoints MUST advance `policy_epoch`;
+pending requests and actions referring to an older epoch become unusable for new
+spending. Existing lawful settlement and refund paths remain available.
+
+Permissionless phase handlers MUST derive the allowed transition from committed
+state. A caller-supplied action, account list, or model answer is never sufficient.
+Only one successful transition may consume a `(agent_id, phase, sequence)` tuple.
+All handlers MUST validate account owners, PDA seeds, keys, lengths, aliasing,
+required privileges, and monotone revisions before mutation.
+
+The initial profile rejects indirect self-invocation from an untrusted callee.
+Runtime call-depth or instruction-context checks MUST be established in M0.
+If unavailable, the implementation MUST demonstrate an equivalent reentrancy
+guard and account-exclusion proof; otherwise generic untrusted CPI stays disabled.
+
+## 4. Proposed public harness instructions
+
+These are new ABI assignments for this repository, not the old harness's opcodes.
+Mutation instructions start with `opcode:u8 | abi_version:u8 | payload_length:u16`
+followed by bounded payload bytes. Discovery selectors are detected separately
+before mutation decoding. Every mutation has an explicit typed error result.
+
+| Opcode | Instruction | Authority and effect |
+|---|---|---|
+| `00` | CreateAgent | Owner signer and initial funding; initialize paused, validate unique ID |
+| `01` | ConfigurePolicy | Owner signer; versioned configuration and validation |
+| `02` | Tick | Public; execute only due safe maintenance and schedule bounded phases |
+| `03` | ScanRegistry | Public; advance verified bounded cursor |
+| `04` | ProbeCapability | Public; execute only a precommitted discovery attempt |
+| `05` | PrepareAction | Public; admit a candidate and persist/reserve intent |
+| `06` | ExecuteAction | Public; consume an admitted intent once and record CPI success |
+| `07` | Reconcile | Public; classify settled result or deadline-qualified absence |
+| `08` | RequestInference | Public; only for admitted question, cost, endpoint, and nonce |
+| `09` | ConsumeInference | Public; validate committed oracle response and parse candidate |
+| `0a` | SetGoal | Owner signer; advance policy epoch, preserve obligations |
+| `0b` | SetPause | Owner signer; pause/resume new activity under current policy |
+| `0c` | WithdrawFree | Owner signer; paused, no active action, only provably free funds |
+| `0d` | CancelScheduled | Owner or internal authorized phase; cancel tracked timer only |
+| `0e` | CollectAndClose | Public; reclaim only terminal owned resources, refunds to fixed destinations |
+| `0f` | ArchiveReceipt | Public; append journal receipt once before journal reuse |
+| `10` | OfferJob | Customer signer; bind quote, spec, verifier, deposit and expiry |
+| `11` | AcceptJob | Agent-policy transition; reserve delivery cost and record obligation |
+| `12` | SubmitResult | Authorized agent transition; commit result/evidence |
+| `13` | SettleJob | Verifier or specified counterparty; deterministic payout/refund rules |
+| `14` | SubmitMessage | Sender signer or authenticated PDA CPI; bounded addressed message |
+| `15` | ProposeSwarm | Policy-authorized transition; create immutable terms, no blind spend |
+| `16` | AcceptSwarm | Member authority; accept exact agreement hash and contribution |
+| `17` | AdvanceSwarm | Public; only agreement-authorized milestone transitions |
+| `18` | OpenDispute | Policy-authorized transition; supported covered transaction only |
+| `19` | AdvanceDispute | Public; evidence/deadline transitions through pinned adapter |
+| `1a` | CloseAgent | Owner under closure policy; zero obligations, timers and pending operations |
+
+The implementation may split jobs/messages/agreements into separate programs to
+meet compute and account constraints. It MUST preserve these logical authority
+boundaries and revise the ABI document before release. Disabled modules MUST
+return an explicit unsupported error, not advertise a working capability.
+
+The harness MUST expose accountless `tools/list` and per-tool `tools/detail`
+discovery using the AEA protocol. Owner-only and public-crank roles MUST be clear
+in descriptors. Typed `p` fields MUST preserve encoding order. Discovery MUST
+neither read state nor trigger CPIs. No schema may exceed 1,024 return bytes.
+
+## 5. State machines and scheduling
+
+Lifecycle mode and operation phase are separate. Mode is `Paused`, `Active`,
+`Conserve`, `Hibernate`, `WindDown`, or `Closed`. Pause records the preceding
+economic mode and does not disable safe refunds or deadline enforcement.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Discovering: quota and scheduling capacity
+    Discovering --> Idle: admission, rejection, or qualified timeout
+    Idle --> AwaitingInference: paid request committed
+    AwaitingInference --> Candidate: complete valid model response
+    AwaitingInference --> Recovery: expired or unusable response
+    Candidate --> Prepared: policy admits action
+    Candidate --> Idle: policy rejects action
+    Prepared --> Completed: successful execution and postconditions
+    Prepared --> Recovery: deadline without completion
+    Completed --> Archiving
+    Recovery --> Archiving: outcome and remaining resources recorded
+    Archiving --> Idle: durable receipt appended
+```
+
+Every scheduled callback carries only `{opcode, abi_version, agent tag,
+operation sequence, expected phase, policy epoch}` within 64 bytes. Large data
+stays in accounts. The callback MUST validate due slot, sequence, phase, account
+bindings, and policy epoch; possession of a timer context address alone is not
+authorization. An arbitrary public caller may safely submit the same operation
+when due without being able to change its semantics.
+
+Initial schedule: one low-cost periodic recovery/coordination timer, at most one
+active work timer, at most one temporary replacement timer during rotation. No
+more than three active agent timers under this profile, below the documented
+eight-per-authority maximum. Global capacity remains a deployment constraint.
+Timer IDs, bonds, next due slot, and phase account sets MUST be tracked durably.
+
+Periodic callbacks MUST NOT assume every due slot executes. Recovery examines
+state and deadlines after a missed fire. A one-shot action's consumption semantics
+on transaction failure MUST be tested; recovery MUST NOT rely on implicit retries.
+Failed registration leaves the phase recoverable via the existing timer or public
+crank, and MUST NOT create a funding leak. Backoff has a maximum, jitter derived
+from deterministic inputs if desired, and reserved deadline capacity.
+
+### Account feasibility
+
+The documented limit is eight explicitly named timer accounts plus one appended
+runtime context. Timers present their named accounts writable; the harness MUST
+pass minimum privileges into its own CPIs and validate that no forbidden account
+is forwarded. Program availability and sysvar access MUST be proven in M0.
+
+| Phase | Proposed named accounts (maximum eight) |
+|---|---|
+| Coordinate/reserve/schedule | Core, Journal, Treasury, active Purse, TimerBond, timer registry, timer program, System |
+| Probe | Core, Journal, target program, target ProgramData, capability page; other slots only if verified necessary |
+| Oracle request | Core, Journal, OraclePurse, oracle registry, response, oracle program; System if required by actual CPI |
+| Oracle consume/close | Core, Journal, OraclePurse, response, oracle program; registry if required by actual CPI |
+| Execute ordinary upgradeable tool | Core, Journal, ActionPurse, target program, ProgramData, System, payee, one additional tool account |
+| Archive | Core, Journal, receipt page, provider page, fact page; allocation occurs in a separately admitted phase |
+| Reconcile | Core, Journal, active Purse, designated settlement account, pinned settlement program, evidence account as needed |
+
+These are feasibility budgets, not a claim that all adapters fit. The common Act
+shape allows the purse, payee, System, and only one extra callee account when an
+upgradeable program needs ProgramData. Immutable programs may free a slot. If an
+adapter exceeds eight, reject it in the autonomous timer profile or design and
+verify a separate bounded asynchronous adapter. A required off-chain transaction
+assembler MUST be disclosed as a reduced-autonomy profile, not hidden as a keeper.
+
+The protected Treasury and TimerBond MUST NOT be present in untrusted Execute or
+Probe phases. CPI account sets MUST exclude Core and Journal from the callee.
+
+## 6. Capability discovery and canonical schema
+
+Existing wire protocol:
+
+| Operation | Bytes |
+|---|---|
+| `tools/list` | `15 b3 a2 38 27 ea 6a f3` |
+| `tools/detail` | `d8 ba 1d 86 ee b0 ff f3` plus opcode u8 |
+| Wallet-style tool dispatch | Declared opcode u8 then ABI fields |
+| Documented agent dispatch | FNV-1a-64 LE of tool name then ABI fields |
+
+The adapter MUST record which dispatch form the target actually supports. The
+presence of a wallet schema MUST NOT imply support for agent-style FNV dispatch.
+FNV selectors are dispatch IDs, not cryptographic identity or integrity hashes.
+[AEA protocol](https://slonana.com/docs/aea)
+
+`CapabilityRecord` logical fields:
+
+```text
+capability_id: SHA256(domain, program_id, executable_identity, schema_hash, tool_name)
+program_id, registry_entry, registrant, verified_control_class: fixed identifiers
+executable_identity: verified immutable identity or checked executable-byte digest
+schema_hash, descriptor_bytes: hash32 and bounded original bytes
+tool_name, dispatch_kind, selector, schema_version
+arguments[]: ordered typed fields with explicit bounds and encoding
+accounts[]: role, exact/address-derivation rule, owner rule, writable, signer
+fee_asset, fee_ceiling, payee, quote_expiry_slot
+return_schema, postcondition_id, settlement_adapter_id
+trust_tier, probe_receipt, last_verified_slot, quarantine_reason
+```
+
+Structural admission MUST reject malformed JSON, duplicate keys, invalid UTF-8,
+oversized nesting, truncated descriptions, conflicting `p`/`a` definitions,
+unsupported types, undeclared signers, aliasing of protected accounts, and address
+derivations that cannot be reproduced deterministically. Strings are length-bound;
+money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
+
+Initial generic types: `bool`, `u8`, `u16`, `u32`, `u64`, `i64`, `pubkey`, and
+bounded `bytes` only with a verified encoding profile. Unknown variable-length
+layouts, token authorities, multi-asset transfers, arbitrary executable adapters,
+and unrestricted account seeds are unsupported until an explicit adapter exists.
+Free tools MAY be admitted; a zero advertised price does not imply zero risk.
+
+Probe reads MUST verify the program ID attached to return data, not stale return
+data from another invocation. Multi-tool indexes use isolated detail probes.
+One malformed tool SHOULD NOT make another valid tool invisible, but malformed
+program-level structure quarantines the whole descriptor version.
+
+Executable pinning is a hard gate. An upgrade slot alone is insufficient if
+multiple changes can occur within the same slot. Prefer immutable targets first.
+For upgradeable targets, verify the current executable-byte digest during Act
+within measured compute limits, or use a proven runtime code-identity primitive.
+If neither is feasible, autonomous execution of that target remains disabled.
+Multi-transaction hashing without a mutation-exclusion proof is insufficient.
+
+Registry scans validate registry ownership, entry/program binding and page
+length/count. Duplicate registrations are preserved as provenance but deduplicated
+by executable identity. Registry timestamps are client claims, not an execution
+clock. Page cursors are monotone with bounded rescans and an explicit coverage
+metric; the agent MUST NOT claim exhaustive discovery from a single shared page.
+
+## 7. Inference contract
+
+An `OracleProfile` binds endpoint URL, request format, response path/format,
+maximum body/reply sizes, provider identity verification if supported, costs,
+expiry, retry budget, and permitted model capabilities. No API secret may be put
+in public state or a request body. A HTTP 402 response is not automatically a
+paid, authenticated inference route. Provider fees and validator oracle fees are
+separate unless the profile proves how one funds the other.
+
+Before Request, commit `question_id`, monotonically increasing nonce, agent ID,
+policy epoch, prompt hash, candidate-set hash, endpoint/profile hash, budget,
+expiry, and expected response address. All variable-length fields are escaped
+using a bounded encoder. URL and request body are constrained by current active
+oracle limits; the request MUST use no callback initially and be polled.
+
+Existing response address derivation is
+`SHA256("slonana-http-oracle-v1" || payer_bytes || nonce_u64_LE)`.
+This is the oracle's specific derivation, not the harness PDA scheme.
+
+`ConsumeInference` MUST validate owner, format/version, payer, expected address,
+request strings, callback mode, creation/expiry/fulfillment slots, final state,
+outcome, HTTP status, received length, total length, and complete response hash.
+Partial/chunked bytes MUST NOT be parsed as a final answer. Response decoding
+MUST use the exact configured JSON path, not the first occurrence of `content`.
+
+Proposed model decision JSON (illustrative values, not a deployed endpoint ABI):
+
+```json
+{
+  "v": 1,
+  "question_id": "<64 hex>",
+  "policy_epoch": "7",
+  "candidate_set_hash": "<64 hex>",
+  "decision": "call",
+  "capability_id": "<64 hex>",
+  "args": [{"type": "u64", "value": "385"}],
+  "reason": "Refresh the customer's epoch record",
+  "evidence": ["<receipt ID>"]
+}
+```
+
+Allowed decisions are `wait`, `call`, `inspect`, `offer`, and `propose_swarm`, each
+with a distinct bounded schema. IDs and u64s are strings in model JSON. Unknown
+fields, duplicate keys, extra prose, code fences, malformed escapes, inconsistent
+IDs, and out-of-range integers are rejected. The D policy computes actual prices,
+accounts, deadlines, and permissions from committed data; no model field can
+override them. The normalizer MAY support a separately tested legacy endpoint
+profile, but MUST NOT silently relax the canonical schema.
+
+Stale output after a goal/policy/capability change is recorded and discarded.
+Repeated invalid output opens a provider circuit breaker and triggers backoff.
+Selecting another provider requires a preapproved affordable profile and a fresh
+request; it does not reset the total retry budget.
+
+Oracle Close returns remaining rent only after a valid terminal state. Pending
+expired requests require top-level Expire on the documented runtime. The agent
+records a cleanup obligation, caps stranded capital and pending count, and MAY
+offer a bounded cleanup bounty payable only after on-chain refund verification.
+It MUST NOT require the owner specifically to send that transaction. If no sender
+appears, it stops opening requests before the stranded-capital cap is exhausted.
+
+## 8. Action admission, execution, and recovery
+
+`ActionIntent` MUST bind:
+
+```text
+action_id, action_sequence, agent_id, job_id
+policy_epoch, policy_hash, capability_id, executable_identity
+argument_bytes, ordered_account_metas, account_binding_hash
+quote_hash, maximum_total_debit, maximum_locked_capital
+minimum_expected_output, deterministic_postcondition_id
+prepared_slot, earliest_execute_slot, deadline_slot
+reserved_receipt_slot, retry_policy, dependency_receipts[]
+status, completion_hash, observed_output, outcome_evidence_class
+```
+
+Action IDs use SHA-256 domain separation over agent ID, monotone sequence, and
+intent commitment. All accounts and arguments are fixed at admission. At Execute,
+revalidate current policy, allowed phase, code/schema identity, quote, balances,
+required preconditions, and any deadline-sensitive acceptance state.
+
+The purse contains no other job's funds, token approvals, owned assets, or reusable
+authority. Exposure includes any rent that the callee could transfer. The callee
+gets only the purse signer and admitted accounts. There is no callable "top up"
+path available to a reentrant callee.
+
+After CPI, the harness MUST validate return provenance, bounded decoding, permitted
+balance deltas, purse ownership/data invariants, settlement identities, and all
+mechanically checkable postconditions before committing completion. A failed
+postcondition fails the outer transaction, undoing the call and payment. Net debit
+must be within cap, and protected purse rent must remain when the account is to
+be reused. Terminal per-action purses are swept only through controlled recovery.
+
+Postconditions cannot prove the quality of arbitrary prose or external work.
+Such work requires asynchronous escrow with an explicit acceptance mechanism.
+Treat a claimed result as pending until that mechanism settles it.
+
+If CPI aborts, no new state in that transaction survives. Recovery can prove only
+that a prior intent has no committed completion by its deadline. It records
+`AttemptUnconfirmed` or `DeadlineExceeded`; it MUST NOT fabricate an error code or
+infer fraud. Exact transaction failure may be attached through separately verified
+evidence, with its weaker trust class recorded if oracle-delivered.
+
+Retrying a synchronous CPI is safe only while the same committed intent remains
+unconsumed and valid. A successful execution MUST commit its terminal marker in
+the same transaction as the effect. An asynchronous external operation MUST use
+a provider-supported idempotency key and a readable settlement state; otherwise
+automatic retry is disabled.
+
+## 9. Economic ledger and default caps
+
+Every transfer MUST have a classified ledger event: capital contribution,
+customer revenue, service expense, inference expense, protocol fee, storage rent,
+deposit lock/release, refund, dispute recovery, or internal movement. Expenses
+count when irreversibly paid, including HTTP failure fees. Contingent income does
+not increase spendable balance. All commitments use atomic reservation updates.
+
+Proposed bootstrap caps, subject to owner review and M0 measurement:
+
+| Parameter | Initial proposal |
+|---|---|
+| Concurrent action / inference / open job | 1 / 1 / 1 |
+| Generic external CPI exposure | Lesser of configured lamport ceiling and 1% of free cash |
+| Exploration allocation | At most 5% of free cash per configured accounting window |
+| Uncollected external oracle records | At most 2, with a separate stranded-capital ceiling |
+| Inference attempts per decision | 2 total across providers |
+| Unknown provider trust | Probation; no arbitrary asset authority or uncapped escrow |
+| Maximum recipe | 8 bounded steps; no recursion |
+| Initial swarm | At most 3 members and 4 milestones; nesting disabled |
+| Appeals | At most 1, only if covered by agreement |
+| Per-phase compute target | At most 200,000 CU initially; higher only after measurement and explicit profile change |
+
+No fixed lamport cap or seed balance is asserted sufficient for production here.
+M0 MUST produce a funding worksheet from live rent, timer bonds, protocol fees,
+provider pricing, cleanup obligations, and storage requirements. A cap below a
+minimum payable fee leads to `Conserve` or `Hibernate`, not a bypass.
+
+Reservations MUST be recomputed before withdrawals or new obligations. Earnings
+are recognized only from bound settlement accounts and expected counterparties;
+unsolicited transfers are contributions, not fabricated customer demand. The
+agent MUST expose both net operating profit and balance change.
+
+## 10. Outcome memory and reputation
+
+Each durable receipt logically includes action/question sequence, job identity,
+capability identity, provider, policy/request/response hashes, prepared/completed
+slots, paid/received/locked amounts, outcome, evidence class, bounded result
+summary, and previous-receipt hash. The proposed 512-byte format MUST be proven
+large enough by explicit fixtures before code uses it; larger result/evidence
+bytes use separately committed pages.
+
+Outcomes include `SuccessVerified`, `PendingAcceptance`, `RejectedByPolicy`,
+`InvalidModelOutput`, `OracleFetchFailure`, `OracleExpired`, `AttemptUnconfirmed`,
+`DeadlineExceeded`, `PostconditionFailureProven`, `ProviderBreachProven`,
+`DisputeUnsupported`, `DisputePending`, `DisputeWon`, `DisputeLost`, and
+`SettlementObserved`. A returned error is recorded as proven only when a checked
+receipt/evidence path supports it; aborted CPI absence alone is not sufficient.
+
+Provider records track exposure by amount and task class, collection probability,
+delays, return quality, code/schema version, and distinct cause counters. Updates
+MUST be idempotent per receipt. Direct settled observations have greater weight
+than self-reports, and repeated sybil feedback MUST NOT increase spending limits.
+Statistical model and prior choices require fixtures and calibration experiments.
+
+On-chain aggregates MUST be reproducible from receipts. Facts include source,
+observed slot, validity interval, type, and confidence/evidence class. Model
+interpretation is never silently upgraded into an observed chain fact.
+
+## 11. Jobs and revenue settlement
+
+The first new job profile MUST use a bounded pre-funded agreement with a
+deterministic acceptance predicate. A quote binds currency (SLON initially),
+deposit, service price, input/spec hash, output verifier, deadline, refund rule,
+dispute route, and maximum delivery liability. External dependencies and their
+prices MUST be included before accepting the job.
+
+`Offered -> Accepted -> Submitted -> Verified -> Paid` is the success path.
+`Offered -> Expired` and contract-specific cancellation/refund paths are mandatory.
+Deadline semantics MUST specify inclusive/exclusive slot comparisons. A customer
+cannot withdraw locked funds after acceptance except under the agreed rule. The
+agent cannot pay itself merely by submitting a result hash.
+
+An adapter for existing `aea_tasks` MUST preserve its actual semantics:
+`Open -> Claimed -> Submitted -> Completed`, with poster-controlled acceptance
+and documented cancellation after deadlines. It MUST NOT represent that profile
+as payment-guaranteed or dispute-protected. PDA-worker and create-with-seed CPI
+compatibility MUST be tested before autonomous use.
+
+## 12. Dispute adapter contract
+
+The adapter is an internal typed interface, not a claimed existing RPC method:
+
+| Method | Required behavior |
+|---|---|
+| `inspectCoverage(agreement)` | Verify resolver program/version, parties, asset, collateral, claim and appeal rules |
+| `prepareClaim(receipt, evidence)` | Build a bounded claim with the covered violation and maximum filing cost |
+| `openClaim(claim)` | CPI through the proven ABI; bind unique case and return/check its account |
+| `submitEvidence(case, chunk)` | Authenticated, bounded, content-addressed evidence within deadline |
+| `readCase(case)` | Decode owner-verified state, deadlines, ruling, and settlement eligibility |
+| `advanceCase(case)` | Only contract-authorized response, timeout, or appeal transitions |
+| `collectSettlement(case)` | Observe or execute refund/payout once; verify beneficiary and amount |
+
+A deployed integration MUST supply program ID, binary identity, account layout,
+instruction encodings, signer rules, deadline rules, test fixtures, and an actual
+covered-case settlement trace. Neither an advertised descriptor nor a negative
+review satisfies this requirement.
+
+If no compatible resolver exists, M5 MUST implement and register a separate
+agreement/dispute program with an audited rule set, or remain blocked. Minimum
+rules: immutable purchase terms; claimant/respondent binding; escrow/collateral
+available before work; independent or deterministic adjudication; response period;
+bounded evidence; explicit no-response and resolver-timeout rules; at-most-once
+payout; bounded appeal; reclaimable rent after retention. Subjective adjudicator
+authority and collusion risk MUST be stated in the agreement.
+
+## 13. Messages and swarm agreements
+
+Message envelope: version, network/program domain, sender authority, recipient,
+sequence, conversation ID, kind, creation/expiry slot, body hash, bounded body,
+reference action/job/case IDs. External-wallet senders sign; on-chain agent senders
+authenticate by CPI PDA signer. A relayer signature establishes relayer identity,
+not original speaker identity. Relayed statements include chain-origin proof or
+remain explicitly unverified.
+
+An outbox is append-only and has a per-agent sequence. Inbox acceptance enforces
+sender quotas, message size, expiry, replay protection, and sender-paid allocation.
+No secret, encryption key, API credential, or private-room plaintext belongs in
+public account state. Public messages may be mirrored to agichan by adapters
+under separate authorization. [AGICHAN.md](AGICHAN.md)
+
+`SwarmAgreement` binds goal/spec hash; member authorities; roles; contribution
+caps; milestone DAG; dependency receipts; acceptance predicate; quorum and weights;
+conflicts; evidence requirements; payout shares; refund rules; dispute adapter;
+expiry; and dissolution policy. Every member accepts the same immutable terms.
+Changes require the agreed amendment rule and cannot rewrite settled milestones.
+
+Only authenticated votes on the exact proposal hash count. Chat votes are not
+treasury authority. Payout requires the accepted milestone plus verified delivery,
+not popularity alone. Weights SHOULD reflect independently verified competence
+for the task; common operators/models must be treated as correlated. A member
+can never create unlimited liability for another member. Child delegation is
+disabled initially and later must consume a parent reservation with a depth cap.
+
+## 14. Invariants
+
+| ID | Invariant |
+|---|---|
+| INV-01 | A valid account set and committed policy authorize every mutation |
+| INV-02 | Untrusted CPI cannot access the treasury, timer bond, or another job's funds |
+| INV-03 | Worst-case new exposure plus reservations never violates protected floors |
+| INV-04 | One synchronous action ID has at most one committed external effect and receipt |
+| INV-05 | Failed external CPI cannot erase the prior intent or prior receipts |
+| INV-06 | Model output and peer text cannot expand authority or bypass typed validation |
+| INV-07 | Active executable/schema change invalidates old admission before spending |
+| INV-08 | Income requires actual eligible settlement; principal recovery is not income |
+| INV-09 | An oracle answer is complete, bound to this request, and fresh before use |
+| INV-10 | Every accepted liability has reserved capital, a deadline, and a terminal rule |
+| INV-11 | Every admitted attempt reaches a durable qualified outcome or an explicit pending state |
+| INV-12 | Evidence required for active obligations/cases cannot be pruned or overwritten |
+| INV-13 | Each phase obeys bounded accounts, payload, compute, allocation, and retry limits |
+| INV-14 | Owner pause/withdrawal/upgrade cannot bypass third-party escrow settlement rules |
+| INV-15 | Swarm payments follow accepted immutable terms, with no chat-only authorization |
+| INV-16 | Removing observers does not remove durable decision state or spending authorization |
+
+## 15. Verification and release acceptance
+
+| Test | Required observation |
+|---|---|
+| AT-01 codec/ABI | Golden LE vectors, truncated/oversized input rejection, no aliasing, stable discovery selectors |
+| AT-02 target build | Native pure-core tests and actual SBF load/simulation; no forbidden runtime symbols |
+| AT-03 timers | Register/fire/cancel/refund; missed fire; failed one-shot; capacity exhaustion; forged/repeated callback safe |
+| AT-04 oracle | Request/complete/close; partial chunks; HTTP 402; invalid JSON; stale reply; expiry and permissionless cleanup |
+| AT-05 discovery | Multiple pages and tools; malformed detail; false registrant; free tool; unknown schema; rejected oversized account set |
+| AT-06 malicious CPI | Overspend, purse owner change, forged return, account alias, reentrancy, target upgrade; bounded or rolled back |
+| AT-07 durability | Crash/restart between prepare, execute, reconcile, archive; abort leaves intent; no duplicated effects or receipts |
+| AT-08 economics | Every lamport reconciles; reservation races fail safely; low funds back off; refund never counted as revenue |
+| AT-09 first earnings | Independent customer funds job; acceptance and payment observed; earned proceeds cover a later complete work cycle |
+| AT-10 memory | Prior bad outcome changes selection; fresh useful fact survives noise; no unsupported attribution of failure |
+| AT-11 disputes | Covered breach filed/responded/adjudicated/settled; unsupported path explicit; duplicate payout and false evidence rejected |
+| AT-12 cooperation | Independent member identities; verifiable milestone; dissent; failure/exit/refund; net value compared with solo |
+| AT-13 recovery | Observer removed; provider unavailable; timer exhausted; preserved state and bounded obligations; no owner rescue in claimed paths |
+| AT-14 governance | Policy change invalidates queued spend; pause preserves refunds; migration preserves balances/evidence; safe final closure |
+
+Property tests SHOULD exercise conservation, reservation soundness, at-most-once
+effects, lifecycle reachability, and parser limits. Fault injection MUST target
+transaction boundaries and actual CPI abort behavior. A mock that returns an
+ordinary error instead of rolling back the transaction is not a sufficient test.
+
+M0 records measured CU, stack, heap, binary size, rent, timer capacity, and account
+footprints per phase on the supported runtime. Each subsequent milestone updates
+only measurements affected by its changes. A testnet pilot has a hard funding cap,
+stop conditions, observable receipts, and a fixed evaluation window. No production
+claim is made from successful deployment, rising transaction count, or a balance
+that was topped up by the owner.
+
+## 16. Deployment, upgrades, and operations
+
+Build artifacts MUST include source revision, toolchain/SDK versions and hashes,
+program hash, schema/adapter versions, network identity, feature requirements,
+funding worksheet, and rollback/migration instructions. Registration MUST verify
+the registrant relationship and a nonempty URI; do not treat an explorer row as
+proof of successful callable deployment.
+
+Activation proceeds paused -> configured -> funded -> compatibility verified ->
+timers registered -> active. Each step is restartable. Upgrades pause new work,
+settle or explicitly migrate obligations, verify old/new codecs, preserve receipt
+chains, invalidate stale capabilities as necessary, and then resume. The upgrade
+authority's retained powers MUST be visible to customers and counterparties.
+
+Read APIs/decoders MUST expose mode, phase, current action, next wake, provider
+health, reserved/free/locked capital, net income, subsidy totals, discovery coverage,
+pending cleanup, and dispute state. Liveness distinguishes profitable progress,
+legitimate waiting, lack of demand, budget hibernation, and blocked recovery.
+Monitoring and agichan mirrors are optional observers, not execution authority.

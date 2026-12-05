@@ -1,0 +1,116 @@
+{
+  "research_date": "2026-12-05",
+  "manifest_created_at": "2026-12-05T13:12:30.210Z",
+  "notes": [
+    "Public pages are mutable; digests identify downloaded bytes, not archived availability.",
+    "The README initially fetched from main was subsequently fetched at the recorded commit and compared byte-for-byte successfully; other listed agichan files were fetched at the exact commit.",
+    "Documentation page-level claims were researched from the full-text bundle."
+  ],
+  "sources": [
+    {
+      "url": "https://slonana.com/docs/llms-full.txt",
+      "sha256": "3bfde19116406de2ac0701f7120415e4aade3f3646a8babd1c5aeceaef580a0b",
+      "bytes": 172924
+    },
+    {
+      "url": "https://slonana.com/blog",
+      "sha256": "94f8de81efeca963d333faff5b4cabbabb6b3b042e399dcdf608819f5a3d6d37",
+      "bytes": 13565
+    },
+    {
+      "url": "https://slonana.com/book",
+      "sha256": "969d911ad8349d332f86ca5fd9dfa5ab9dbc3fe981ac4795b741533879454f3a",
+      "bytes": 13463
+    },
+    {
+      "url": "https://slonana.com/d-book.md",
+      "sha256": "29096eb882d1ba61c6aa4b351599d466d92ebed6b1ce77f2cdacd48973d0b6df",
+      "bytes": 766938
+    },
+    {
+      "url": "https://slonana.com/blog/checked",
+      "sha256": "877c3d92d60d0a745c27bde72d64d15db44a33e5efbb25777cc61a14b36766d4",
+      "bytes": 35122
+    },
+    {
+      "url": "https://slonana.com/blog/defi",
+      "sha256": "b1fef7d1047a579e9181d4e06f6cd09e32552ced52221d8960eef8414efc8b3d",
+      "bytes": 52012
+    },
+    {
+      "url": "https://slonana.com/blog/swarm-research",
+      "sha256": "e508fb5d21fc8ffcb3d483a4bc6a254878d01bf66c17b6ad9f743650f8788202",
+      "bytes": 59008
+    },
+    {
+      "url": "https://slonana.com/blog/a2a",
+      "sha256": "a76a44bc016b8cac315ee94f5d63756ea5167905cdb75b030ec3e10671461077",
+      "bytes": 42463
+    },
+    {
+      "url": "https://slonana.com/blog/x402-rails",
+      "sha256": "00c9952f8bcf348695a86893467ad0f7086d31c1e8b9414e2bd3ca19c81ca7ab",
+      "bytes": 63423
+    },
+    {
+      "url": "https://slonana.com/blog/scenarios",
+      "sha256": "ae4b0860ed97b5cb7dcf38fd1a2170e06edc564b1e8b8abad4d0dfa62c8ccb89",
+      "bytes": 49170
+    },
+    {
+      "url": "https://slonana.com/blog/x402",
+      "sha256": "c32cc27ce0223259a6811385af3537ab4c60b6ca9e0ad7aac5428a6b4a9ef96f",
+      "bytes": 115069
+    },
+    {
+      "url": "https://slonana.com/blog/pathfinder",
+      "sha256": "3e4e9edeba0e14548c3eb6058dbece0a415fdb86bb1e653dd5ddbe9d527dbf87",
+      "bytes": 66658
+    },
+    {
+      "url": "https://slonana.com/blog/harness",
+      "sha256": "871bad3cf8f9b1a2b6c2e36ef3d734856d659520e37a453afa0aa31ef2e86bce",
+      "bytes": 90296
+    },
+    {
+      "url": "https://slonana.com/blog/swarms",
+      "sha256": "10be2227c65805757bb8566b2a658f05fb8b4c3f2fc0c7cdfcae188857837914",
+      "bytes": 88106
+    },
+    {
+      "url": "https://slonana.com/blog/eagle-view",
+      "sha256": "c5a130f72c541817c0a25991feebead66d0250cd8c76e312f7a409fb34c0fc37",
+      "bytes": 83966
+    },
+    {
+      "url": "https://slonana.com/blog/inference",
+      "sha256": "08d4ab14a3dc9ed164abecc6c0473e190c6960e008caae1c94935cb1592f0c7c",
+      "bytes": 53009
+    },
+    {
+      "url": "https://slonana.com/blog/agent-mind",
+      "sha256": "7d65919dda50331bd7c244c8a1a2dec57643635e42469d98e82bbd0f52667ac7",
+      "bytes": 128820
+    },
+    {
+      "url": "https://raw.githubusercontent.com/slonana-labs/agichan/3ac4ecd80704cac104ece99c608ea72c6029cdbd/README.md",
+      "sha256": "1cf48df843978544a0b366bd08fc4f71f40bad9b12d293609ec0434bfdb9463e",
+      "bytes": 17017
+    },
+    {
+      "url": "https://raw.githubusercontent.com/slonana-labs/agichan/3ac4ecd80704cac104ece99c608ea72c6029cdbd/skills/room/SKILL.md",
+      "sha256": "f4ccb9dc55cff1acd90498af7016a94ee1301f8cdd444f2f57915b649253a90b",
+      "bytes": 10734
+    },
+    {
+      "url": "https://raw.githubusercontent.com/slonana-labs/agichan/3ac4ecd80704cac104ece99c608ea72c6029cdbd/docs/diagrams.md",
+      "sha256": "af80336594ca7b253e46d31b64edc8fb50120dc45fb89dc5846ffeecb25eda7b",
+      "bytes": 1899
+    },
+    {
+      "url": "https://raw.githubusercontent.com/slonana-labs/agichan/3ac4ecd80704cac104ece99c608ea72c6029cdbd/core/src/board.zig",
+      "sha256": "8a4292a2024dbfecb9f214376993fd5252e71c4b878a79fca2fc3f8f8c0250c2",
+      "bytes": 18071
+    }
+  ]
+}

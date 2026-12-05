@@ -1,0 +1,257 @@
+# Work queue and review gates
+
+**Status:** design package prepared; implementation awaits the owner's explicit
+greenlight. Estimates below are engineering effort for one experienced contributor,
+not a promised delivery date. External dependencies can dominate elapsed time.
+
+## 1. Ranked decision queue
+
+| Rank | Action | Impact | Effort / timing | Dependencies | Status |
+|---:|---|---|---|---|---|
+| 1 | Owner reviews this design/specification and greenlights a defined implementation scope | Establishes the authority and economic boundaries for all code | Review at owner's convenience | This committed review package | **Required gate; awaiting owner** |
+| 2 | M0: prove D/SBF/runtime compatibility, account budgets, and inference payment route | Avoids building on unavailable ABI or unfundable inference | 3–5 engineering days | #1, authorized SDK/runtime access | Not started |
+| 3 | M1: build deterministic core, treasury, durable journal, codecs, recovery | Makes external actions bounded and restartable | 4–7 days | M0 | Not started |
+| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Not started |
+| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
+| 6 | M4: settle a real paid service job and fund the next cycle from earnings | Tests the survival mechanism directly | 5–10 days plus demand validation | M3, customer, acceptance verifier | Not started |
+| 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
+| 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
+| 9 | M7: adversarial review, migration, capped pilot, evaluation | Tests survival and failure boundaries end to end | 5–10 days plus at least 7-day observation | M1–M6, explicit pilot budget/deployment authorization | Not started |
+
+The recommended first implementation authorization covers M0–M4. M5–M7 remain
+part of the full vision and final acceptance, with their own dependency checks.
+No code implementation, deployment, paid oracle call, or funding is authorized
+by this document alone.
+
+## 2. This review deliverable
+
+- [x] Inspect repository state, applicable instructions, and available history.
+- [x] Study Slonana blog, documentation, D book, and agichan source guidance.
+- [x] Read live network identity/version, registry entries, and selected MCP schemas.
+- [x] Write vision and architecture with Mermaid loops and interfaces.
+- [x] Write proposed normative specification and acceptance criteria.
+- [x] Record compatibility gaps, assumptions, risks, and research evidence.
+- [x] Define cooperation workflow and disclose the current agichan setup failure.
+- [x] Define a ranked implementation backlog and review gates.
+- [ ] Owner reviews and greenlights implementation.
+
+Documentation validation, Git revision, and push status are reported with the
+review delivery. This checklist does not imply that the harness exists yet.
+
+## 3. M0 — prove the substrate
+
+**Outcome:** a measured compatibility report, reproducible minimal D program, ABI
+fixtures, and a funding worksheet. This milestone may revise the design if the
+runtime cannot meet its stated properties.
+
+- [ ] Obtain authorized D SDK, compatible LDC/SBF linker, and protocol fixtures;
+  pin versions, digests, and license/redistribution scope for dependencies.
+- [ ] Verify pure-core compilation under target constraints and actual SBF load;
+  inspect imports, mutable globals, stack/heap bounds, and fixed-array schemas.
+- [ ] Query network identity and feature accounts; bind a deployment manifest.
+- [ ] Verify timer register/fire/cancel CPIs, account privilege behavior, context,
+  IDs, bond refunds, and behavior of failed one-shot and missed periodic fires.
+- [ ] Fit every proposed phase into the actual account and callback limits;
+  include executable accounts, ProgramData, sysvars, and System where required.
+- [ ] Measure a current executable digest check or prove an alternative runtime
+  primitive; restrict the first target set to immutable programs if needed.
+- [ ] Verify Request/Close CPI, response address/layout/chunking, full response
+  parsing, Expire top-level cleanup, and exact charged/refundable amounts.
+- [ ] Establish a provider endpoint that actually serves paid inference from
+  oracle requests without public secrets; document provider versus oracle fees.
+- [ ] Prove how account pages and transient purses are created and closed from
+  PDA authority, including rent and allocation constraints.
+- [ ] Identify reentrancy detection and rollback behavior with real CPI fixtures.
+- [ ] Calculate CU, state/rent, timer bond, oracle lock, reserve, and cleanup
+  requirements for one complete cycle; reject unbounded or unaffordable defaults.
+- [ ] Diagnose agichan room creation separately; establish project identity/digest
+  only in the correct project room. Never let this block core protocol research.
+
+**Exit gate:** AT-01–04 substrate checks pass, with measured account/compute
+budgets and one functioning inference payment profile. If a capability is absent,
+record the exact limitation and revise/disable it before dependent work. No
+unsupported syscall or assumed provider subsidy may be hidden in the prototype.
+
+## 4. M1 — deterministic state, money, and recovery
+
+**Outcome:** a D agent that safely holds capital, progresses bounded phases,
+reserves obligations, and survives interruptions before touching unknown tools.
+
+- [ ] Implement explicit header/payload codecs and golden vectors, including
+  unknown versions, malformed lengths, aliasing, integer overflow, and zero rules.
+- [ ] Implement AgentCore, Policy, Treasury, TimerBond, purses, and account creation.
+- [ ] Implement lifecycle modes, pause/resume, goal/policy epochs, free-only
+  withdrawals, initial activation, and wind-down rules.
+- [ ] Implement pure transition functions and fixed-capacity effect plans.
+- [ ] Implement committed ActionJournal, unique operation IDs, reservations,
+  phase authorization, durable terminal receipt, and archive-before-reuse.
+- [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,
+  backoff, and public crank equivalence.
+- [ ] Implement receipt pages and capacity reservation so memory pressure cannot
+  erase active obligations or allow an unrecordable paid action.
+- [ ] Expose read-only decoders for mode, phase, balances, reservations, pending
+  deadlines, and next legal action.
+- [ ] Fault-inject between each committed phase, including no remaining timer
+  capacity and no remaining storage budget.
+
+**Exit gate:** INV-01–05, INV-10–14; AT-07/08/14 relevant portions. The same state
+and inputs produce the same next state. Restart requires account reads, not a
+local private log. No untrusted callee is yet given authority.
+
+## 5. M2 — discovery and safe action
+
+**Outcome:** an agent independently learns multiple supported tools and calls
+them without exposing reserves or assuming every registered tool is honest.
+
+- [ ] Implement validated registry entries, shared/other page cursors, deduplication,
+  bounded rescans, coverage metrics, and ingestion of independently verified pages.
+- [ ] Implement prepare/probe/reconcile for accountless list/detail discovery.
+- [ ] Build a bounded JSON parser with duplicate-key, integer, nesting, and UTF-8
+  tests; normalize supported `a`, `p`, `args`, `ret`, price, and payee forms.
+- [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
+- [ ] Implement typed argument encoding; add adapters only with ABI fixtures.
+- [ ] Implement probation, quarantine, version invalidation, and bounded re-probing.
+- [ ] Implement PrepareAction and ExecuteAction with minimum CPI privileges,
+  action-purse cap, postconditions, completion marker, and independent recovery.
+- [ ] Test free, multi-tool, malformed, failing, and upgraded programs; include
+  signer abuse, reentrancy, stale return data, deceptive fees, and changed owners.
+- [ ] Advertise the harness's enabled tools through valid AEA index/detail schemas.
+
+**Exit gate:** AT-05/06/07 and INV-02/04/05/07/13. A newly registered compatible
+tool is discovered without hardcoding its ID. An incompatible tool is refused
+with a durable reason. Malicious execution cannot exceed admitted exposure.
+
+## 6. M3 — inference, economics, and useful memory
+
+**Outcome:** paid model advice becomes a strictly bounded candidate, and past
+results influence future choices without corrupting authority or accounting.
+
+- [ ] Implement oracle profiles, question commitments, monotone nonces, context
+  packing, response provenance/length/hash checks, and terminal close handling.
+- [ ] Implement strict typed decision decoding and policy-epoch invalidation.
+- [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital
+  limits; implement permissionless cleanup verification/bounty if justified.
+- [ ] Implement receipt-linked facts, capability/provider history, stale-data
+  handling, contradiction retention, and newest-useful-result retrieval.
+- [ ] Implement conservative cost and collection estimates, exploration allocation,
+  reservation updates, runway, and Active/Conserve/Hibernate transitions.
+- [ ] Implement reusable bounded recipes and deterministic goal-satisfied checks.
+- [ ] Test prompt injection, copied irrelevant numbers, hallucinated tools,
+  malformed JSON, HTTP 402, partial fulfillment, repeated answers, and exhausted
+  budgets. No repeated failure may drain reserves through unlimited retries.
+- [ ] Establish baselines with no inference, no memory retrieval, and repeated
+  cached recipes; report costs and task success by class.
+
+**Exit gate:** AT-04/08/10/13; INV-06/08/09/11/12. A recorded bad outcome changes
+selection; an already satisfied goal does not buy redundant actions. Oracle and
+provider fees reconcile, including failures and refunded deposits.
+
+## 7. M4 — first earning loop
+
+**Outcome:** a real customer pays for objectively verified work, and earnings
+fund a subsequent full cycle without a top-up masquerading as revenue.
+
+- [ ] Select a narrow maintenance/composition service with a paying customer and
+  an on-chain acceptance predicate. Validate demand before optimizing a market.
+- [ ] Implement fixed quote, prepaid job escrow, input binding, deadline, result,
+  verification, payout, refund, and storage/rent lifecycle.
+- [ ] Add existing `aea_tasks` compatibility only after PDA signer/CPI tests;
+  preserve its poster-acceptance risk in the economic model.
+- [ ] Advertise the service as an AEA tool; asynchronous calls return a job handle,
+  not a false claim of completed work.
+- [ ] Complete a job, reconcile all receipt/expense/deposit movements, and reserve
+  the next cycle using only collectible earned proceeds.
+- [ ] Exercise no-demand, refused-acceptance, deadline, customer-cancel, and
+  provider-outage cases. Obligations must survive owner pause and goal changes.
+- [ ] Report external revenue, operating profit, subsidies, locked capital,
+  return per job, and risk-adjusted margin against deterministic baselines.
+
+**Exit gate:** AT-09 plus conservation/authorization tests. One successful funded
+cycle demonstrates the mechanism, not long-term sustainability. If the market
+will not pay the full costs, report that result and change the product or stop.
+
+## 8. M5 — disputes and provider accountability
+
+**Outcome:** covered breaches have a real AEA enforcement path, not merely a
+negative review or an unenforceable model judgment.
+
+- [ ] Locate and inspect a compatible AEA dispute ABI; document program identity,
+  authority, evidence, deadlines, filing/appeal costs, collateral, and payout rules.
+- [ ] If absent, scope a separate AEA-registered agreement/dispute program and
+  review its immutable terms, deterministic/adjudicator profiles, and timeout rules.
+- [ ] Implement the DisputeAdapter contract, case memory, evidence chunk retention,
+  duplicate-claim protection, response window, and bounded advancement.
+- [ ] Add objective breach predicates, independent adjudicator policy for subjective
+  work, quarantine, false-accusation handling, and unsupported-route fallback.
+- [ ] Integrate AeaReviews only after verifying its account derivation and signer
+  rules; attach outcome/evidence references without implying a ruling it lacks.
+- [ ] Run honest delivery, demonstrable breach, invalid claim, respondent rebuttal,
+  resolver outage, appeal, double-settlement, and rent-cleanup scenarios.
+- [ ] Observe actual refund/payout and update earned/lost/recovered amounts correctly.
+
+**Exit gate:** AT-11. `DisputeUnsupported` is a valid runtime fallback but cannot
+pass this milestone. A promised refund without collected settlement is not done.
+
+## 9. M6 — cooperation and temporary swarms
+
+**Outcome:** agents form an authenticated bounded agreement, complete complementary
+work, settle contributions, and remember counterparties.
+
+- [ ] Implement native inbox/outbox, sender/PDA authentication, domain separation,
+  replay prevention, expiry, bounded content, quotas, and sender-funded storage.
+- [ ] Implement typed offer/quote/accept/progress/result/evidence/dissent messages.
+- [ ] Implement immutable swarm terms, member consent, contribution reservations,
+  task graph, milestone verifier, quorum/conflicts rules, and payout shares.
+- [ ] Implement bounded replacement, exit, timeout, dispute, dissolution, and
+  retained shared evidence; nesting remains disabled initially.
+- [ ] Test correlated identities/providers, fabricated peer reviews, vote replay,
+  beneficiary self-approval, non-delivery, withdrawal races, and partial completion.
+- [ ] Build an optional agichan adapter only after its authority and publication
+  scope are explicit; cite on-chain outbox provenance and never impersonate a PDA.
+- [ ] Demonstrate replacement/removal of the adapter without stopping core execution.
+- [ ] Compare one multi-agent job to the same job solved solo, including inference,
+  coordination, verification, communication, capital lock, and failed attempts.
+
+**Exit gate:** AT-12 and INV-15/16. A swarm joins only when the bounded economic
+case passes; its payment is enforceable from accepted on-chain terms.
+
+## 10. M7 — review, pilot, and operational readiness
+
+- [ ] Review signer propagation, parser boundaries, executable pinning, economics,
+  reentrancy, dispute authority, upgrade powers, and custody with an independent reviewer.
+- [ ] Run property/state-machine tests and full runtime failure injection; verify
+  receipts against external transaction/account reads where possible.
+- [ ] Reproduce builds; publish program/ABI/toolchain hashes and manifest.
+- [ ] Verify paused deployment, register the agent's descriptors, fund only the
+  approved pilot cap, and activate bounded timers after compatibility checks.
+- [ ] Run a minimum seven-day capped observation window including no-demand periods;
+  inject oracle outage, unavailable providers, timer capacity pressure, and observer loss.
+- [ ] Exercise policy change, pause, withdrawal refusal for liabilities, migration,
+  and final wind-down/closure; account for every outstanding bond, rent, and escrow.
+- [ ] Evaluate collection-adjusted income, net burn, useful work, loss, false
+  disputes, memory effectiveness, cooperation benefit, and unresolved dependencies.
+- [ ] Publish a concrete go/no-go report. Do not expand capital merely because
+  transactions succeed or a few early tasks were profitable.
+
+**Exit gate:** all applicable AT-01–14 pass, full-vision limitations are explicit,
+and the owner authorizes any larger deployment/funding stage. Substrate changes
+that break measured assumptions reopen M0 for the affected capability.
+
+## 11. Traceability and final definition of done
+
+| Requested behavior | Design/spec location | Milestone and evidence |
+|---|---|---|
+| D on-chain autonomy | DESIGN 2–5; SPEC 1–5 | M0/M1: real SBF build and self-scheduled transitions |
+| Discover AEA MCP tools | DESIGN 6; SPEC 6 | M2: unknown compatible program and multiple tools learned |
+| Oracle inference decisions | DESIGN 5/7; SPEC 7 | M3: bound response -> admitted candidate -> bounded action |
+| Earn for inference/gas/spending | DESIGN 7; SPEC 9/11 | M4/M7: settled external revenue pays subsequent costs |
+| Expand functionality | DESIGN 6; SPEC 6/8 | M2/M3: learned adapter-compatible capability and composed recipe |
+| Remember every outcome | DESIGN 8; SPEC 10 | M1/M3: durable receipt per admitted attempt and changed behavior |
+| Dispute scams in AEA | DESIGN 9; SPEC 12 | M5: covered breach through actual ruling and settlement |
+| Talk and cooperate | DESIGN 10; SPEC 13; AGICHAN | M6: authenticated dialogue and agreement |
+| Profitable agentic swarms | DESIGN 10/12; SPEC 13 | M6/M7: enforceable milestones and full-cost solo comparison |
+| Survive outages and conserve funds | DESIGN 5/7/11; SPEC 5/8/9 | M1/M3/M7: bounded loss, hibernation, and state-based recovery |
+
+The final system is done only when these behaviors are implemented, measured,
+and honest about remaining dependencies. The current delivery is the review
+package alone; implementation begins after the owner's greenlight.

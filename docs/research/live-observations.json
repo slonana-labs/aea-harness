@@ -1,0 +1,1133 @@
+{
+  "research_date": "2026-12-05",
+  "assembled_at": "2026-12-05T13:12:30.210Z",
+  "collection_window": "2026-12-05; separate calls preceding the finalized-slot read at approximately 12:57:49 UTC; no atomic snapshot",
+  "read_only": true,
+  "limits": [
+    "Responses are endpoint claims, not independent binary or execution attestations.",
+    "No contract execution, oracle purchase, payment, or deployment was performed for these observations.",
+    "Feature identifiers advertised by getVersion are not a substitute for feature-account and execution tests."
+  ],
+  "rpc_endpoint": "https://rpc.slonana.com",
+  "network": {
+    "version_response": {
+      "jsonrpc": "2.0",
+      "result": {
+        "feature-set": 3718597879,
+        "solana-core": "4.0.0",
+        "slonana-core": "v0.1.9319-slon",
+        "slonana-commit": "7d50430ed",
+        "slonana-build": "2026-12-04 04:02:03",
+        "native-token": "SLON",
+        "slonana-feature-count": 83,
+        "slonana-feature-digest": "042ed21734dd42c9589942f58596b8b53f54af42177d663c322dc1052353c1c1",
+        "slonana-features": [
+          "LTHasHQX6661DaDD4S6A2TFi6QBuiwXKv66fB1obfHq",
+          "PERzQrt5gBD1XEe2c9XdFWqwgHY3mr7cYWbm5V772V8",
+          "TAaZxUM9yapMDtU8XTJ1m7BWqnNLT2W2FqMx6Cx3L3Y",
+          "g3afB44fwPcZFDpXDvy7bmsvTZv6HMUaVWr3HyHRveQ",
+          "mustRekeyVm2QHYB3JPefBiU4BY3Z6JkW2k3Scw5GWP",
+          "srremy31J5Y25FrAApwVb9kZcfXbusYMMsvTK9aWv5q",
+          "tvcF6b1TRz353zKuhBjinZkKzjmihXmBAHJdjNYw1sQ",
+          "2Dbhz8KaAu5yCsUscqZiPg257hus3QZw6nRRfYWomS7S",
+          "2UYVWBtT7YxEHVHHKjzs9V5keDaYvM1Vsn5VYKz3XkuA",
+          "2Xv46iJBCSKE4mGVTW2p4UWC79sM4PqHHiZUmkvXpzrM",
+          "2wdfKHier58ewK8B4wAN5DPpjQ8UVKMBW96VK5LuwCmU",
+          "31BYfD1JMfBLDBDYV24oD4skS52ktaYUSMsEg3395pSu",
+          "3BiHo5WoUL1MoWzEqovRw3aVyuuCTjS6M4TTeCD8QwGL",
+          "3NKRSwpySNwD3TvP5pHnRmkAQRsdkXWRr1WaQh8p4PWX",
+          "3uyLxmtAs6rqnANMfRxvwQA2C3h9hjqfyTa7LNY3gQqg",
+          "42cTvTB9Pm9pnfiPPdfiMqwXofaSqiWJmbGgDAvBPqPf",
+          "4MC6XfHfKgxhxREk7FNAjL5qrCZcnxbH4UXujmM4XGx2",
+          "4uETqTd4pj2eh7mnoy5vz1QzAtNeueWX9Wspdijq3TxE",
+          "4vrCs5ExgNyECyv7GcNQTrhwQEThPYt5s83A7ywQJ568",
+          "54deiEtKrjZ7onhr6cYib2XonnKhJARuKectsQvNC2FD",
+          "5kkhzAs6jLsSJPmbt3K6zBtCbiQ8TNjgijHSmAMsk19E",
+          "69bgDjC9KwJL7MN6iXeYwpMAZRqra2CatgrYVWaXn1Mo",
+          "6Dw7j4VQh9r7M9GJ9QvRCiZo9c3pDYj553ET4PM3SF6d",
+          "6MsVP1zc56CHD6MPS6UG8Hf4jPBtF79ywcujfEg9Jzdd",
+          "6RoKMKMgEBLJ1K2D632nWJjxiciiLWfwTULSRHxgoAWC",
+          "72Ppcbk9h3yETgn6KRPE8JYMZGnK82UezB5JvrVSpxiy",
+          "75mQeaTiP6PwvDDXeXbr22dcTaTqRaK1LuxshFU6D3sB",
+          "79HWsX9rpnnJBPcdNURVqygpMAfxdrAirzAGAVmf92im",
+          "7jHNscCnDPZETUa2m3KsF9LGiAmW7AkCWaGErSRVPdSd",
+          "7rcw5UtqgDTBBv2EcynNfYckgdAaH1MAsCjKgXMkN7Ri",
+          "8171xoxTFDd3MnPiovqjLnApkMgEmzQW78XvdbHdUJg6",
+          "88kHMPuepSzqhvPUrBgSnJPFrtrMYD7w4wPBn8jy4whF",
+          "8Kn4USmjmPsR9qUo9BMms8dXqy7kJDU1p4UXgnSXiW4W",
+          "8PUiZ81A5JHsTPVbyVbhCQGbPMmNQR1TtAijTF69eY98",
+          "8YptMc7JVWA4s25zCm4vMBnQSDruMSErbe4cP4P2M6Vx",
+          "8aXvSuopd1PUj7UhehfXJRg6619RHp8ZvwTyyJHdUYsj",
+          "8oXn4aohAWCvq3VxhUECkS3swouAsBYDNj1jXDJb7sks",
+          "8qToiq7aocWiQZ8D8TGQd2NrvJegPcku8t3NKx3qMNYn",
+          "9LZdXeKGeBV6hRLdxS1rHbHoEUsKqesCC2ZAPTPKJAbK",
+          "9TGorKrP8nbNxGabxrQggqkGXKaQwPrie6tN4v552pK3",
+          "9g6CypXEB7WrSp8Eggp9u9nvNjb2k5jtA7qYiV6V4zEM",
+          "9qgq7EnBgo5puGuD17BtFgePqcH382jv9XumY6LoeLrk",
+          "APBZ6uYKiWEpazvGEq5SSZ2K4WP53jmW1p8RzHTSphor",
+          "AnAP9zPV4KL7czAPQbFhpDKV2tx7g4UGNbK9wvXwjaRo",
+          "ApaqLjz82psbP4bU1xUnUNvosimt6nCggygA8Jo1JYMa",
+          "As28EHv87LMBoDRxMyafnuSAEjo2Nfw34fcXeUaEz6BC",
+          "B7H2caeia4ZFcpE3QcgMqbiWiBtWrdBRBSJ1DY6Ktxbq",
+          "BHujmNT6QRgC7wKvT7CPRQPGaJQTUowTSW7X1fiWrrXF",
+          "Bj2jActScSkD4VBn4zRGYHFLT8AWDAZvs7n16t4iVM5T",
+          "C1NLoEcuQPEdHf8r7kAa2ZR4iE7zcr1ownJ59MQnrEsp",
+          "C1i8NYCqpn8HweAgow5CtzY4NNhmPi8fBuoiFMDTNkZN",
+          "CL2nWMPFx92ScvE177BcwP2XJakidDFYU5jtu1BQ5XBR",
+          "CLecwvQc52TD4WxRjnkPS89jbaR98PHykdefrfP3qMYY",
+          "CqNpvsa5G9fpdkj51W1EopWTgcEX4wL2CoNdM1n1xFQM",
+          "Cu7EepxcnvNv6ZihdcrMCwsdWT7mFcTXd82rd59d1K8H",
+          "D6yrdXrcR3XRFsyarrCtaLXJvVvGafGjxJXrXrrWSx4E",
+          "D93BPLLKdC42PjXU8ped1tGaSLP9VLE9zKrucQ4PPD8M",
+          "DR5VCxgm7Bp6DuDMapLVAi9RHHudBYTDu77ikxthVEYZ",
+          "E6i9g4CqQY2cyr6aLCiTBWdsBMTAMstxQfh2YcKE1aeX",
+          "EGmaKMWkt4BVVQnRFJCRyaVnWBzc74YYwd2jRCyj8tnu",
+          "EHEsXruMyo2a4THcB2BCxqFc5Gg5jvDDtZujeCDgxwWC",
+          "EUYzEkQQoxDYUAE3v4ZQQfAEiTT96LiWvo7EeMCykUYA",
+          "EdJ4oJZWSiWLrxwXf7fty2F7wLHgF9kKRyCPz2VgfGcG",
+          "Eudu68anbU7pRTyXQBXwEHvACcMErU7VyMPaYaMNbn5T",
+          "F3BhLzYCdNHxVhNiKKc4HnCgfvfe3jveEyy7TK8RVbSM",
+          "F5Fj2fFAK3giEKdDbuiB1UVtsbNASyVtU9QwdPZfpfRN",
+          "FSshH4TCxKkRNjTrAJLAuf4Tb4vdWXSvaK2qYPqiNDX9",
+          "FTgZYYLbefKcARFWpJhC4KM5i3LWkNgJr9BJi4X6JBkH",
+          "Fhm9PDkit14NxE6aaLKwphyHKMfBrEbkBwDSrsw3xjwL",
+          "Fy7NSwQ4rKNKPEiXEHKcqVuNuWRfpX7FGZ8uxcFuCvXA",
+          "G6ANXD6ptCSyNd9znZm7j4dEczAJCfx7Cy43oBx3rKHJ",
+          "G6vbf1UBok8MWb8m25ex86aoQHeKTzDKzuZADHkShqm6",
+          "GGXzrqN1o6NMBmDtexjrFz8wACrDsaZDqh7tA2nj4bCG",
+          "GTNexjktsPrMvw4vE164YWuCWC9kF3EQ1gTmKwc1isjy",
+          "Gh1CnDYqyWdCTVkLN8gy2gCV8svJ1f9XsjrN9LWdoyMf",
+          "GkgxtexdRHmjTjoBJRt1Wiahjs6vyt55ZSmFD2J9TVgL",
+          "Gx4XFcrVMt4HUvPzTpTSVkdDVgcDSjKhDN1RqRS6KDuZ",
+          "HKgxyWrKi3G5j3Xjpk7JcZKj8pc9TTRtoHiYvptXywz1",
+          "HTW2pSyErTj4BV6KBM9NZ9VBUJVxt7sacNWcf76wtzb3",
+          "HVGXn4derrNPbJdajx9CuzZMRzevA4oE8FSy6N3xqwit",
+          "HcX5bZG9GKpn9iAtB8VLyw4tM71cL5G9vcq9KAcr1zRS",
+          "JA5qYR5g82qLsjX6qGzg2QtyvdY7x9MskpggdbBQ6dk5",
+          "JAN1trEUEtZjgXYzNBYHU9DYd7GnThhXfFP7SzPXkPsG"
+        ],
+        "slonana-registry-seed": {
+          "count": 83,
+          "digest": "473345ca39041e27daacfd2870adcc187ef635a713be2b6ab3b1c992b0b79e54"
+        }
+      },
+      "id": 1
+    },
+    "genesis_response": {
+      "jsonrpc": "2.0",
+      "result": "91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n",
+      "id": 2
+    },
+    "finalized_slot_request": {
+      "method": "getSlot",
+      "params": [
+        {
+          "commitment": "finalized"
+        }
+      ]
+    },
+    "finalized_slot_response": {
+      "jsonrpc": "2.0",
+      "result": 116223315,
+      "id": 1
+    }
+  },
+  "registry": {
+    "website_url": "https://slonana.com/api/aea/registry",
+    "website_response": {
+      "services": [
+        {
+          "programId": "AEAVGNaXHnKXJjMg8JvDjvD929RYpgKb7gQxmLhYh4bg",
+          "name": "AeaTasks",
+          "kind": 11,
+          "kindName": "Escrow",
+          "uri": "",
+          "registeredAt": 1791090629,
+          "updatedAt": 1791090629,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "92db3vVjUfEvzvAX11KyWtBEeviBNxJZNREgNnRPkWDV",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "Ch8Uv92W1UC1LMm4vE8zUqX9mMKKAeoFsKuZKLjXqmk5",
+          "name": "X402Service",
+          "kind": 15,
+          "kindName": "Payment",
+          "uri": "",
+          "registeredAt": 1791090653,
+          "updatedAt": 1791090653,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "9GPt1Qp2fPGoKpr7LAzcpSp4uV8PizwxmzB1uEffkXRF",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "A9JtshbMaxryBCqjzGpCDbmdDKp86SDusM1XHuQ1LJiT",
+          "name": "AeaAgent",
+          "kind": 1,
+          "kindName": "Agent",
+          "uri": "",
+          "registeredAt": 1791090669,
+          "updatedAt": 1791090669,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "J466ofTLztqrk1fVny4DDSZKafj5BDfwpjR2tHet3xDf",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "FxZuFHAZDUVEsJtmRUP8cSCL1Kgq2cCoAiZzpXLC3u5Y",
+          "name": "AeaOracle",
+          "kind": 5,
+          "kindName": "Oracle",
+          "uri": "",
+          "registeredAt": 1791090685,
+          "updatedAt": 1791090685,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "CerJVRvh7SeztiVVNsXyNw8vjw6upiugv8AserJdQqwp",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "EBc9nR1cPV7qP6tNe2JGV6uqyWq9c6U2w6w95w6r6p8U",
+          "name": "AeaTrader",
+          "kind": 22,
+          "kindName": "Market",
+          "uri": "",
+          "registeredAt": 1791090701,
+          "updatedAt": 1791090701,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "F2WcctTeTiZ7pxsHwArePkRow3e62758w6ZMT1kcC219",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "8UHMxuKGpFtbXBsVDNi2qLev42jcp5dvEqeT8pmsbZhm",
+          "name": "AeaUserProfile",
+          "kind": 20,
+          "kindName": "Identity",
+          "uri": "",
+          "registeredAt": 1791090726,
+          "updatedAt": 1791090726,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "Dcbd4NijRGET6gAYrrDujFSxsmpjtuMsdoymn2X2iZ1u",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "5Xe5nV8SFe6ktX8GRMsm84hKHU4UxV8XMbWZrJg3u6WH",
+          "name": "AeaReviews",
+          "kind": 0,
+          "kindName": "Program",
+          "uri": "",
+          "registeredAt": 1791090742,
+          "updatedAt": 1791090742,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "7GiAb6qrgs4Kv83XSfpXrQKo7LUW9JNHwiQPymDkgn2L",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "Bz3CcMQhLmvvTiD3YBeBtFBYALGeEo8L8UVHsUATbYdi",
+          "name": "ProjectRegistry",
+          "kind": 23,
+          "kindName": "Registry",
+          "uri": "",
+          "registeredAt": 1791090759,
+          "updatedAt": 1791090759,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "FFc8Ef7KrZPyvdwSY2jHRmZu9ZzxNZPSPYzhGnYPuNHJ",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "9sF2VxWmCjEgD9C9fuLBpy7mEn9cVBw43SjuG8GSrcuo",
+          "name": "CoreWars",
+          "kind": 17,
+          "kindName": "Game",
+          "uri": "",
+          "registeredAt": 1791090801,
+          "updatedAt": 1791090801,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "BjswH13GzoQZ9172pqTC8UkZExA2JXoiJDLugD1oNiFA",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "62kMPWS7uvByMR443oUXJK9R8CCGWz6kXCh8uCL7RJYK",
+          "name": "62kMPWS7uvByMR443oUXJK9R8CCGWz6k",
+          "kind": 1,
+          "kindName": "Agent",
+          "uri": "",
+          "registeredAt": 1791168550,
+          "updatedAt": 1791168550,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "3skcC1Gi3Q8zwFrA17M3xGXm4qCpMyaqJF5UaaMUBNER",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "B2ZgHhXaLafro2AFvCNmW9g814ipiXVT5xUXMyyRwrw2",
+          "name": "B2ZgHhXaLafro2AFvCNmW9g814ipiXVT",
+          "kind": 1,
+          "kindName": "Agent",
+          "uri": "",
+          "registeredAt": 1791168622,
+          "updatedAt": 1791168622,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "3fHBvhJQvJwT6ed9pMe6Rkg98R9Ac6Ahqa4jd31psqAT",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7"
+        },
+        {
+          "programId": "4piTkZnMaQLqSJYgx7kYLqsbgpVdHg1gmmwe35zHGvuP",
+          "name": "Beacon",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1794891406,
+          "updatedAt": 1794891406,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "2eXKKFkCY5z17k6ckn7frjANhaRFTA93rZVfYk342jNS",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "54PkmZrKgANezybLkcgveS5tXbsTx1dzZTNWRVF8hg6a",
+          "name": "Pathfinder",
+          "kind": 1,
+          "kindName": "Agent",
+          "uri": "agent:aea_pathfinder",
+          "registeredAt": 1794891830,
+          "updatedAt": 1794891830,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "9mBhdfFCpYKfRhq4R9WkbWZVVbERYUoHsSQHZotYpqWP",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "CRR94S6abqMnn36vFD2BZpcs1DPc1VJYfMW7YdJC1uyT",
+          "name": "Almanac",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794929489,
+          "updatedAt": 1794929489,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "4YuYu6dJjsiST8pv6Rwk4Lt3XXHX6TPnNt1fjuYwvhkT",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "636zQJ5o7cXiAqqLdGhGGapXG4QVFocNecbqsaZppAbb",
+          "name": "Silent",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794933581,
+          "updatedAt": 1794933581,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "FMJih7uc6qoWxgKBKEQPDEpbD81P9dhX8ZJKXqGcy7sf",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "FoBHHUspBVwrXNyX3VZUhkH2tzJTaEbhnHAtY6SqmLjp",
+          "name": "Flicker",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794944771,
+          "updatedAt": 1794944771,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "5WjxwJo5FhVzPnKGQ3jkFHST16EiCQxYh3L2ec8tnc7b",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "4uCXj4HKEWaGbd61QutMmVtWCZp9t5zWxLRB5Gf9eDFA",
+          "name": "Scoreboard",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1794947722,
+          "updatedAt": 1794947722,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "6397m5HnS11NHU4EX2u6K9StsdqW8hyHjWdkoJs3bSEY",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "GbiBEsVSSevpUXL5DfiU4D1cQJPDvnP1uMTZcpmd6DZb",
+          "name": "Sundial",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794966360,
+          "updatedAt": 1794966360,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "Ah38Ex2Xkme8qEZwCt9BGbqCsTUp3EBr1otR3jej3vo9",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "BsU4LFbioMSfhSBmgzZ5HWEYrjC3bXA1rA2fUqCTs89x",
+          "name": "Notebook",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794966371,
+          "updatedAt": 1794966371,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "D7oGAzBi2Vccp1q3gWdD2FJkcAKqatpNMcfrdVtAW3M9",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "7u2kdPiVWkP3LtRD9uHqfsLCsw3mVSdN9RBTzQqQ6FbX"
+        },
+        {
+          "programId": "HN6BJPH4XEiQYoR7qixo7EnBAkL7rWmuutCmY7XCktmN",
+          "name": "Fog",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "",
+          "registeredAt": 1794966375,
+          "updatedAt": 1794966375,
+          "authority": "FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7",
+          "entry": "3foGF8tUZQJj9cf5AMwC1TQdNZKy4iCR7fQRApH2fUog",
+          "onchain_only": true,
+          "control": "other",
+          "upgradeAuthority": "FWF59Xq8mDWtgF7bC7Qyiar9vEzxYBTcc3cGk5UHQtdT"
+        },
+        {
+          "programId": "BUnMqLr2ZFCNbCgVuEDtubD7fCZP4LvGMzhncMP3EtiS",
+          "name": "Slot Clock",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795012153,
+          "updatedAt": 1795012153,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "A1qwpJPH9F8A9sav1ykZk6Xs5GNMcxc4rnCARsbyVusa",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "ArgYbwd7nMY8t8GypkL5wR8SZo23emsA9wYepGLaoFuP",
+          "name": "Dice",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795012207,
+          "updatedAt": 1795012207,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "AAimFj3GaPzsHxnZ6TMNS1S5ZBwiN93vEBGdAJitFZ6X",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "E63qMdsxZsmA52Lb1FETeyBnn9hTNBzkz1AX5Wv4A8vM",
+          "name": "BTC Price",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795012211,
+          "updatedAt": 1795012211,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "2Lky1977vMAAw1jAHvccuktCyFPr2YCHjgpyh7trH3rT",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "B2ivtevnkrCBjhUBhWNsi38shCKNppmhuZ3sXvyXTo7R",
+          "name": "Timer Gauge",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795023587,
+          "updatedAt": 1795023587,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "HnLpxumNG3yXcztqQcc8tmy6SrXSKrpfevp9Y64YG4zh",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "Am9JzE4uWepvJ7qXfV4mKC5wBmGzHjmabUNikSxfiYYc",
+          "name": "CoreWars Ratings",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795032725,
+          "updatedAt": 1795032725,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "GUJS9JuH4Qd1fKSwS3Y8fsh3RHEDsmT4C3Smv2QVXJfT",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "7m4id1FQJJXj55aPn4o4Xx1GnmFABFBLm5tEmrvbDdGs",
+          "name": "Allowance",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795115825,
+          "updatedAt": 1795115825,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "GDy4BFC9nCWL6KKoK24mtJRRL8qHDk6L1AvcxhphFxgx",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "HSW3o5hzPrg75juUFgL693EzgtcfZNVXf3499XXMJ9K7",
+          "name": "Splitter",
+          "kind": 4,
+          "kindName": "Mcp",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795119743,
+          "updatedAt": 1795119743,
+          "authority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj",
+          "entry": "8MWbBuwHwGabGCJvyFyCKUcvu4yr12dwUTP5vimPSCqi",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "8hVLpKD3LTzqyqjT8ZwzmNPS7uJCsa7iMxHMYp4hMjLj"
+        },
+        {
+          "programId": "3AMM53MsJZy2Jvf7PeHHga3bsGjWV4TSaYz29WUtcdje",
+          "name": "aex402",
+          "kind": 2,
+          "kindName": "Amm",
+          "uri": "mcp:tools/list",
+          "registeredAt": 1795336042,
+          "updatedAt": 1795336042,
+          "authority": "AaAaKk5k5rBRKNZwVDmMRqHi8Bo8pMCP7eFMTwnggRPc",
+          "entry": "4Ys8ZnHUw9RRn93Hu6Qq1g9LDgZ8z1gLTb5zFsQKeNok",
+          "onchain_only": true,
+          "control": "owner",
+          "upgradeAuthority": "AaAaKk5k5rBRKNZwVDmMRqHi8Bo8pMCP7eFMTwnggRPc"
+        }
+      ],
+      "superseded": [],
+      "duplicates": []
+    },
+    "onchain_request": {
+      "method": "getProgramAccounts",
+      "params": [
+        "AEAiB9bRrKYU5PtqEHbMHHVNC21tmbVJ5DfoS2pu8jZX",
+        {
+          "encoding": "base64",
+          "filters": [
+            {
+              "dataSize": 256
+            }
+          ],
+          "commitment": "finalized"
+        }
+      ]
+    },
+    "onchain_account_count": 28,
+    "onchain_response_sha256": "13a5be7e3469cb5e83855628b2fd6a5afdfb040ad88f9a6bdbd0c17be485536a",
+    "onchain_account_addresses": [
+      "9mBhdfFCpYKfRhq4R9WkbWZVVbERYUoHsSQHZotYpqWP",
+      "5WjxwJo5FhVzPnKGQ3jkFHST16EiCQxYh3L2ec8tnc7b",
+      "A1qwpJPH9F8A9sav1ykZk6Xs5GNMcxc4rnCARsbyVusa",
+      "AAimFj3GaPzsHxnZ6TMNS1S5ZBwiN93vEBGdAJitFZ6X",
+      "6397m5HnS11NHU4EX2u6K9StsdqW8hyHjWdkoJs3bSEY",
+      "Ah38Ex2Xkme8qEZwCt9BGbqCsTUp3EBr1otR3jej3vo9",
+      "F2WcctTeTiZ7pxsHwArePkRow3e62758w6ZMT1kcC219",
+      "FFc8Ef7KrZPyvdwSY2jHRmZu9ZzxNZPSPYzhGnYPuNHJ",
+      "2Lky1977vMAAw1jAHvccuktCyFPr2YCHjgpyh7trH3rT",
+      "FMJih7uc6qoWxgKBKEQPDEpbD81P9dhX8ZJKXqGcy7sf",
+      "2eXKKFkCY5z17k6ckn7frjANhaRFTA93rZVfYk342jNS",
+      "7GiAb6qrgs4Kv83XSfpXrQKo7LUW9JNHwiQPymDkgn2L",
+      "BjswH13GzoQZ9172pqTC8UkZExA2JXoiJDLugD1oNiFA",
+      "GDy4BFC9nCWL6KKoK24mtJRRL8qHDk6L1AvcxhphFxgx",
+      "GUJS9JuH4Qd1fKSwS3Y8fsh3RHEDsmT4C3Smv2QVXJfT",
+      "3foGF8tUZQJj9cf5AMwC1TQdNZKy4iCR7fQRApH2fUog",
+      "3fHBvhJQvJwT6ed9pMe6Rkg98R9Ac6Ahqa4jd31psqAT",
+      "3skcC1Gi3Q8zwFrA17M3xGXm4qCpMyaqJF5UaaMUBNER",
+      "CerJVRvh7SeztiVVNsXyNw8vjw6upiugv8AserJdQqwp",
+      "8MWbBuwHwGabGCJvyFyCKUcvu4yr12dwUTP5vimPSCqi",
+      "4YuYu6dJjsiST8pv6Rwk4Lt3XXHX6TPnNt1fjuYwvhkT",
+      "D7oGAzBi2Vccp1q3gWdD2FJkcAKqatpNMcfrdVtAW3M9",
+      "4Ys8ZnHUw9RRn93Hu6Qq1g9LDgZ8z1gLTb5zFsQKeNok",
+      "92db3vVjUfEvzvAX11KyWtBEeviBNxJZNREgNnRPkWDV",
+      "HnLpxumNG3yXcztqQcc8tmy6SrXSKrpfevp9Y64YG4zh",
+      "9GPt1Qp2fPGoKpr7LAzcpSp4uV8PizwxmzB1uEffkXRF",
+      "Dcbd4NijRGET6gAYrrDujFSxsmpjtuMsdoymn2X2iZ1u",
+      "J466ofTLztqrk1fVny4DDSZKafj5BDfwpjR2tHet3xDf"
+    ]
+  },
+  "program_gateway_reads": [
+    {
+      "name": "AeaTasks",
+      "program_id": "AEAVGNaXHnKXJjMg8JvDjvD929RYpgKb7gQxmLhYh4bg",
+      "url": "https://rpc.slonana.com/mcp/AEAVGNaXHnKXJjMg8JvDjvD929RYpgKb7gQxmLhYh4bg",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "post_task",
+              "description": "Post a task with an escrowed bounty",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "poster_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "task_hash": {
+                    "type": "string",
+                    "description": "On-chain ABI type: bytes"
+                  },
+                  "bounty": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u64"
+                  },
+                  "deadline_slot": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  },
+                  "created_at": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  },
+                  "rent_reserve": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u64"
+                  }
+                },
+                "required": [
+                  "poster_s",
+                  "task_w",
+                  "task_hash",
+                  "bounty",
+                  "deadline_slot",
+                  "created_at",
+                  "rent_reserve"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "claim_task",
+              "description": "Claim an open task as worker",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "worker_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "worker_s",
+                  "task_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "submit_work",
+              "description": "Submit work (result hash) for a task",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "worker_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "result_hash": {
+                    "type": "string",
+                    "description": "On-chain ABI type: bytes"
+                  }
+                },
+                "required": [
+                  "worker_s",
+                  "task_w",
+                  "result_hash"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "accept_work",
+              "description": "Accept work; release bounty (poster)",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "poster_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "worker_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "poster_s",
+                  "task_w",
+                  "worker_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "cancel_task",
+              "description": "Cancel unaccepted task; refund (poster)",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "poster_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "poster_sw",
+                  "task_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "close_task",
+              "description": "Close finished task, reclaim rent",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "poster_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "task_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "poster_sw",
+                  "task_w"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AeaReviews",
+      "program_id": "5Xe5nV8SFe6ktX8GRMsm84hKHU4UxV8XMbWZrJg3u6WH",
+      "url": "https://rpc.slonana.com/mcp/5Xe5nV8SFe6ktX8GRMsm84hKHU4UxV8XMbWZrJg3u6WH",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "submit_review",
+              "description": "On-chain MCP tool 'submit_review' on this program: returns a wallet-signable instruction blueprint for its inputSchema args (see the schema below); the RPC server never signs or submits it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "rater_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "review_pda_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "program_id": {
+                    "type": "string",
+                    "description": "On-chain ABI type: pubkey"
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u8"
+                  },
+                  "comment": {
+                    "type": "string",
+                    "description": "On-chain ABI type: bytes"
+                  }
+                },
+                "required": [
+                  "rater_s",
+                  "review_pda_w",
+                  "program_id",
+                  "rating",
+                  "comment"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AeaAgent",
+      "program_id": "A9JtshbMaxryBCqjzGpCDbmdDKp86SDusM1XHuQ1LJiT",
+      "url": "https://rpc.slonana.com/mcp/A9JtshbMaxryBCqjzGpCDbmdDKp86SDusM1XHuQ1LJiT",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "init_agent",
+              "description": "On-chain MCP tool 'init_agent' on this program: returns a wallet-signable instruction blueprint for its inputSchema args (see the schema below); the RPC server never signs or submits it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "keeper_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "agent_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "goal": {
+                    "type": "string",
+                    "description": "On-chain ABI type: bytes"
+                  },
+                  "created_at": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  }
+                },
+                "required": [
+                  "keeper_s",
+                  "agent_w",
+                  "goal",
+                  "created_at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "step",
+              "description": "On-chain MCP tool 'step' on this program: returns a wallet-signable instruction blueprint for its inputSchema args (see the schema below); the RPC server never signs or submits it.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "keeper_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "agent_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "action": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  },
+                  "memory": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  },
+                  "thought_hash": {
+                    "type": "string",
+                    "description": "On-chain ABI type: bytes"
+                  },
+                  "updated_at": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: i64"
+                  }
+                },
+                "required": [
+                  "keeper_s",
+                  "agent_w",
+                  "action",
+                  "memory",
+                  "thought_hash",
+                  "updated_at"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X402Service",
+      "program_id": "Ch8Uv92W1UC1LMm4vE8zUqX9mMKKAeoFsKuZKLjXqmk5",
+      "url": "https://rpc.slonana.com/mcp/Ch8Uv92W1UC1LMm4vE8zUqX9mMKKAeoFsKuZKLjXqmk5",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list",
+        "params": {}
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "tools": [
+            {
+              "name": "create_service",
+              "description": "Register metered service",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "owner_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "platform_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "platform_authority": {
+                    "type": "string",
+                    "description": "On-chain ABI type: pubkey"
+                  },
+                  "tariff": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u64"
+                  },
+                  "platform_fee_bps": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u16"
+                  }
+                },
+                "required": [
+                  "service_sw",
+                  "owner_vault_w",
+                  "platform_vault_w",
+                  "platform_authority",
+                  "tariff",
+                  "platform_fee_bps"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "set_tariff",
+              "description": "Set per-call price (owner)",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "tariff": {
+                    "type": "integer",
+                    "description": "On-chain ABI type: u64"
+                  }
+                },
+                "required": [
+                  "service_sw",
+                  "tariff"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "call_api",
+              "description": "Pay + invoke one call",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "client_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "owner_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "platform_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "service_w",
+                  "client_sw",
+                  "owner_vault_w",
+                  "platform_vault_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "withdraw_owner",
+              "description": "Withdraw owner vault",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "owner_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "recipient_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "service_sw",
+                  "owner_vault_w",
+                  "recipient_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "withdraw_platform",
+              "description": "Withdraw platform fees",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "platform_authority_s": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer"
+                  },
+                  "platform_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "recipient_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "service_w",
+                  "platform_authority_s",
+                  "platform_vault_w",
+                  "recipient_w"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "name": "close_service",
+              "description": "Close + reclaim rent",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "service_sw": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): signer, writable"
+                  },
+                  "owner_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "platform_vault_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  },
+                  "recipient_w": {
+                    "type": "string",
+                    "description": "Account meta (pubkey): writable"
+                  }
+                },
+                "required": [
+                  "service_sw",
+                  "owner_vault_w",
+                  "platform_vault_w",
+                  "recipient_w"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "agichan": {
+    "source_commit": "3ac4ecd80704cac104ece99c608ea72c6029cdbd",
+    "room_command": "agichan room",
+    "exit_code": 1,
+    "result": "agichan: could not create a channel on https://rpc.slonana.com",
+    "identity_and_digest_verified": false
+  }
+}
