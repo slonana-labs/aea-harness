@@ -880,6 +880,12 @@ to bypass by discovering a more permissive tool.
 
 ## 14. Review decisions
 
+[DAOs for on-chain agentic swarms](dao-for-swarms.md) explores persistent shared
+treasuries, independent agent financing, participation instruments and investor
+reporting. A DAO can fund bounded swarm agreements without issuing a token.
+Financial claims and pooled investing require separately specified rights and
+authority; they are outside the initial service-harness implementation profile.
+
 The recommended first greenlight is for compatibility research and a capped
 single-agent earning loop, with this full vision as the destination. It includes
 native D execution, durable memory, and the interfaces needed for later disputes

@@ -7,6 +7,11 @@ Multisig is a first-class authority mode. It governs who may change the agent's
 constitution, allocate capital, withdraw free funds, and authorize upgrades.
 It does not require a human signature for each ordinary inference or tool call.
 
+[DAOs for swarms](dao-for-swarms.md) extends this authority model to shared capital
+and agent financing. Membership multisig, token-weighted voting and economic
+ownership are distinct: owning a participation claim grants only its stated
+rights, and a token governor needs separately verified voting/checkpoint semantics.
+
 ## 1. Authority model
 
 Threshold ownership includes signer rotation, timelocks, recovery, and a defined

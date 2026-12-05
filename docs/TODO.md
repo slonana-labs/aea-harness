@@ -32,6 +32,12 @@ separate scoping; the candidate industries are not all part of M0–M7.
 If a new D controller is required, re-estimate that separate scope before coding;
 do not hide a new custody subsystem inside the existing estimates.
 
+The [DAO and agent-financing exploration](dao-for-swarms.md) has a separate staged
+queue and DS-01–20 acceptance cases. M0–M7 do not include token issuance, pooled
+investment management, investor redemptions or financial offerings. Agent metrics
+can build on the service receipts, but financing requires its own charter, custody,
+accounting, authority and launch gates; this article does not authorize those actions.
+
 ## 2. Design package and authorization
 
 - [x] Inspect repository state, applicable instructions, and available history.

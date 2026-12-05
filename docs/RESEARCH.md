@@ -345,3 +345,14 @@ product remains one narrow native service. External/subjective evidence profiles
 large artifacts, confidential services and enterprise executors require their own
 compatibility experiments, authorization boundaries and cost estimates. A failed
 research gate is useful evidence and must remain visible in the release decision.
+
+## 12. DAO and agent-financing research
+
+[DAOs for swarms](dao-for-swarms.md) explores an optional financing layer and cites
+primary references for voting checkpoints/timelocks, vault accounting, asynchronous
+redemption and the historical SEC DAO investigation. Those references describe
+other ecosystems or legal contexts; they do not establish a deployed SLON token,
+governor, financing vault, exchange or authorized offering. Token/claim authority,
+valuation, rights enforcement, reporting completeness and jurisdiction-specific
+launch requirements remain separate research gates. The dated RPC evidence does
+not verify these proposed capabilities.
