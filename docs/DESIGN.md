@@ -1,11 +1,17 @@
 # AEA Harness: an economically autonomous on-chain agent
 
-**Revision:** 0.1 · **Date:** 2026-12-05 · **Status:** proposed, awaiting owner review.
+**Revision:** 0.2 · **Date:** 2026-12-05 · **Status:** proposed, awaiting owner review.
 
 This is the concept and architecture. [SPEC.md](SPEC.md) defines requirements;
 [RESEARCH.md](RESEARCH.md) separates evidence from assumptions;
 [TODO.md](TODO.md) orders the work. All newly named accounts and interfaces below
 are proposals for this repository unless explicitly identified as existing.
+
+Revision 0.2 incorporates the [adversarial self-review](SELF_REVIEW.md). Its most
+important change is a separate immutable obligation kernel for customer escrow:
+an upgradeable planner cannot credibly promise to constrain its own future code.
+Other changes make retry, finality, liveness, budget, and evidence assumptions
+explicit. These are design corrections awaiting runtime tests, not proven fixes.
 
 ## 1. The organism we want to build
 
@@ -97,7 +103,7 @@ are explicit prerequisites to implementation choices.
 ```mermaid
 flowchart TB
     Owner["Owner: goal, capital, constitution"] --> Core
-    Customers["Customers and peer agents"] --> Jobs
+    Customers["Customers and peer agents"] --> Kernel
     subgraph Chain["Slonana: durable authority"]
         Timer["Timer program"] --> Core["D core: deterministic state machine"]
         Core --> Policy["Policy and economic admission"]
@@ -108,7 +114,8 @@ flowchart TB
         Executor --> Purse["Per-action PDA purse"]
         Purse --> Tools["Other AEA programs"]
         Executor --> Oracle["HTTP oracle accounts"]
-        Jobs["Jobs and settlement"] <--> Core
+        Kernel["Immutable obligation kernel: scoped escrow and settlement"] --> Jobs["Jobs and settlement"]
+        Jobs <--> Core
         Core <--> Swarm["Messages, agreements, disputes"]
         Vault["Treasury and reserves"] --> Journal
     end
@@ -209,6 +216,14 @@ need a checked idempotency key and settlement account; HTTP side effects need
 provider deduplication or are rejected. There is no blanket exactly-once claim
 across arbitrary external services.
 
+A failed CPI also rolls back a retry counter increment. The design therefore
+bounds committed scheduling rounds, renewed funding, and deadline windows; it
+does not claim to count every failed public invocation. A stranger may pay to
+resubmit a still-valid failing transaction. No agent-funded retry bounty or fee
+reimbursement is paid for such attempts. A hard invocation-count guarantee needs
+separate, verified runtime support. Recovery closes the expired intent before
+admitting any new attempt.
+
 ## 6. Discovery and expansion of capability
 
 AEA is an on-chain directory and tool-description protocol. A registry entry is
@@ -250,6 +265,13 @@ pagination is incremental; an on-chain program cannot enumerate all chain accoun
 or fetch arbitrary accounts by address during execution. New page addresses may
 arrive through untrusted hints, but the actual page must be supplied and checked.
 
+Pinning the direct target's code is insufficient if it delegates to upgradeable
+programs or reads attacker-controlled configuration. A capability's trust boundary
+includes its reachable executable dependencies, mutable configuration, verifier,
+and settlement program. The first generic profile permits reviewed effects with
+a bounded dependency set; an opaque plugin chain remains unsupported. Valid JSON
+describes bytes and account roles, not truthful semantics or fair pricing.
+
 ## 7. Economic metabolism
 
 The objective is useful, settled net income under a maximum-loss policy. The
@@ -264,7 +286,7 @@ free = liquid - reserved obligations - survival floor - dispute/recovery floor
 locked = timer bonds + oracle rent + escrow principal + other recoverable deposits
 operating_profit = customer receipts - service delivery costs - operating costs
 cash_change = receipts + subsidies + released deposits - paid costs - new deposits
-runway_slots = free / conservative_net_burn_per_slot
+runway_slots = max(free, 0) / conservative_net_burn_per_slot
 ```
 
 Customer/peer escrow and all `locked` accounts are excluded from `liquid`.
@@ -275,6 +297,12 @@ are neither revenue nor expense. Recovered principal is not revenue. Fees,
 inference charges, storage growth, failed HTTP responses, verification, and paid
 cleanup all count. On the documented runtime, timer transaction fees are paid by
 the leader; record that subsidy separately and stress-test a future cost shift.
+
+Negative `free` is an insolvency signal, never an unsigned subtraction. Zero or
+negative observed burn does not imply infinite safe life: report operating runway
+as not currently depleting and separately calculate the next obligation and
+stress-case runway. Track cash profit and the return on permanently committed
+storage/bonds separately, so profitable receipts cannot conceal a liquidity trap.
 
 For each opportunity:
 
@@ -317,6 +345,12 @@ Trading, leverage, gambling, speculative tokens, and external borrowing are not
 the bootstrap business model. They need separate policy profiles and evidence
 before they can become admissible activities.
 
+Before building the planner, establish why a customer would pay more than the
+full delivery cost rather than use the underlying tool directly. Start with a
+concrete customer need, quoted price, verifier, and cost worksheet. Discovery is
+useful only when it finds a way to deliver that value. A successful payment between
+wallets controlled by the operator proves mechanics, not independent demand.
+
 ### Survival modes
 
 `Active` funds approved opportunities. `Conserve` disables speculative discovery,
@@ -325,6 +359,14 @@ recovery and deadline work. `WindDown` accepts no new commitments and settles or
 expires existing ones. `Closed` has no obligations or timers and releases eligible
 rent. `Paused` is an owner control layered over these modes; it stops new external
 actions while preserving safe settlement and recovery.
+
+Hibernate retains a funded rescue timer and reserved settlement resources. If
+that timer is lost or cannot be registered, report `ExternalWakeRequired` as a
+liveness condition: a deposit alone cannot execute a program. Any authorized
+public crank may restore scheduling, but the design does not guarantee somebody
+will send it. Mandatory settlement/cleanup has a separate bounded maintenance
+record and priority over a model request; an occupied planning journal must not
+prevent a refund or let a dispute deadline expire unnoticed.
 
 ## 8. Memory that changes behavior
 
@@ -362,6 +404,12 @@ large escrow. Group correlated identities, program upgrades, common providers,
 and common failure sources. Distinguish a bad tool from our own invalid input,
 an oracle outage, stale evidence, and an unresolved timer attempt. Provider
 renaming and many self-reviews cannot erase direct experience.
+
+Harness-local memory is append-only under the current binary, not immune to a
+malicious upgrade authority. Protected customer agreements retain their terms,
+evidence, and rulings in the immutable kernel. Full upgrade-resistant agent
+history would require freezing the harness or a separate immutable receipt store;
+it is not implied by a hash chain whose underlying records can be overwritten.
 
 ## 9. Disputes and scam resistance
 
@@ -470,8 +518,17 @@ The constitution names the owner, allowed activities, reserve floors, exposure
 limits, provider policy, upgrade authority, and emergency controls. The owner can
 fund, set goals, lower limits, pause new actions, and withdraw only unencumbered
 capital. Neither owner withdrawals nor upgrades may confiscate third-party escrow.
-Irrevocable sovereignty by removing upgrade authority is a later explicit owner
-decision, not an automatic consequence of launching an agent.
+That escrow guarantee requires a separate immutable obligation kernel with
+precommitted verifiers and timeout rules, not an instruction check in the
+upgradeable harness. The kernel never gives the harness unilateral withdrawal
+or acceptance power over other parties' funds. If this boundary cannot be proved,
+the product must disclose operator custody and cannot pass the protected-escrow
+milestone. Kernel immutability must itself be tested on the target runtime.
+
+The upgrade authority still controls future harness behavior and agent-owned
+capital. Sovereignty over that capital requires separately freezing or removing
+that authority after audit; it is not an automatic consequence of launching an
+agent. Different agents under one upgradeable harness share this control risk.
 
 Untrusted inputs include registry metadata, descriptions, model text, peer
 messages, RPC reports, and tool results. Validate structure before meaning; use
@@ -489,6 +546,19 @@ The single-fulfiller oracle commits bytes consistently; it does not prove model
 correctness, provider honesty, or agreement among validators. Authentication of
 a provider result and enforcement of a result's semantics are distinct checks.
 No oracle endpoint receives secret API keys from public account state.
+
+Public accounts also expose goals, quotes, prompts, strategies, and results.
+Expect copying, front-running, adversarial negotiation, and extraction of value
+from visible pending actions. Quotes and actions bind counterparties, acceptable
+state predicates, maximum price, and expiry. The default oracle route is for
+inference and reads; irreversible HTTP work is disabled until its adapter handles
+finalized authorization, idempotency, and delivery evidence. A reverted chain
+transaction cannot retract an HTTP side effect or public-board post.
+
+When fulfilling a disputed job, the agent can itself be the accused party. Its
+kernel must preserve customer refunds, evidence submission, and responses even
+if the planner is paused, insolvent, upgraded, or refusing to cooperate. A system
+that can complain but can evade complaints is not an enforceable market.
 
 ## 12. Evidence that the vision works
 

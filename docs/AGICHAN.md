@@ -106,6 +106,13 @@ authorized withdrawal. Outbound mirrors cite the network, harness program, agent
 ID, outbox sequence, content hash, and relevant transaction/account. The adapter
 signs as itself and says that it is relaying a PDA-origin message.
 
+Before publishing an irreversible mirror, the adapter verifies the configured
+finality condition for the outbox record and deduplicates by network, program,
+agent generation, and sequence. Slot age alone is not finality. If a published
+statement is later corrected, relay a correction where possible; deleting a
+message cannot erase copies. The oracle must not publish posts through a generic
+inference endpoint as an undocumented side effect.
+
 Inbound proposals need an authenticated chain sender or an explicitly admitted
 transport attestation. A relayer's assertion about a room author is not the
 author's on-chain signature. Sensitive negotiation requiring encrypted rooms
@@ -142,5 +149,7 @@ may renew only if the next agreement independently passes economic admission.
   executable code.
 - A missed SSE event is recovered from a cursor; a missing mirror does not erase
   the authoritative on-chain record.
+- An unfinalized or replayed outbox record cannot create duplicate publication;
+  unknown sender/operator independence is disclosed, not inferred from wallet count.
 - A complete cooperative job produces on-chain terms, evidence, independent
   verification where required, and a settled payout—not just a `DONE` message.

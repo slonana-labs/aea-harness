@@ -1,6 +1,6 @@
 # Work queue and review gates
 
-**Status:** design package prepared; implementation awaits the owner's explicit
+**Status:** design package refined to revision 0.2 after adversarial review; implementation awaits the owner's explicit
 greenlight. Estimates below are engineering effort for one experienced contributor,
 not a promised delivery date. External dependencies can dominate elapsed time.
 
@@ -9,11 +9,11 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | Rank | Action | Impact | Effort / timing | Dependencies | Status |
 |---:|---|---|---|---|---|
 | 1 | Owner reviews this design/specification and greenlights a defined implementation scope | Establishes the authority and economic boundaries for all code | Review at owner's convenience | This committed review package | **Required gate; awaiting owner** |
-| 2 | M0: prove D/SBF/runtime compatibility, account budgets, and inference payment route | Avoids building on unavailable ABI or unfundable inference | 3–5 engineering days | #1, authorized SDK/runtime access | Not started |
-| 3 | M1: build deterministic core, treasury, durable journal, codecs, recovery | Makes external actions bounded and restartable | 4–7 days | M0 | Not started |
+| 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | #1, authorized SDK/runtime access | Not started |
+| 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 | Not started |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Not started |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
-| 6 | M4: settle a real paid service job and fund the next cycle from earnings | Tests the survival mechanism directly | 5–10 days plus demand validation | M3, customer, acceptance verifier | Not started |
+| 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
 | 9 | M7: adversarial review, migration, capped pilot, evaluation | Tests survival and failure boundaries end to end | 5–10 days plus at least 7-day observation | M1–M6, explicit pilot budget/deployment authorization | Not started |
@@ -22,6 +22,11 @@ The recommended first implementation authorization covers M0–M4. M5–M7 remai
 part of the full vision and final acceptance, with their own dependency checks.
 No code implementation, deployment, paid oracle call, or funding is authorized
 by this document alone.
+
+Revision 0.2 increases the M0/M1/M4 effort ranges because the self-review exposed
+missing custody and maintenance mechanisms. The changes and remaining blockers
+are in [SELF_REVIEW.md](SELF_REVIEW.md). An unsupported mechanism is a gate failure,
+not an implied extension of these estimates.
 
 ## 2. This review deliverable
 
@@ -33,6 +38,8 @@ by this document alone.
 - [x] Record compatibility gaps, assumptions, risks, and research evidence.
 - [x] Define cooperation workflow and disclose the current agichan setup failure.
 - [x] Define a ranked implementation backlog and review gates.
+- [x] Challenge the design with 22 explicit counterexamples and incorporate the
+  resulting custody, retry, liveness, finality, accounting, and counterparty corrections.
 - [ ] Owner reviews and greenlights implementation.
 
 Documentation validation, Git revision, and push status are reported with the
@@ -66,11 +73,23 @@ runtime cannot meet its stated properties.
   requirements for one complete cycle; reject unbounded or unaffordable defaults.
 - [ ] Diagnose agichan room creation separately; establish project identity/digest
   only in the correct project room. Never let this block core protocol research.
+- [ ] Prove the immutable obligation-kernel boundary on the actual loader; verify
+  the upgradeable harness cannot replace active verifiers or seize kernel funds.
+- [ ] Establish a first customer problem, quoted price, acceptance predicate,
+  competitor/direct-tool baseline, and full-cost worksheet before planner work.
+  Treat controlled-wallet payments as mechanics, not evidence of outside demand.
+- [ ] Demonstrate that an aborted CPI also rolls back a local retry counter;
+  establish what the runtime actually bounds about one-shot failed invocations.
+- [ ] Measure multiple-agent timer capacity and writable-account contention;
+  include rescue scheduling and rotations, not only one happy-path agent.
 
 **Exit gate:** AT-01–04 substrate checks pass, with measured account/compute
 budgets and one functioning inference payment profile. If a capability is absent,
 record the exact limitation and revise/disable it before dependent work. No
 unsupported syscall or assumed provider subsidy may be hidden in the prototype.
+The new custody/value gates must also pass before protected paid work is planned.
+If no economically plausible product or custody boundary exists, revise the
+product/profile before proceeding with M1–M4.
 
 ## 4. M1 — deterministic state, money, and recovery
 
@@ -93,10 +112,18 @@ reserves obligations, and survives interruptions before touching unknown tools.
   deadlines, and next legal action.
 - [ ] Fault-inject between each committed phase, including no remaining timer
   capacity and no remaining storage budget.
+- [ ] Reserve separate maintenance state and worst-case terminal receipt capacity;
+  prove a hung planner or full optional memory cannot block obligatory recovery.
+- [ ] Handle prefunded PDAs, unsolicited deposits, nonce exhaustion, retained
+  closure tombstones, and replay attempts against a closed generation.
+- [ ] Implement rescue-timer retention and `ExternalWakeRequired`; public restart
+  must not resume owner-paused spending or depend on a deposit invoking code.
 
 **Exit gate:** INV-01–05, INV-10–14; AT-07/08/14 relevant portions. The same state
 and inputs produce the same next state. Restart requires account reads, not a
 local private log. No untrusted callee is yet given authority.
+AT-16/18/19/20/22 apply to the implemented core paths. Retry metrics distinguish
+committed logical attempts from unknown rolled-back invocation counts.
 
 ## 5. M2 — discovery and safe action
 
@@ -116,10 +143,17 @@ them without exposing reserves or assuming every registered tool is honest.
 - [ ] Test free, multi-tool, malformed, failing, and upgraded programs; include
   signer abuse, reentrancy, stale return data, deceptive fees, and changed owners.
 - [ ] Advertise the harness's enabled tools through valid AEA index/detail schemas.
+- [ ] Bind reachable executable dependencies, security-relevant mutable state,
+  verifier identity, and nonmonetary effects; reject opaque routing profiles.
+- [ ] Test late donations, persisted delegate authority, and purse reuse attacks;
+  a single-generation action purse never gets discretionary funding for a new job.
+- [ ] Prove execution-time state and deadline checks fit the full account budget;
+  stale journal copies cannot replace required live reads.
 
 **Exit gate:** AT-05/06/07 and INV-02/04/05/07/13. A newly registered compatible
 tool is discovered without hardcoding its ID. An incompatible tool is refused
 with a durable reason. Malicious execution cannot exceed admitted exposure.
+AT-18/22 cover the new dependency, donation, and state-change cases.
 
 ## 6. M3 — inference, economics, and useful memory
 
@@ -141,10 +175,17 @@ results influence future choices without corrupting authority or accounting.
   budgets. No repeated failure may drain reserves through unlimited retries.
 - [ ] Establish baselines with no inference, no memory retrieval, and repeated
   cached recipes; report costs and task success by class.
+- [ ] Use inference/read-only endpoints initially; do not enable arbitrary HTTP
+  side effects under the same profile. Define finalized authorization before any
+  later external-effect adapter is admitted.
+- [ ] Implement fixed accounting-window origins, carried reservations, aggregate
+  loss caps, checked deficit arithmetic, zero-burn handling, and paid exploration
+  that is never counted as estimated operating revenue.
 
 **Exit gate:** AT-04/08/10/13; INV-06/08/09/11/12. A recorded bad outcome changes
 selection; an already satisfied goal does not buy redundant actions. Oracle and
 provider fees reconcile, including failures and refunded deposits.
+AT-17/19/23 test finality boundaries, non-resettable budgets, and cold-start economics.
 
 ## 7. M4 — first earning loop
 
@@ -155,6 +196,10 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
   an on-chain acceptance predicate. Validate demand before optimizing a market.
 - [ ] Implement fixed quote, prepaid job escrow, input binding, deadline, result,
   verification, payout, refund, and storage/rent lifecycle.
+- [ ] Put protected escrow in the minimal immutable obligation kernel; adversarially
+  upgrade/pause the harness and show that original verification/refund rules survive.
+- [ ] Reserve terminal costs and retention capital at admission; explicitly set
+  deadline boundary comparisons and document the lack of a wall-clock SLA during stalls.
 - [ ] Add existing `aea_tasks` compatibility only after PDA signer/CPI tests;
   preserve its poster-acceptance risk in the economic model.
 - [ ] Advertise the service as an AEA tool; asynchronous calls return a job handle,
@@ -169,6 +214,8 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
 **Exit gate:** AT-09 plus conservation/authorization tests. One successful funded
 cycle demonstrates the mechanism, not long-term sustainability. If the market
 will not pay the full costs, report that result and change the product or stop.
+AT-15/16/21/22/23 are mandatory before claiming protected customer custody or
+self-funding service. Show both agent-as-buyer and agent-as-seller obligations.
 
 ## 8. M5 — disputes and provider accountability
 
@@ -188,8 +235,10 @@ negative review or an unenforceable model judgment.
 - [ ] Run honest delivery, demonstrable breach, invalid claim, respondent rebuttal,
   resolver outage, appeal, double-settlement, and rent-cleanup scenarios.
 - [ ] Observe actual refund/payout and update earned/lost/recovered amounts correctly.
+- [ ] Test a valid customer claim against the agent itself, including agent pause,
+  insolvency, hostile upgrade, resolver conflict, and missed response deadline.
 
-**Exit gate:** AT-11. `DisputeUnsupported` is a valid runtime fallback but cannot
+**Exit gate:** AT-11/21. `DisputeUnsupported` is a valid runtime fallback but cannot
 pass this milestone. A promised refund without collected settlement is not done.
 
 ## 9. M6 — cooperation and temporary swarms
@@ -209,11 +258,16 @@ work, settle contributions, and remember counterparties.
 - [ ] Build an optional agichan adapter only after its authority and publication
   scope are explicit; cite on-chain outbox provenance and never impersonate a PDA.
 - [ ] Demonstrate replacement/removal of the adapter without stopping core execution.
+- [ ] Require finalized outbox provenance before irreversible mirror publication;
+  test duplicate relay and branch-reversal cases and any correction behavior.
+- [ ] Report correlated/unknown ownership and model dependencies; use bounded
+  membership and objective verification without claiming sybil-proof independence.
 - [ ] Compare one multi-agent job to the same job solved solo, including inference,
   coordination, verification, communication, capital lock, and failed attempts.
 
 **Exit gate:** AT-12 and INV-15/16. A swarm joins only when the bounded economic
-case passes; its payment is enforceable from accepted on-chain terms.
+case passes; its payment is enforceable from accepted on-chain terms. AT-17/23
+cover mirror finality and cooperation experiments with correlated providers.
 
 ## 10. M7 — review, pilot, and operational readiness
 
@@ -233,7 +287,7 @@ case passes; its payment is enforceable from accepted on-chain terms.
 - [ ] Publish a concrete go/no-go report. Do not expand capital merely because
   transactions succeed or a few early tasks were profitable.
 
-**Exit gate:** all applicable AT-01–14 pass, full-vision limitations are explicit,
+**Exit gate:** all applicable AT-01–23 pass, full-vision limitations are explicit,
 and the owner authorizes any larger deployment/funding stage. Substrate changes
 that break measured assumptions reopen M0 for the affected capability.
 

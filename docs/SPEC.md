@@ -1,6 +1,6 @@
 # AEA Harness specification
 
-**Version:** draft 0.1 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
+**Version:** draft 0.2 · **Date:** 2026-12-05 · **Status:** proposed, not an implemented ABI.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
 Existing Slonana wire formats are identified separately from proposed harness
@@ -9,15 +9,25 @@ fail closed or disable that profile; it MUST NOT substitute an imaginary API.
 
 ## 1. Scope and implementation profile
 
-The initial release is one D SBF program hosting independent agents, each with
+The initial release has a D SBF harness hosting separately accounted agents, each with
 one outstanding external action and one outstanding inference request at a time.
 It supports on-chain AEA CPI tools, oracle-delivered inference, prepaid jobs,
 durable receipts, and bounded self-scheduling. Optional modules add verified AEA
 task/review adapters, enforceable disputes, and on-chain swarm agreements.
 
-The initial pipeline is serial: discovery, inference, and external execution do
-not share the journal concurrently. Expired oracle records may remain as tracked
-cleanup obligations after the active pipeline has advanced.
+Protected customer escrow requires a separate minimal immutable D obligation
+kernel by M4. The harness's upgrade authority MUST NOT control that kernel or
+replace an active agreement's verifier. Agent-owned capital remains subject to
+harness upgrade authority until that authority is removed. The original
+single-program custody assumption is superseded by this boundary.
+
+Section 17 and [SELF_REVIEW.md](SELF_REVIEW.md) specify the counterexamples and
+revised gates introduced in draft 0.2. No runtime verification is implied.
+
+The planning pipeline is serial: discovery, inference, and external execution do
+not share the journal concurrently. A separately reserved bounded maintenance
+record handles obligatory refunds, deadlines, and cleanup without waiting for
+that pipeline. Expired oracle records may remain as tracked cleanup obligations.
 
 The target is the SLON network identified by a deployment manifest, not a host
 name alone. Observed genesis on 2026-12-05:
@@ -69,7 +79,9 @@ explicit length/domain separation and stay within runtime seed limits.
 | FactPage | `aea-h2-facts`, agent ID, page | Harness; current facts, evidence links, expiry |
 | ProviderPage | `aea-h2-peers`, agent ID, page | Harness; outcome statistics, costs, identity correlations, quarantine |
 | Job | `aea-h2-job`, agent ID, sequence | Harness or pinned agreement program; acceptance terms and obligations |
-| EvidencePage | `aea-h2-proof`, case ID, page | Harness or dispute program; bounded immutable evidence chunks |
+| Obligation escrow | Kernel-defined domains | Immutable kernel; customer funds, verifier, deadlines, and non-bypassable settlement |
+| Maintenance record | `aea-h2-maint`, agent ID | Harness; bounded priority recovery and reserved terminal receipt space |
+| EvidencePage | `aea-h2-proof`, case ID, page | Immutable kernel for protected agreements; harness-local evidence has explicit upgrade trust |
 | Inbox/Outbox | `aea-h2-msg`, agent ID, page | Proposed messaging program or harness; authenticated durable messages |
 | SwarmAgreement | `aea-h2-swarm`, agreement ID | Proposed/pinned agreement program; shared terms and scoped escrow |
 
@@ -187,6 +199,7 @@ before mutation decoding. Every mutation has an explicit typed error result.
 | `18` | OpenDispute | Policy-authorized transition; supported covered transaction only |
 | `19` | AdvanceDispute | Public; evidence/deadline transitions through pinned adapter |
 | `1a` | CloseAgent | Owner under closure policy; zero obligations, timers and pending operations |
+| `1b` | ResumeScheduling | Public; restore due scheduling from funded eligible state, never resume owner-paused spending |
 
 The implementation may split jobs/messages/agreements into separate programs to
 meet compute and account constraints. It MUST preserve these logical authority
@@ -203,6 +216,11 @@ neither read state nor trigger CPIs. No schema may exceed 1,024 return bytes.
 Lifecycle mode and operation phase are separate. Mode is `Paused`, `Active`,
 `Conserve`, `Hibernate`, `WindDown`, or `Closed`. Pause records the preceding
 economic mode and does not disable safe refunds or deadline enforcement.
+
+Liveness is a separate field: `Scheduled`, `CapacityBlocked`, or
+`ExternalWakeRequired`. Hibernate MUST retain a funded rescue timer when possible.
+Loss of every timer MUST set `ExternalWakeRequired`; an unsolicited deposit is
+not an invocation and MUST NOT be advertised as automatic revival.
 
 ```mermaid
 stateDiagram-v2
@@ -257,6 +275,7 @@ is forwarded. Program availability and sysvar access MUST be proven in M0.
 | Execute ordinary upgradeable tool | Core, Journal, ActionPurse, target program, ProgramData, System, payee, one additional tool account |
 | Archive | Core, Journal, receipt page, provider page, fact page; allocation occurs in a separately admitted phase |
 | Reconcile | Core, Journal, active Purse, designated settlement account, pinned settlement program, evidence account as needed |
+| Mandatory maintenance | Core, maintenance record, bound job/case/cleanup account, required authority/payer and program accounts; one obligation per phase, at most eight total |
 
 These are feasibility budgets, not a claim that all adapters fit. The common Act
 shape allows the purse, payee, System, and only one extra callee account when an
@@ -337,6 +356,11 @@ expiry, retry budget, and permitted model capabilities. No API secret may be put
 in public state or a request body. A HTTP 402 response is not automatically a
 paid, authenticated inference route. Provider fees and validator oracle fees are
 separate unless the profile proves how one funds the other.
+
+The initial oracle profile permits inference and observational reads only. POST
+does not imply read-only semantics. Endpoints that buy goods, post messages,
+create liabilities, or trigger other irreversible work are disabled until an
+explicit side-effect adapter passes Section 17's finality and replay tests.
 
 Before Request, commit `question_id`, monotonically increasing nonce, agent ID,
 policy epoch, prompt hash, candidate-set hash, endpoint/profile hash, budget,
@@ -497,6 +521,14 @@ On-chain aggregates MUST be reproducible from receipts. Facts include source,
 observed slot, validity interval, type, and confidence/evidence class. Model
 interpretation is never silently upgraded into an observed chain fact.
 
+Harness-owned receipt/history accounts are append-only under the approved binary,
+but a retained upgrade authority can replace that rule. The implementation MUST
+state this trust limit. Protected contract terms, evidence, rulings, and settlement
+records MUST instead be retained under the immutable kernel's rules; an external
+hash without available evidence bytes is insufficient. Freezing the harness or
+adding an independently immutable receipt store is required before claiming that
+all agent experience is resistant to a malicious harness upgrade.
+
 ## 11. Jobs and revenue settlement
 
 The first new job profile MUST use a bounded pre-funded agreement with a
@@ -579,19 +611,23 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | INV-01 | A valid account set and committed policy authorize every mutation |
 | INV-02 | Untrusted CPI cannot access the treasury, timer bond, or another job's funds |
 | INV-03 | Worst-case new exposure plus reservations never violates protected floors |
-| INV-04 | One synchronous action ID has at most one committed external effect and receipt |
+| INV-04 | On one canonical chain history, a synchronous action ID has at most one committed external effect and receipt |
 | INV-05 | Failed external CPI cannot erase the prior intent or prior receipts |
 | INV-06 | Model output and peer text cannot expand authority or bypass typed validation |
 | INV-07 | Active executable/schema change invalidates old admission before spending |
 | INV-08 | Income requires actual eligible settlement; principal recovery is not income |
 | INV-09 | An oracle answer is complete, bound to this request, and fresh before use |
 | INV-10 | Every accepted liability has reserved capital, a deadline, and a terminal rule |
-| INV-11 | Every admitted attempt reaches a durable qualified outcome or an explicit pending state |
+| INV-11 | Every admitted logical attempt retains a durable pending state until a qualified outcome is archived; this is not a count of rolled-back invocations |
 | INV-12 | Evidence required for active obligations/cases cannot be pruned or overwritten |
-| INV-13 | Each phase obeys bounded accounts, payload, compute, allocation, and retry limits |
-| INV-14 | Owner pause/withdrawal/upgrade cannot bypass third-party escrow settlement rules |
+| INV-13 | Each phase obeys bounded accounts, payload, compute, allocation, and committed scheduling-round limits |
+| INV-14 | The immutable obligation kernel enforces customer escrow terms independently of harness pause, withdrawal, or upgrade |
 | INV-15 | Swarm payments follow accepted immutable terms, with no chat-only authorization |
 | INV-16 | Removing observers does not remove durable decision state or spending authorization |
+| INV-17 | Irreversible off-chain effects require an explicit finalized-authorization and idempotency policy |
+| INV-18 | Already accepted obligations retain funded maintenance and terminal-record capacity independent of planning |
+| INV-19 | Goal, provider, recipe, or mode changes cannot reset cumulative exposure budgets |
+| INV-20 | Closed identities retain replay-prevention and receipt commitments; old callbacks cannot revive them |
 
 ## 15. Verification and release acceptance
 
@@ -605,12 +641,21 @@ disabled initially and later must consume a parent reservation with a depth cap.
 | AT-06 malicious CPI | Overspend, purse owner change, forged return, account alias, reentrancy, target upgrade; bounded or rolled back |
 | AT-07 durability | Crash/restart between prepare, execute, reconcile, archive; abort leaves intent; no duplicated effects or receipts |
 | AT-08 economics | Every lamport reconciles; reservation races fail safely; low funds back off; refund never counted as revenue |
-| AT-09 first earnings | Independent customer funds job; acceptance and payment observed; earned proceeds cover a later complete work cycle |
+| AT-09 first earnings | Customer relationship disclosed; acceptance/payment observed; earned proceeds cover a later cycle; controlled-wallet demo separated from external demand |
 | AT-10 memory | Prior bad outcome changes selection; fresh useful fact survives noise; no unsupported attribution of failure |
 | AT-11 disputes | Covered breach filed/responded/adjudicated/settled; unsupported path explicit; duplicate payout and false evidence rejected |
-| AT-12 cooperation | Independent member identities; verifiable milestone; dissent; failure/exit/refund; net value compared with solo |
+| AT-12 cooperation | Authenticated member identities and disclosed independence assumptions; verifiable milestone; dissent; exit/refund; full-cost solo comparison |
 | AT-13 recovery | Observer removed; provider unavailable; timer exhausted; preserved state and bounded obligations; no owner rescue in claimed paths |
 | AT-14 governance | Policy change invalidates queued spend; pause preserves refunds; migration preserves balances/evidence; safe final closure |
+| AT-15 custody boundary | Malicious harness upgrade and pause cannot move kernel escrow or replace its verifier; fixed timeout/refund still works |
+| AT-16 mandatory progress | Hung inference, full journal, memory pressure, and two pending cleanups cannot block a funded customer refund or dispute response |
+| AT-17 branch and external replay | Rolled-back observation cannot trigger an enabled irreversible external action; duplicate relays and provider retries do not duplicate effects |
+| AT-18 poisoned state | Prefunded PDA, donated purse balance, unexpected owner, mutable config, and transitive program upgrade cannot expand authority or fabricate earnings |
+| AT-19 retry and budgets | Aborted CPI does not falsely consume a persisted counter; actual scheduled rounds, funding, windows, and goal-change budgets remain bounded |
+| AT-20 retention and closure | Receipt-space exhaustion preserves terminal reserves; closed generation rejects old timers/messages; retained evidence remains available |
+| AT-21 reciprocal obligations | Agent as provider loses a valid case, refunds, responds to evidence, and cannot veto settlement by pausing or going insolvent |
+| AT-22 restart and deadlines | All-timer loss reports external wake requirement; permissionless restart preserves pause; slot boundaries and delayed fulfillment race safely |
+| AT-23 economic ablation | Controlled versus external revenue, cold-start exploration, zero/negative burn, storage growth, and correlated-provider failure do not create false profitability |
 
 Property tests SHOULD exercise conservation, reservation soundness, at-most-once
 effects, lifecycle reachability, and parser limits. Fault injection MUST target
@@ -643,3 +688,190 @@ health, reserved/free/locked capital, net income, subsidy totals, discovery cove
 pending cleanup, and dispute state. Liveness distinguishes profitable progress,
 legitimate waiting, lack of demand, budget hibernation, and blocked recovery.
 Monitoring and agichan mirrors are optional observers, not execution authority.
+
+## 17. Adversarial refinements and non-negotiable boundaries
+
+### 17.1 Upgrade-resistant obligations
+
+An instruction-level withdrawal restriction in an upgradeable program cannot
+constrain arbitrary future replacement code. The protected-escrow profile MUST
+put customer funds in an independently verified immutable kernel, with no
+harness-controlled escape hatch, upgrade key, generic execute instruction, or
+replaceable active verifier. Initially its verifier MUST be deterministic and
+bound to immutable code/terms. A subjective adjudicator is a later explicitly
+trusted profile and MUST NOT silently inherit the same guarantee.
+
+The kernel validates terms, evidence, deadlines, payout destinations and amounts
+itself; a harness PDA signature is insufficient to release customer money.
+Customer and public timeout/refund paths MUST remain callable without harness
+cooperation. A new kernel version uses a new identity. Existing agreements migrate
+only through their original rules and necessary counterparty consent, otherwise
+they settle on the old version. “Immutable” limits repair options: only narrow,
+audited terms may use this profile, and defects remain a disclosed residual risk.
+
+M0 MUST demonstrate the loader's actual immutability property and account/compute
+feasibility of this separation. Until then, no customer-custody guarantee is made.
+
+### 17.2 Rescue scheduling and priority maintenance
+
+The configured rescue timer/bond and worst-case terminal maintenance funding MUST
+be reserved before accepting work. New planning MUST NOT spend that reserve.
+Maintenance priority is: prevent invalid future execution, enforce imminent
+agreement/case deadlines, verify settlement/refunds, reclaim resources, then
+explore or think. Priority is bounded and fair within the finite obligation set;
+incoming message traffic cannot manufacture unbounded high-priority work.
+
+Every accepted obligation reserves record slots and funds for its worst supported
+terminal path, including response evidence and cleanup. Kernel settlement MUST be
+able to finish even when local receipt archiving is delayed; a durable settlement
+marker is later imported once. Reconciliation must not require the planner to
+first finish an unrelated model request or archive a full optional memory page.
+
+ResumeScheduling checks identity, lifecycle, pause flag, funding, existing timer
+IDs, and caps. It never resurrects Closed or authorizes spending in Paused. If no
+timer remains, any permitted public sender may invoke it, but sender availability
+is an external liveness assumption. No positive-profit or safety claim implies
+unconditional scheduling or guaranteed deadline inclusion.
+
+### 17.3 Logical attempts versus rolled-back invocations
+
+An admission/arming transaction commits a logical attempt ID and execution
+window. A later CPI failure rolls back all changes in the execution transaction,
+including a counter. Therefore the implementation MUST NOT claim to enforce a
+hard count of failed invocations through that counter. It bounds scheduling
+rounds committed in separate transactions, intent deadlines, renewal decisions,
+and funded exposure. Record the number of actual failed invocations as unknown
+unless independently evidenced.
+
+Public callers pay their own transaction costs and receive no reimbursement for
+failed attempts. A runtime-level one-shot consumption guarantee may provide a
+stronger timer bound only after AT-03/19 proves it. Persistent successful but
+useless calls are bounded by separate effect, per-job, per-provider, and lifetime
+loss budgets; a new action ID or changed goal does not renew those budgets.
+
+### 17.4 Finality, freshness, and non-atomic external work
+
+On-chain synchronous effects and their receipt share canonical-chain rollback.
+External services and public posts do not. Slot age alone MUST NOT be treated as
+proof of finality. Each enabled external-effect adapter MUST define how it
+verifies a finalized authorization under the target network, which observer it
+trusts, which domain/action hash is deduplicated, and how unknown delivery is
+queried before retry. If these mechanisms cannot be established, disable it.
+
+Mirror publication MUST wait for the configured verified finality condition and
+deduplicate by network, program, agent generation, and outbox sequence. Reorged
+or corrected publications receive explicit corrections where the transport
+allows them; the design cannot promise to erase copied public data. The generic
+HTTP oracle itself is not assumed to enforce this external-effect policy.
+
+Within one chain, facts and prices still expire. Intents bind value ranges and
+relevant state predicates, not merely code hashes. Dynamic job cancellation,
+inventory, price, or settlement state MUST be re-read in Execute when material.
+If those accounts exceed the eight-account budget, that adapter is unsupported;
+a stale copy in the journal is not a substitute. A trusted on-chain slot source
+is required for deadlines; model text and client timestamps are insufficient.
+
+### 17.5 Exact time boundaries and cancellation races
+
+For new kernel agreements: work/acceptance submissions are valid when
+`current_slot < deadline`; expiry/timeout is valid when `current_slot >= deadline`.
+Adapter contracts for existing programs preserve their actual boundary rules.
+Economic admission includes queueing, oracle, execution, verification, response,
+and maintenance slack in the delivery estimate. Nominal slot duration is not a
+wall-clock delivery guarantee. Slot-based contracts do not promise wall-clock
+expiry while the network is halted; wall-clock SLAs require a separate profile.
+
+At a boundary, validation of current status and an atomic transition decides the
+winner; duplicate settlement cannot occur. Policy change invalidates queued new
+spend but does not rewrite accepted terms. A paid fulfillment arriving after local
+timeout is still an expense if the oracle paid it; Close/refund reconciliation
+must use actual on-chain state. Nonces are not reused after an uncertain timeout.
+
+### 17.6 Donation, account creation, and durable authority
+
+Predictable PDAs may be prefunded before creation. Account creation MUST distinguish
+a valid System-owned empty prefunded address from an incompatible owner/data
+collision. Credit unsolicited funds as contributions, allocate only through a
+verified path, and fail safely on incompatible state. Never derive spending caps
+or customer revenue from raw purse balance increases. An attacker donation cannot
+enlarge an action cap or purchase rights to its result.
+
+Each action purse belongs to one operation generation and is never reassigned to
+new work. A callee might record its signer as a future delegate or beneficiary.
+Consequently that PDA MUST never later receive a new discretionary budget, become
+a general job/swarm identity, or sign an unrelated operation. Recover late funds
+only through a harness-controlled sweep. Persistent permissions and writable
+shared state are part of the effect policy; a lamport cap alone does not bound
+the damage of deleting data or creating a nonmonetary obligation.
+
+All identity, question, action, message, and agreement counters use checked
+increments and explicit network/program/generation domains. Exhaustion stops new
+work. Closed identities retain a small tombstone and receipt-root commitment;
+owner nonce/generation reuse and old callback replay are rejected. Reclaimable
+rent excludes retained tombstones, receipts, and still-required evidence.
+
+### 17.7 Dependency and verifier integrity
+
+The admitted footprint includes direct and reachable executable dependencies,
+code identities, mutable configuration owners/authorities, writable state scope,
+and result/settlement verifiers. The initial generic effect profile permits only
+reviewed bounded dependencies, with explicit System operations. Opaque routing
+to other programs, unlimited delegate authority, or unknown persistent side
+effects requires a separately audited adapter and a fresh admission.
+
+An immutable program can read mutable hostile state; executable pinning does not
+establish semantic integrity. Revalidate security-relevant configuration and
+postconditions at execution. The provider's own self-report MUST NOT be the only
+evidence that its paid output is correct. A dispute resolver and delivery verifier
+controlled by the same beneficiary are a disclosed conflict, not independence.
+
+### 17.8 Budgets, retention, and economic cold start
+
+Use checked signed/intermediate arithmetic for deficits and checked fixed-point
+products. Compare available resources before subtraction; never wrap an unsigned
+balance. Rounding is conservative: costs up, collectible revenue down. A zero or
+negative measured burn rate yields a separately labeled nondepleting estimate,
+not division by zero or an unconditional infinite-runway claim.
+
+Accounting windows have a fixed on-chain slot origin and length. Reservation
+occurs against the window at admission and remains charged until settlement or
+release; crossing a boundary cannot erase an outstanding exposure. Apply a
+rolling aggregate/lifetime ceiling as well as window limits to prevent adjacent
+window bursts. Goal, provider, recipe, and mode changes do not reset loss counters.
+
+Unknown providers have no demonstrated positive collection probability. They may
+receive a deliberately budgeted experiment only within the exploration allowance
+or a mechanically secured profitable agreement. Do not require proof of profit
+to learn every new tool, but do not label that experiment expected income. Stop
+when experiment, cumulative loss, or capital-lock budgets are exhausted.
+
+Preallocate the terminal receipt/evidence capacity for all admitted operations,
+including worst-case retries and maintenance. Invalid unadmitted traffic gets
+bounded aggregate counters, not an attacker-funded excuse to grow the agent's
+permanent memory. Directly observed configuration changes and disputed outcomes
+cannot be replaced with an ungrounded model summary. Typed facts cite receipts;
+untrusted summaries retain their lower evidence class.
+
+Per-job margins include storage capital growth and its opportunity cost, plus
+inference, tools, verification, and recovery. A positive cash margin that steadily
+locks all free capital into nonreclaimable history does not pass survival tests.
+Record retained storage separately at closure; never promise both permanent full
+history and recovery of the rent backing that same history.
+
+### 17.9 Reciprocal disputes and unknown independence
+
+The agent MUST honor the same dispute/response interface when it sells work.
+Customers can submit a covered claim and obtain the contract's refund or ruling
+without agent permission. A valid adverse ruling reduces agent equity and remains
+in the kernel's retained case record; upgrading or corrupting a harness-local
+summary cannot erase that record or withdraw reserved collateral. Renaming or
+pausing the agent does not remove settlement rights. Agent insolvency does not
+delete an existing claim.
+
+Public keys authenticate entities but cannot prove different operators, customers,
+model providers, or economic beneficiaries. Record independence as known,
+correlated, or unknown with evidence. Unknown independence MUST NOT be treated as
+uncorrelated votes or demonstrated independent demand. Bootstrap swarms use bounded permissioned membership
+and objective milestone verification; they do not claim permissionless sybil-proof
+governance. Evidence-backed customer experiments and ablations, rather than address
+counts or repeated model agreement, support any later profitability claim.

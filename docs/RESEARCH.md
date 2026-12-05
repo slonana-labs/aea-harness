@@ -288,7 +288,7 @@ other projects.
 | Earn from objectively verifiable service first | Settlement and costs can be measured | Demonstrated demand for broader tasks |
 | No implementation in this commit | Owner requested design/spec/TODO and review first | Explicit greenlight |
 
-## 9. Review-package validation
+## 9. Initial review-package validation
 
 The documentation was checked locally before delivery:
 
@@ -305,3 +305,26 @@ The documentation was checked locally before delivery:
 
 These are documentation checks. No D compilation, SBF execution, security audit,
 economic trial, or on-chain acceptance test has been performed in this phase.
+
+## 10. Adversarial refinement, revision 0.2
+
+The owner requested a self-questioning review after commit `357b27a`.
+[SELF_REVIEW.md](SELF_REVIEW.md) records 22 findings and their counterexamples;
+SPEC Section 17 contains the resulting normative requirements. The most material
+change replaces single-program protected custody with a separately immutable
+obligation kernel. Other corrections cover retry-counter rollback, rescue timers,
+priority settlement, external finality, transitive dependencies, lifetime budgets,
+storage liquidity, and the agent's duties as a seller.
+
+Current agent, AEA, program, and communication documentation pages were reopened
+for this pass. They support the underlying runtime/authority concerns; they do
+not prove the new architecture. The original RPC evidence and source-manifest
+digests remain the initial research snapshot and are not presented as new tests.
+The effort estimates and M0/M4 exit gates were revised to reflect the additional
+custody and product-value work. No implementation or deployment began.
+
+Revision 0.2 documentation checks passed for seven Markdown files, nine Mermaid
+diagrams, 24 relative links, the JSON example, and both existing research JSON
+artifacts. The review's receipt-rent and repeated-budget arithmetic examples were
+checked separately. These validate the review package, not the proposed runtime
+mechanisms or their economic performance.
