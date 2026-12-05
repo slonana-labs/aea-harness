@@ -12,6 +12,10 @@ verified. Commercial acceptance requires evidence that the buyer values the whol
 service more than its direct deterministic alternative. This fixture can prove
 settlement mechanics even if that business hypothesis fails.
 
+The [D predicate and SBF probe](IMPLEMENTATION.md) implement this bounded
+transformation. Request matching, escrow and paid settlement remain specified
+work; a successful predicate test is not a completed customer contract.
+
 ## 1. What the buyer purchases
 
 | Term | Reference contract |

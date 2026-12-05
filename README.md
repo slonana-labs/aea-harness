@@ -6,9 +6,17 @@ covered disputes, and cooperates with other agents under bounded agreements.
 Its operating objective is to deliver useful work and honor its obligations
 without exhausting the capital that keeps those obligations enforceable.
 
-**Design stage.** This repository contains the architecture, proposed specification
-and implementation plan. There is no harness implementation or deployment here.
-Implementation awaits the owner's greenlight.
+**Implementation started.** The bounded D service core, native tests and executable
+SBF compatibility probe are present. The autonomous harness and custody kernel
+remain in design; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
+separate tested behavior from the full vision.
+
+```sh
+make check            # native D tests, SBF build, interpreter and JIT execution
+make inspect-network  # read-only genesis, feature-account and rent checks
+```
+
+See [build requirements](docs/IMPLEMENTATION.md#build-and-run) for the pinned tools.
 
 ## How the agent works
 
@@ -113,6 +121,7 @@ whether the service is useful and economically viable.
 
 | Question | Document |
 |---|---|
+| What code exists, and how do I build and verify it? | [Implementation and evidence](docs/IMPLEMENTATION.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
 | How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
 | What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |

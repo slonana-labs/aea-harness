@@ -1,7 +1,8 @@
 # Threat model, assumptions, and failure scenarios
 
-**Scope:** architectural threat model and acceptance gates. No implementation greenlight,
-deployment, funded experiment, or independent security audit is implied.
+**Scope:** architectural threat model and acceptance gates for the authorized
+implementation. The M0 tests do not establish custody or economic viability; no
+deployment, funded experiment or independent security audit is implied.
 
 The design must survive hostile providers, unavailable dependencies, ambiguous
 delivery, weak demand, and its own operator's mistakes. Every guarantee needs an
@@ -292,4 +293,4 @@ M0 proves feasibility and selects one UC-01–03 product before planner investme
 M4 proves that product's paid lifecycle; M5 proves disputes; M6 proves bounded
 cooperation. [TODO.md](TODO.md) maps these gates to acceptance tests. A blocked
 assumption changes the scope or stops the affected profile; naming an adapter
-does not establish a working mechanism. Implementation awaits owner greenlight.
+does not establish a working mechanism. The authorized implementation remains subject to the measured M0 gates.

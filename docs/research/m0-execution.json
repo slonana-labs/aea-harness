@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-12-05T22:54:05.832Z",
+  "artifactSha256": "99ed27442c2b5d66bbec27e71253c260bff1827744e89ca9ed2356ce71108954",
+  "runtime": "solana-sbpf 0.11.1, isolated test context",
+  "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+  "cargoLockSha256": "890c2316204de635af10dc24805d60109ce5650e8bcb1f37bdf2cd7ab137f3f2",
+  "runnerSourceSha256": "d86c3a2ad2dcc5f8aa57486b8910903e449393d8be61cd1e5fab71292d3b8647",
+  "fixtureSha256": "1652b08afa803c6e9c1fda07462c8b8a88aae103a1b05325b073b41d6a59cf55",
+  "result": {
+    "runs": 2148,
+    "maximum_vm_instructions": 22705,
+    "modes": [
+      "interpreter",
+      "jit"
+    ],
+    "stack_fill": [
+      0,
+      165
+    ],
+    "heap_bytes": 0,
+    "return_bytes_checked": true
+  },
+  "structuralNegativeControls": 3,
+  "liveSlonanaExecution": false
+}

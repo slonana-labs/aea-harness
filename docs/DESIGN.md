@@ -1,6 +1,8 @@
 # AEA Harness: an economically autonomous on-chain agent
 
-**Status:** proposed architecture, awaiting owner review. Research baseline: 2026-12-05.
+**Status:** architecture for the authorized implementation. M0 is in progress;
+[implementation evidence](IMPLEMENTATION.md) identifies the bounded tested subset.
+Research baseline: 2026-12-05.
 
 This is the concept and architecture. [SPEC.md](SPEC.md) defines requirements;
 [RESEARCH.md](RESEARCH.md) separates evidence from assumptions;
@@ -888,12 +890,13 @@ reporting. A DAO can fund bounded swarm agreements without issuing a token.
 Financial claims and pooled investing require separately specified rights and
 authority; they are outside the initial service-harness implementation profile.
 
-The recommended first greenlight is for compatibility research and a capped
-single-agent earning loop, with this full vision as the destination. It includes
+The authorized implementation starts with compatibility research and targets a
+capped single-agent earning loop, with this full vision as the destination. It includes
 native D execution, durable memory, and the interfaces needed for later disputes
 and cooperation. Release of funds, deployment, and later milestones retain their
 explicit gates in [TODO.md](TODO.md).
 
-The owner should review the on-chain authority definition, immutable economic
+Release review covers the on-chain authority definition, immutable economic
 limits, first revenue product, dispute dependency, retention costs, and optional
-agichan transport boundary. Implementation remains pending that review.
+agichan transport boundary. M0 implementation evidence is recorded separately
+from those release decisions.

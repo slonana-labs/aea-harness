@@ -1,6 +1,8 @@
 # Work queue and review gates
 
-**Status:** proposed implementation queue; awaiting the owner's explicit greenlight.
+**Status:** implementation authorized; M0 is in progress. The bounded D core and
+offline SBF probe pass their checks; live runtime, custody and product gates remain
+open. [Implementation evidence](IMPLEMENTATION.md) records the exact scope.
 Estimates below are engineering effort for one experienced contributor,
 not a promised delivery date. External dependencies can dominate elapsed time.
 
@@ -8,8 +10,8 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 
 | Rank | Action | Impact | Effort / timing | Dependencies | Status |
 |---:|---|---|---|---|---|
-| 1 | Owner reviews this design/specification and greenlights a defined implementation scope | Establishes the authority and economic boundaries for all code | Review at owner's convenience | This committed review package | **Required gate; awaiting owner** |
-| 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | #1, authorized SDK/runtime access | Not started |
+| 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
+| 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 | Not started |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Not started |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
@@ -18,10 +20,10 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
 | 9 | M7: adversarial review, migration, capped pilot, evaluation | Tests survival and failure boundaries end to end | 5–10 days plus at least 7-day observation | M1–M6, explicit pilot budget/deployment authorization | Not started |
 
-The recommended first implementation authorization covers M0–M4. M5–M7 remain
+The owner has greenlit implementation; the initial scope follows M0–M4. M5–M7 remain
 part of the full vision and final acceptance, with their own dependency checks.
-No code implementation, deployment, paid oracle call, or funding is authorized
-by this document alone.
+Repository implementation is authorized. Deployment, paid oracle calls and funding
+retain separate budget and release gates.
 
 The [threat model](SELF_REVIEW.md) and [multisig design](MULTISIG.md) define release
 blockers. An unsupported mechanism is a gate failure, not an implied extension
@@ -58,10 +60,10 @@ rights/solvency/launch scopes, not additions to the bootstrap service budget.
 - [x] Define industry hypotheses, concrete service scenarios and evidence profiles.
 - [x] Specify a bounded reference service, funded matching, complete outcome ledger,
   ordered objective, calibration profile and human/machine interface contract.
-- [ ] Owner reviews and greenlights implementation.
+- [x] Owner reviews and greenlights implementation.
 
 Documentation validation, Git revision, and push status are reported with the
-review delivery. This checklist does not imply that the harness exists yet.
+review delivery. The M0 service probe does not imply that the autonomous harness exists yet.
 
 ## 3. M0 — prove the substrate
 
@@ -69,11 +71,16 @@ review delivery. This checklist does not imply that the harness exists yet.
 fixtures, and a funding worksheet. This milestone may revise the design if the
 runtime cannot meet its stated properties.
 
-- [ ] Obtain authorized D SDK, compatible LDC/SBF linker, and protocol fixtures;
-  pin versions, digests, and license/redistribution scope for dependencies.
-- [ ] Verify pure-core compilation under target constraints and actual SBF load;
-  inspect imports, mutable globals, stack/heap bounds, and fixed-array schemas.
-- [ ] Query network identity and feature accounts; bind a deployment manifest.
+- [x] Pin LDC, the SBF linker, copied linker script and license; compile the bounded
+  pure core and check imports/globals with a reproducible build receipt.
+- [ ] Audit SDK components needed for actual timer/oracle/account CPI fixtures.
+- [x] Verify the artifact and run 536 fixtures in SBF interpreter/JIT modes with
+  exact output checks, two stack-fill patterns and no heap.
+- [ ] Verify actual Slonana loader execution, account/CPI semantics and measured
+  worst-case resources; offline SBF execution does not satisfy this gate.
+- [x] Read pinned network identity and validate required feature-account owners
+  and activation slots; preserve timestamped evidence and rent quotes.
+- [ ] Bind an actual deployment manifest and recheck it before activation.
 - [ ] Verify timer register/fire/cancel CPIs, account privilege behavior, context,
   IDs, bond refunds, and behavior of failed one-shot and missed periodic fires.
 - [ ] Fit every proposed phase into the actual account and callback limits;
@@ -96,9 +103,11 @@ runtime cannot meet its stated properties.
 - [ ] Establish a first customer problem, quoted price, acceptance predicate,
   competitor/direct-tool baseline, and full-cost worksheet before planner work.
   Treat controlled-wallet payments as mechanics, not evidence of outside demand.
-- [ ] Build measured fixtures for [BoundedAggregateV1](FIRST_SERVICE.md), including
-  its 323-byte maximum input, 347-byte maximum output, malformed/overflow cases
-  and every outcome ledger. Keep these arithmetic inputs separate from measured costs.
+- [x] Implement and test [BoundedAggregateV1](FIRST_SERVICE.md), including its
+  323-byte maximum input, 347-byte maximum output, malformed/overflow cases and
+  independent expected outputs.
+- [ ] Exercise every financial outcome ledger against the eventual kernel and
+  measured Slonana costs; illustrative accounting is not runtime evidence.
 - [ ] Select exactly one of UC-01–03 for the commercial pilot. Record buyer, trigger, input rights, canonical
   deliverable, causal attribution, availability, liability cap, refund and evidence
   requirements. Prove these fit the account/compute/storage envelope.
@@ -390,7 +399,7 @@ that break measured assumptions reopen M0 for the affected capability.
 
 The final system is done only when these behaviors are implemented, measured,
 and honest about remaining dependencies. The current delivery is the review
-package alone; implementation begins after the owner's greenlight.
+package alone; the authorized M0 work must close its gates before dependent work.
 
 ### Product-specific acceptance queue
 

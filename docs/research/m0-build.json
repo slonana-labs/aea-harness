@@ -1,0 +1,55 @@
+{
+  "profile": "zero-account aggregate probe; no custody or autonomous runtime",
+  "toolchain": {
+    "profile": "M0 D betterC / SBF v0; not a live-runtime attestation",
+    "ldc": {
+      "version": "LDC - the LLVM D compiler (1.41.0):\n  based on DMD v2.111.0 and LLVM 20.1.5\n  built with LDC - the LLVM D compiler (1.41.0)",
+      "sha256": "2538125d1e25fcd0ebc633ac4ada2ea7a8c1dd83a86f543b64c29286d9e2f484",
+      "source": "https://github.com/ldc-developers/ldc/releases/tag/v1.41.0"
+    },
+    "linker": {
+      "version": "LLD 20.1.7 (https://github.com/anza-xyz/llvm-project.git 78496716176191b2dfb728e5e38501812e7467db) (compatible with GNU linkers)",
+      "sha256": "384b5aebae8bc709bc61ed558ea68eaa29731a54d0682180f9f26b26b769edbf",
+      "source": "https://github.com/anza-xyz/platform-tools/releases/tag/v1.52"
+    },
+    "linkerScript": {
+      "sha256": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380",
+      "sourceRepository": "https://github.com/slonana-labs/slonana.cpp",
+      "sourceCommit": "75bb6b25b1a6670cf243b0f4c5b43be05a8b612b",
+      "sourcePath": "examples/d-contracts/sbf-druntime/sbf.ld",
+      "license": "vendor/slonana/LICENSE"
+    },
+    "stackFrameBytes": 4096
+  },
+  "flags": [
+    "-betterC",
+    "-Oz",
+    "-boundscheck=off",
+    "-mtriple=bpfel-none-none",
+    "--bpf-stack-size=4096",
+    "-Isource",
+    "-i",
+    "--singleobj",
+    "-c",
+    "probes/aggregate_entry.d"
+  ],
+  "sourceDigests": {
+    "source/aea/aggregate.d": "cbe9a50fe1f9861b69260691a198d7ddb1ea6f0d2f403053b655fcd0931dbd7a",
+    "probes/aggregate_entry.d": "8baec5bd108de4525edd04aaf3a4a759d568e86107a948f8ca40e3cfb3634b55",
+    "vendor/slonana/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380",
+    "scripts/build-sbf.mjs": "49c44592c7a5001c3342dab22bc62cf00bae12d8dbeeb98c8d4322396e477f84",
+    "scripts/inspect-elf.mjs": "faf135e707db4760bb951d8cde82ad65f10c2abfc8966643d8b9710b74af7c4c"
+  },
+  "artifactSha256": "99ed27442c2b5d66bbec27e71253c260bff1827744e89ca9ed2356ce71108954",
+  "inspection": {
+    "bytes": 6544,
+    "textBytes": 4144,
+    "instructionSlots": 518,
+    "instructions": 517,
+    "imports": [
+      "sol_set_return_data"
+    ],
+    "mutableGlobals": false,
+    "indirectCalls": false
+  }
+}

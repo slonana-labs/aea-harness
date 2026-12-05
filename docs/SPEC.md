@@ -1,6 +1,8 @@
 # AEA Harness specification
 
-**Status:** proposed requirements, not an implemented ABI. Research baseline: 2026-12-05.
+**Status:** harness requirements and proposed ABI. The bounded service predicate
+and zero-account SBF probe are implemented; see [evidence](IMPLEMENTATION.md).
+The harness ABI and custody kernel are not implemented. Research baseline: 2026-12-05.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
 Existing Slonana wire formats are identified separately from proposed harness

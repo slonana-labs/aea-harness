@@ -1,0 +1,116 @@
+Slonana Software License, version 1.0
+
+Copyright (c) 2026 Rin Slonana. All rights reserved.
+
+This is not an open-source license. It covers the Software in whatever form
+You receive it, as source code or as a binary. Everything this License does
+not allow is reserved.
+
+All Slonana intellectual property is owned by the Licensor and is licensed
+under this License.
+
+
+1. Definitions
+
+"Licensor" is Rin Slonana.
+
+"Software" is the source code, build files, scripts, example programs,
+software development kit, documentation and other material in this
+repository, and any binary built from it.
+
+"Slonana Network" is the blockchain network whose genesis hash is
+91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n, and any other network the
+Licensor names as a Slonana Network at https://slonana.com/license.
+
+"You" is the person or organisation using the Software.
+
+
+2. What You may do, free of charge
+
+(a) Read and study. You may read, copy, compile and run the Software to
+    study it, review its security, test it, do research and develop with it,
+    in any setting that is not production use.
+
+(b) Run nodes. You may run the Software in production as a node of a Slonana
+    Network: a validator, a follower, an RPC or archive node, or the tools
+    that operate one. You may offer node, RPC and infrastructure services
+    for a Slonana Network to other people, paid or unpaid.
+
+(c) Build on Slonana. You may write, deploy and operate programs, agents,
+    applications and services that run on a Slonana Network or connect to
+    one. For that purpose You may use the development kit, the example
+    programs and the documentation, and You may copy parts of them into Your
+    own program. Your own program remains Yours and You may license it as
+    You choose; the copied parts stay under this License.
+
+(d) Modify. You may change the Software for the uses in (a), (b) and (c).
+
+(e) Share. You may give copies of the Software, changed or unchanged, to
+    other people for the uses in (a), (b) and (c), if You keep this License
+    and all copyright notices with every copy and do not offer it under
+    other terms.
+
+
+3. What needs the Licensor's written permission
+
+(a) Starting, running or operating any network that is not a Slonana
+    Network with the Software or a changed version of it. This includes a
+    separate chain, a fork, a sidechain, a rollup and a private network run
+    in production.
+
+(b) Offering the Software, a changed version of it, or a substantial part of
+    it to other people as a product or as a hosted or managed service that
+    competes with a Slonana Network or with the Licensor. Services for a
+    Slonana Network under 2(b) and 2(c) are not competing.
+
+(c) Using the Software in production in any way that section 2 does not
+    allow.
+
+(d) Using the names "Slonana" and "SLON" or the project's marks, except to
+    say truthfully that something runs on, connects to or is built for a
+    Slonana Network.
+
+Ask for permission through the contact published at
+https://slonana.com/license.
+
+
+4. Changes You send to the Licensor
+
+If You send a change to the Licensor to be included in the Software, You
+give the Licensor a permanent, worldwide, royalty-free right to use, change,
+publish and license that change, under this License or any other terms.
+
+
+5. Other people's code
+
+Parts of this repository come from other authors and carry their own
+notices and licenses. Those parts stay under their own terms, and this
+License does not limit rights You have under them.
+
+
+6. Ending
+
+Your rights under this License end at once if You break it. If it was Your
+first breach and You stop it within 30 days of being told about it, Your
+rights come back. Rights end for good on a second breach. When Your rights
+end You must stop every use that needs them.
+
+
+7. No warranty, limit of liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NONINFRINGEMENT. TO THE EXTENT
+THE LAW ALLOWS, THE LICENSOR IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR ITS USE, INCLUDING LOSS OF FUNDS, STAKE,
+REWARDS OR DATA.
+
+
+8. General
+
+This License is the whole agreement about the Software between You and the
+Licensor, unless You have a separate written agreement signed by the
+Licensor. If a court finds part of it cannot be enforced, the rest stays in
+force. The Licensor may publish later versions of this License; a version
+of the Software stays under the License it was published with.
