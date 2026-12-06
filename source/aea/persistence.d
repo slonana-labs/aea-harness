@@ -100,19 +100,8 @@ private ulong reconcileReceipts(ref const AgentState state, ref const ReceiptHea
 
 /// Exact roles: core, complete action record, receipt page, System-owned treasury,
 /// then optional administrative signer. No aliased roles or extra accounts.
-private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system nothrow @nogc
+private ulong validateRoles(const(ubyte)[] bytes, ref const Frame frame) @safe pure nothrow @nogc
 {
-    output.frame = Frame.init;
-    output.state = AgentState.init;
-    output.context = ReceiptContext.init;
-    output.head = ReceiptHead.init;
-    output.snapshot = SnapshotView.init;
-    output.cash = 0;
-    output.adminAuthorized = false;
-    Frame frame;
-    const decoded = decodeFrame(bytes, EnvelopeProfile.standard, frame);
-    if (decoded != DecodeStatus.ok)
-        return cast(ulong) decoded;
     if (frame.count != 4 && frame.count != 5)
         return PersistenceStatus.account;
     foreach (size_t i; 0 .. frame.count)
@@ -132,6 +121,25 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
         return PersistenceStatus.account;
     if (treasury.dataLength != 0)
         return PersistenceStatus.account;
+    return 0;
+}
+
+private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system nothrow @nogc
+{
+    output.frame = Frame.init;
+    output.state = AgentState.init;
+    output.context = ReceiptContext.init;
+    output.head = ReceiptHead.init;
+    output.snapshot = SnapshotView.init;
+    output.cash = 0;
+    output.adminAuthorized = false;
+    Frame frame;
+    const decoded = decodeFrame(bytes, EnvelopeProfile.standard, frame);
+    if (decoded != DecodeStatus.ok)
+        return cast(ulong) decoded;
+    const roles = validateRoles(bytes, frame);
+    if (roles != 0)
+        return roles;
     const(ubyte)[] coreData, journalData, pageData;
     accountData(bytes, frame, 0, coreData);
     accountData(bytes, frame, 1, journalData);
@@ -168,7 +176,7 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
     const reconciled = reconcileReceipts(output.state, output.head);
     if (reconciled != 0)
         return reconciled;
-    output.cash = read64(bytes, treasury.lamportsOffset);
+    output.cash = read64(bytes, frame.accounts[3].lamportsOffset);
     if (frame.count == 5)
         output.adminAuthorized = frame.accounts[4].signer && keyMatches(bytes, frame, 4, core.admin);
     output.frame = frame;
@@ -236,12 +244,21 @@ private ulong decodeCommand(const(ubyte)[] bytes, ref const Loaded loaded, ref I
 
 private bool permitsEffect(EffectPhase phase, FxTag effect) @safe pure nothrow @nogc
 {
-    if (phase > EffectPhase.core || effect > FxTag.provisionAccount)
+    if (phase > EffectPhase.core || effect > FxTag.persistDiscovery)
         return false;
     final switch (phase)
     {
     case EffectPhase.start:
-        return effect != FxTag.provisionAccount;
+        final switch (effect)
+        {
+        case FxTag.appendReceipt:
+        case FxTag.persistJournal:
+        case FxTag.persistCore:
+            return true;
+        case FxTag.provisionAccount:
+        case FxTag.persistDiscovery:
+            return false;
+        }
     case EffectPhase.receipt:
         return effect == FxTag.persistJournal;
     case EffectPhase.journal:
@@ -264,6 +281,65 @@ private bool validCoreSuccessor(ref const Core before, ref const Core after)
     return true;
 }
 
+private bool validAppend(ref const AgentState before, ref const Plan!AgentState plan, ref const Fx effect)
+@safe pure nothrow @nogc
+{
+    if (before.core.reserved != 0)
+        return false;
+    if (before.journal.phase != Phase.terminal || plan.state.core.phase != Phase.idle)
+        return false;
+    if (effect.a != before.journal.sequence || effect.b != before.core.archivedSequence)
+        return false;
+    return plan.state.core.archivedSequence == before.journal.sequence;
+}
+
+private bool validJournalEffect(ref const Journal before, ref const Journal after, ref const Fx effect)
+@safe pure nothrow @nogc
+{
+    if (before.revision == ulong.max)
+        return false;
+    if (effect.a != before.revision + 1 || effect.b != before.revision)
+        return false;
+    return after.revision == effect.a;
+}
+
+/// Match a single effect only after checking its position in the effect sequence.
+private bool auditEffect(ref const AgentState before, ref const Plan!AgentState plan, size_t i,
+        ref EffectPhase phase, ref Writes output) @safe pure nothrow @nogc
+{
+    ref const Fx effect = plan.effects[i];
+    // This local guard also prevents the SBF compiler emitting a switch assertion.
+    if (effect.tag > FxTag.persistDiscovery)
+        return false;
+    if (!permitsEffect(phase, effect.tag))
+        return false;
+    final switch (effect.tag)
+    {
+    case FxTag.provisionAccount:
+    case FxTag.persistDiscovery:
+        return false;
+    case FxTag.appendReceipt:
+        if (!validAppend(before, plan, effect))
+            return false;
+        phase = EffectPhase.receipt;
+        output.receipt = true;
+        return true;
+    case FxTag.persistJournal:
+        if (!validJournalEffect(before.journal, plan.state.journal, effect))
+            return false;
+        phase = EffectPhase.journal;
+        output.journal = true;
+        return true;
+    case FxTag.persistCore:
+        if (i != plan.effectCount - 1)
+            return false;
+        if (effect.a != plan.state.core.revision || effect.b != before.core.revision)
+            return false;
+        phase = EffectPhase.core;
+        return true;
+    }
+}
+
 /// The interpreter accepts exactly one lifecycle transition per transaction.
 /// Generic composition remains available, but intermediate persistence effects
 /// cannot silently collapse into a single final state at this boundary.
@@ -280,48 +356,8 @@ private bool auditEffects(ref const AgentState before, ref const Plan!AgentState
     EffectPhase phase;
     foreach (size_t i; 0 .. plan.effectCount)
     {
-        ref const Fx effect = plan.effects[i];
-        // Keep the wire-tag guard in this function: the SBF backend cannot
-        // infer its range from a separately compiled matching helper.
-        if (effect.tag > FxTag.provisionAccount)
+        if (!auditEffect(before, plan, i, phase, output))
             return false;
-        if (!permitsEffect(phase, effect.tag))
-            return false;
-        final switch (effect.tag)
-        {
-        case FxTag.provisionAccount:
-        case FxTag.persistDiscovery:
-            return false; // These effects have separate authenticated interpreters.
-        case FxTag.appendReceipt:
-            if (before.core.reserved != 0)
-                return false;
-            if (before.journal.phase != Phase.terminal || plan.state.core.phase != Phase.idle)
-                return false;
-            if (effect.a != before.journal.sequence || effect.b != before.core.archivedSequence)
-                return false;
-            if (plan.state.core.archivedSequence != before.journal.sequence)
-                return false;
-            phase = EffectPhase.receipt;
-            output.receipt = true;
-            break;
-        case FxTag.persistJournal:
-            if (before.journal.revision == ulong.max)
-                return false;
-            if (effect.a != before.journal.revision + 1 || effect.b != before.journal.revision)
-                return false;
-            if (plan.state.journal.revision != effect.a)
-                return false;
-            phase = EffectPhase.journal;
-            output.journal = true;
-            break;
-        case FxTag.persistCore:
-            if (i != plan.effectCount - 1)
-                return false;
-            if (effect.a != plan.state.core.revision || effect.b != before.core.revision)
-                return false;
-            phase = EffectPhase.core;
-            break;
-        }
     }
     if (phase != EffectPhase.core)
         return false;

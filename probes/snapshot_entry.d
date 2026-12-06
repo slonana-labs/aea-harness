@@ -24,13 +24,22 @@ private enum size_t snapshotAt = 17 + coreBytes + journalBytes;
 private enum size_t recordAt = snapshotAt + snapshotBytes;
 private enum size_t instructionBytes = recordAt + actionRecordBytes;
 
+private struct Context
+{
+    AgentState state;
+    SnapshotView view;
+    ubyte[32] digest, actionId;
+}
+
 private ulong run(ubyte[] bytes, ref const ubyte[32] program, ref ubyte[coreBytes + journalBytes + 64] output,
         ref size_t outputLength) @system nothrow @nogc
 {
     outputLength = 0;
     if (bytes.length != instructionBytes || bytes[0] > 2)
         return SnapshotStatus.shape;
-    ubyte[32] digest, actionId;
+    Context context;
+    ref ubyte[32] digest = context.digest;
+    ref ubyte[32] actionId = context.actionId;
     const snapshot = bytes[snapshotAt .. recordAt];
     if (bytes[0] == 0)
     {
@@ -42,10 +51,10 @@ private ulong run(ubyte[] bytes, ref const ubyte[32] program, ref ubyte[coreByte
         outputLength = 64;
         return 0;
     }
-    AgentState state;
+    ref AgentState state = context.state;
     if (decodeCore(bytes[17 .. 17 + coreBytes], state.core) != StateStatus.ok)
         return SnapshotStatus.shape;
-    SnapshotView view;
+    ref SnapshotView view = context.view;
     if (bytes[0] == 2)
     {
         ActionLoad loaded;
@@ -62,29 +71,9 @@ private ulong run(ubyte[] bytes, ref const ubyte[32] program, ref ubyte[coreByte
     }
     else
     {
-        if (decodeJournal(bytes[17 + coreBytes .. snapshotAt], state.journal) != StateStatus.ok)
-            return SnapshotStatus.shape;
-        auto status = commitSnapshot(snapshot, program, digest, actionId);
-        if (status != SnapshotStatus.ok)
+        const status = prepareSnapshot(bytes, program, context);
+        if (status != 0)
             return status;
-        status = inspectSnapshot(snapshot, view);
-        if (status != SnapshotStatus.ok)
-            return status;
-        Instruction instruction;
-        instruction.op = Op.prepare;
-        instruction.slot = read64(bytes, 1);
-        instruction.cash = read64(bytes, 9);
-        status = admissionIntent(view, state.core, digest, instruction.slot, instruction.intent);
-        if (status != SnapshotStatus.ok)
-            return status;
-        Result!(Plan!AgentState) result;
-        agentHandler(state, instruction, result);
-        const error = result.match!((SlonError e) => e.detail, (ref const Plan!AgentState plan) {
-            state = plan.state;
-            return 0UL;
-        });
-        if (error != 0)
-            return error;
     }
     if (encodeCore(state.core, output[0 .. coreBytes]) != StateStatus.ok)
         return SnapshotStatus.shape;
@@ -116,4 +105,38 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
     if (status == 0)
         sol_set_return_data(output.ptr, length);
     return status;
+}
+
+private ulong prepareSnapshot(ubyte[] bytes, ref const ubyte[32] program, ref Context context)
+@system nothrow @nogc
+{
+    ref AgentState state = context.state;
+    ref SnapshotView view = context.view;
+    ref ubyte[32] digest = context.digest;
+    ref ubyte[32] actionId = context.actionId;
+    const snapshot = bytes[snapshotAt .. recordAt];
+    if (decodeJournal(bytes[17 + coreBytes .. snapshotAt], state.journal) != StateStatus.ok)
+        return SnapshotStatus.shape;
+    auto status = commitSnapshot(snapshot, program, digest, actionId);
+    if (status != SnapshotStatus.ok)
+        return status;
+    status = inspectSnapshot(snapshot, view);
+    if (status != SnapshotStatus.ok)
+        return status;
+    Instruction instruction;
+    instruction.op = Op.prepare;
+    instruction.slot = read64(bytes, 1);
+    instruction.cash = read64(bytes, 9);
+    status = admissionIntent(view, state.core, digest, instruction.slot, instruction.intent);
+    if (status != SnapshotStatus.ok)
+        return status;
+    Result!(Plan!AgentState) result;
+    agentHandler(state, instruction, result);
+    const error = result.match!((SlonError e) => e.detail, (ref const Plan!AgentState plan) {
+        state = plan.state;
+        return 0UL;
+    });
+    if (error != 0)
+        return error;
+    return 0;
 }

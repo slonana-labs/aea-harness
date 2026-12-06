@@ -26,27 +26,7 @@ extern (C) ulong sol_invoke_signed_c(const(SolInstruction)* ix, SolAccountInfo* 
         const(SolSigner)* signers, ulong signerCount) nothrow @nogc
 {
     ++calls;
-    assert(ix.count == (mode == 7 ? 2 : 1) && ix.length == 2 && ix.data[0] == 7 && ix.data[1] == 9);
-    foreach (i; 0 .. 32)
-    {
-        assert(ix.program[i] == 2);
-        assert(ix.accounts[0].key[i] == 1);
-    }
-    assert(ix.accounts[0].signer == (mode == 9 ? 0 : 1) && ix.accounts[0].writable == (mode == 9 ? 0 : 1));
-    assert(count == 3 && signerCount == (mode >= 8 ? 0 : mode == 7 ? 2 : 1));
-    if (signerCount)
-        assert(signers[0].count == 2);
-    if (mode == 7)
-    {
-        assert(signers[1].count == 2 && ix.accounts[1].signer == 1 && ix.accounts[1].writable == 1);
-        foreach (i; 0 .. 32)
-            assert(ix.accounts[1].key[i] == 3);
-    }
-    assert(infos[0].length == 7 && infos[0].writable == 1 && infos[0].signer == (mode == 8 ? 1 : 0));
-    assert(infos[1].executable == 1 && infos[1].writable == 0 && infos[2].length == 9);
-    assert(infos[0].lamports == infos[0].data - 16 && infos[0].owner == infos[0].data - 48);
-    foreach (i; 0 .. 6)
-        assert(ix.accounts[0].padding[i] == 0);
+    checkInvocation(ix, infos, count, signers, signerCount);
     if (mode == 1)
     {
         foreach (i; 0 .. 19)
@@ -128,9 +108,92 @@ int main()
                     .init);
         cases++;
     }
+    cases += rejectedRequests(bytes, layout, req);
+    foreach (m; 7 .. 10)
+    {
+        auto input = bytes.dup;
+        auto changed = req;
+        AccountLayout local = layout;
+        calls = 0;
+        derivations = 0;
+        mode = m;
+        if (m == 7)
+        {
+            changed.count = 2;
+            changed.accounts[1] = changed.accounts[0];
+            changed.accounts[1].index = 2;
+            changed.accounts[1].key[] = 3;
+            changed.accounts[1].owner[] = 42;
+            changed.signerCount = 2;
+            changed.signers[1] = changed.signers[0];
+            changed.signers[1].accountIndex = 2;
+            changed.signers[1].seeds[0][0 .. 3] = cast(ubyte[])[21, 22, 23];
+            changed.signers[1].seeds[1][0] = 253;
+        }
+        else
+        {
+            changed.signerCount = 0;
+            if (m == 8)
+            {
+                input[9] = 1;
+                assert(captureLayout(input, EnvelopeProfile.standard, local) == DecodeStatus.ok);
+            }
+            else
+            {
+                changed.accounts[0].signer = false;
+                changed.accounts[0].writable = false;
+            }
+        }
+        auto before = input.dup;
+        assert(invoke(input, local, changed, result) == CpiStatus.ok && calls == 1 && result.invoked);
+        assert(derivations == (m == 7 ? 2 : 0) && input == before);
+        cases++;
+    }
+    Frame frame;
+    auto native = req;
+    native.targetIndex = nativeTarget;
+    native.targetKey[] = 0;
+    assert(preflight(bytes, layout, native, frame) == CpiStatus.ok);
+    writeln("PASS ", cases,
+            " CPI cases; C layouts, seed descriptors, exact bindings, " ~
+            "permission rejection and post-CPI refresh");
+    writeln("Native syscalls are ABI-checking test doubles; no runtime authorization or PDA cryptography is claimed.");
+    return 0;
+}
+
+private void checkInvocation(const(SolInstruction)* ix, SolAccountInfo* infos, ulong count,
+        const(SolSigner)* signers, ulong signerCount) nothrow @nogc
+{
+    assert(ix.count == (mode == 7 ? 2 : 1) && ix.length == 2 && ix.data[0] == 7 && ix.data[1] == 9);
+    foreach (i; 0 .. 32)
+    {
+        assert(ix.program[i] == 2);
+        assert(ix.accounts[0].key[i] == 1);
+    }
+    assert(ix.accounts[0].signer == (mode == 9 ? 0 : 1) && ix.accounts[0].writable == (mode == 9 ? 0 : 1));
+    assert(count == 3 && signerCount == (mode >= 8 ? 0 : mode == 7 ? 2 : 1));
+    if (signerCount)
+        assert(signers[0].count == 2);
+    if (mode == 7)
+    {
+        assert(signers[1].count == 2 && ix.accounts[1].signer == 1 && ix.accounts[1].writable == 1);
+        foreach (i; 0 .. 32)
+            assert(ix.accounts[1].key[i] == 3);
+    }
+    assert(infos[0].length == 7 && infos[0].writable == 1 && infos[0].signer == (mode == 8 ? 1 : 0));
+    assert(infos[1].executable == 1 && infos[1].writable == 0 && infos[2].length == 9);
+    assert(infos[0].lamports == infos[0].data - 16 && infos[0].owner == infos[0].data - 48);
+    foreach (i; 0 .. 6)
+        assert(ix.accounts[0].padding[i] == 0);
+}
+
+private size_t rejectedRequests(ubyte[] bytes, ref const AccountLayout layout, ref const CpiRequest req)
+{
+    CpiResult result;
+    size_t cases;
     foreach (variant; 0 .. 14)
     {
-        auto changed = req;
+        CpiRequest changed = req;
         CpiStatus expected;
         switch (variant)
         {
@@ -205,54 +268,5 @@ int main()
         assert(input == bytes && result.frame == Frame.init);
         cases++;
     }
-    foreach (m; 7 .. 10)
-    {
-        auto input = bytes.dup;
-        auto changed = req;
-        AccountLayout local = layout;
-        calls = 0;
-        derivations = 0;
-        mode = m;
-        if (m == 7)
-        {
-            changed.count = 2;
-            changed.accounts[1] = changed.accounts[0];
-            changed.accounts[1].index = 2;
-            changed.accounts[1].key[] = 3;
-            changed.accounts[1].owner[] = 42;
-            changed.signerCount = 2;
-            changed.signers[1] = changed.signers[0];
-            changed.signers[1].accountIndex = 2;
-            changed.signers[1].seeds[0][0 .. 3] = cast(ubyte[])[21, 22, 23];
-            changed.signers[1].seeds[1][0] = 253;
-        }
-        else
-        {
-            changed.signerCount = 0;
-            if (m == 8)
-            {
-                input[9] = 1;
-                assert(captureLayout(input, EnvelopeProfile.standard, local) == DecodeStatus.ok);
-            }
-            else
-            {
-                changed.accounts[0].signer = false;
-                changed.accounts[0].writable = false;
-            }
-        }
-        auto before = input.dup;
-        assert(invoke(input, local, changed, result) == CpiStatus.ok && calls == 1 && result.invoked);
-        assert(derivations == (m == 7 ? 2 : 0) && input == before);
-        cases++;
-    }
-    Frame frame;
-    auto native = req;
-    native.targetIndex = nativeTarget;
-    native.targetKey[] = 0;
-    assert(preflight(bytes, layout, native, frame) == CpiStatus.ok);
-    writeln("PASS ", cases,
-            " CPI cases; C layouts, seed descriptors, exact bindings, " ~
-            "permission rejection and post-CPI refresh");
-    writeln("Native syscalls are ABI-checking test doubles; no runtime authorization or PDA cryptography is claimed.");
-    return 0;
+    return cases;
 }

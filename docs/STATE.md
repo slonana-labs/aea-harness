@@ -225,7 +225,7 @@ unknown mode/phase/outcome byte, and reload returned bytes between lifecycle
 steps. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 26,393 instructions in the D test interpreter, not chain CU.
+The observed maximum is 26,694 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

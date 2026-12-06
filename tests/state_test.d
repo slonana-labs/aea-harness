@@ -184,68 +184,7 @@ int main()
     cases++;
     assert(setPaused(c, false) == 0);
     restart(c, j);
-    // Rejections must preserve both records byte-for-byte, including counters.
-    foreach (variant; 0 .. 11)
-    {
-        auto a = c;
-        auto b = j;
-        auto i = intent;
-        ulong slot = 105, cash = 200;
-        StateStatus wanted;
-        switch (variant)
-        {
-        case 0:
-            i.sequence = 2;
-            wanted = StateStatus.stale;
-            break;
-        case 1:
-            i.policyEpoch = 2;
-            wanted = StateStatus.stale;
-            break;
-        case 2:
-            i.maximumDebit = 81;
-            wanted = StateStatus.budget;
-            break;
-        case 3:
-            cash = 149;
-            wanted = StateStatus.budget;
-            break;
-        case 4:
-            i.maximumLocked = ulong.max;
-            wanted = StateStatus.overflow;
-            break;
-        case 5:
-            i.earliestSlot = 104;
-            wanted = StateStatus.deadline;
-            break;
-        case 6:
-            i.deadlineSlot = 1101;
-            wanted = StateStatus.deadline;
-            break;
-        case 7:
-            i.commitment[] = 0;
-            wanted = StateStatus.invalid;
-            break;
-        case 8:
-            a.receiptSlots = 0;
-            wanted = StateStatus.capacity;
-            break;
-        case 9:
-            a.revision = ulong.max;
-            wanted = StateStatus.overflow;
-            break;
-        case 10:
-            slot = 99;
-            wanted = StateStatus.stale;
-            break;
-        default:
-            assert(0);
-        }
-        auto before = a;
-        auto previous = b;
-        unchanged(prepare(a, b, i, slot, cash), wanted, before, previous, a, b);
-        cases++;
-    }
+    cases += preparationRejections(c, j, intent);
     assert(prepare(c, j, intent, 105, 200) == 0);
     restart(c, j);
     assert(c.reserved == 50 && c.nextSequence == 2 && c.receiptSlots == 15 && freeCash(c, 200) == 50);
@@ -329,43 +268,7 @@ int main()
     intent.deadlineSlot = 501;
     unchanged(prepare(c, j, intent, 500, 1000), StateStatus.capacity, oldc, oldj, c, j);
     cases++;
-    // Configuration cannot erase cumulative spend, change window geometry,
-    // extend the mandate or bypass the currently consumed window budget.
-    assert(setPaused(c, true) == 0);
-    Policy p;
-    p.hash[] = 10;
-    p.reserveFloor = 100;
-    p.actionCap = 80;
-    p.windowCap = 120;
-    p.windowSlots = 20;
-    p.lastAdmission = 900;
-    p.mandateEnd = 1000;
-    assert(configure(c, p, 500) == 0 && c.totalSpent == 400 && c.totalEarned == 640 && c.policyEpoch == 2);
-    foreach (v; 0 .. 4)
-    {
-        auto bad = p;
-        switch (v)
-        {
-        case 0:
-            bad.mandateEnd = 1100;
-            break;
-        case 1:
-            bad.lastAdmission = 950;
-            break;
-        case 2:
-            bad.windowSlots = 1;
-            break;
-        case 3:
-            bad.windowCap = 1;
-            bad.actionCap = 1;
-            break;
-        default:
-            assert(0);
-        }
-        oldc = c;
-        assert(configure(c, bad, 500) != 0 && c == oldc);
-        cases++;
-    }
+    cases += configurationChecks(c);
     cases += boundaryChecks(success);
     writeln("PASS ", cases,
             " state cases; golden layouts, restart, reservations, deadlines, " ~
@@ -453,6 +356,117 @@ private size_t boundaryChecks(ref const Settlement success)
         cases++;
         assert(coordinate(a, ulong.max, ulong.max) == 0 && a.mode == Mode.windDown);
         assert(a.windowStart <= ulong.max && ulong.max - a.windowStart < 20);
+        cases++;
+    }
+    return cases;
+}
+
+private size_t preparationRejections(ref const Core c, ref const Journal j, ref const Intent intent)
+{
+    size_t cases;
+    // Rejections must preserve both records byte-for-byte, including counters.
+    foreach (variant; 0 .. 11)
+    {
+        Core a = c;
+        Journal b = j;
+        Intent i = intent;
+        ulong slot = 105, cash = 200;
+        StateStatus wanted;
+        switch (variant)
+        {
+        case 0:
+            i.sequence = 2;
+            wanted = StateStatus.stale;
+            break;
+        case 1:
+            i.policyEpoch = 2;
+            wanted = StateStatus.stale;
+            break;
+        case 2:
+            i.maximumDebit = 81;
+            wanted = StateStatus.budget;
+            break;
+        case 3:
+            cash = 149;
+            wanted = StateStatus.budget;
+            break;
+        case 4:
+            i.maximumLocked = ulong.max;
+            wanted = StateStatus.overflow;
+            break;
+        case 5:
+            i.earliestSlot = 104;
+            wanted = StateStatus.deadline;
+            break;
+        case 6:
+            i.deadlineSlot = 1101;
+            wanted = StateStatus.deadline;
+            break;
+        case 7:
+            i.commitment[] = 0;
+            wanted = StateStatus.invalid;
+            break;
+        case 8:
+            a.receiptSlots = 0;
+            wanted = StateStatus.capacity;
+            break;
+        case 9:
+            a.revision = ulong.max;
+            wanted = StateStatus.overflow;
+            break;
+        case 10:
+            slot = 99;
+            wanted = StateStatus.stale;
+            break;
+        default:
+            assert(0);
+        }
+        auto before = a;
+        auto previous = b;
+        unchanged(prepare(a, b, i, slot, cash), wanted, before, previous, a, b);
+        cases++;
+    }
+    return cases;
+}
+
+private size_t configurationChecks(ref Core c)
+{
+    size_t cases;
+    // Configuration cannot erase cumulative spend, change window geometry,
+    // extend the mandate or bypass the currently consumed window budget.
+    assert(setPaused(c, true) == 0);
+    Policy p;
+    p.hash[] = 10;
+    p.reserveFloor = 100;
+    p.actionCap = 80;
+    p.windowCap = 120;
+    p.windowSlots = 20;
+    p.lastAdmission = 900;
+    p.mandateEnd = 1000;
+    assert(configure(c, p, 500) == 0 && c.totalSpent == 400 && c.totalEarned == 640 && c.policyEpoch == 2);
+    foreach (v; 0 .. 4)
+    {
+        auto bad = p;
+        switch (v)
+        {
+        case 0:
+            bad.mandateEnd = 1100;
+            break;
+        case 1:
+            bad.lastAdmission = 950;
+            break;
+        case 2:
+            bad.windowSlots = 1;
+            break;
+        case 3:
+            bad.windowCap = 1;
+            bad.actionCap = 1;
+            break;
+        default:
+            assert(0);
+        }
+        const oldc = c;
+        assert(configure(c, bad, 500) != 0 && c == oldc);
         cases++;
     }
     return cases;

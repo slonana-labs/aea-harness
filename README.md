@@ -38,7 +38,8 @@ make inspect-network  # read-only genesis, feature-account and rent checks
 See [build requirements](docs/IMPLEMENTATION.md#build-and-run) for the pinned tools.
 The [development guide](docs/DEVELOPMENT.md) defines Slonad composition, exhaustive
 matching, effect boundaries and the formatter/linter installation. Formatting and
-function-complexity checks cover production D, probes, tests and host tools.
+function-complexity checks cover production D, probes, tests and host tools, with
+a maximum complexity of 30 per function and no module exclusions.
 Build orchestration, fixtures, ELF checks and the RPC inspector are D too; no
 Node, JavaScript, Rust or Cargo dependency is required.
 

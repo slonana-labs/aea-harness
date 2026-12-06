@@ -1,24 +1,24 @@
 {
-    "artifactSha256": "cfd7cefceba1ab6167a15f54a8b838b4dff9a91c931be1dd86109444489915ec",
-    "capturedAt": "2026-12-06T05:46:54.0959982Z",
+    "artifactSha256": "0fe27789406340c2cc8b7cd0fc2be2d307a230c5e6ebd0abf9683c54b2cd65b6",
+    "capturedAt": "2026-12-06T06:01:41.701687Z",
     "durableCursorImplemented": false,
     "executableControlProven": false,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 14123,
+    "maximum_vm_instructions": 14134,
     "runs": 1746,
     "sourceDigests": {
         ".editorconfig": "e563e5111b8db2b6a7d8e58267929963c3b0b7d52c2e13b58a27dc62ed2045ba",
         "docs\/research\/registry-live.json": "7f16eb85bdb4dc77587827b982560bdd4577fc321fa3e63bd3857a7059d259dd",
-        "dscanner.ini": "d39656b15a0a948b5246d54b1324187d6889892185d268a6f53d6444e92e8e11",
+        "dscanner.ini": "97ff56d70fd44341e5baa76feb8dc644330ff69291e9ce1f677050def9ab7434",
         "tests\/registry_test.d": "7f9cbc96cfade17ba39cf73afe26ae3967e0b1b0768d1636be05d2d85753de89",
-        "tests\/style_test.d": "30b998eed2b5811e82c5b4f5ee4d3013345038ea37289f77dd91124ccac68daa",
+        "tests\/style_test.d": "3ab617eb5bde3f0849162903d4da40ac8377a279a2b8837a5d027f5c4ea846e4",
         "tools\/aea.d": "64f0c9e36006594bfbc2cd120c6a260c35a596dacc8a7e0b88abb3f281ccf065",
-        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/registry_checks.d": "96cf2c8ae79adb4769abf33f002d1720a983bbcf90ff372ed016cb3cff69ce45",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
         "tools\/host\/style.d": "40655c1b3b1e696e3ccccbd279c0af8e3cb1b4885f1a47ff701988d632a1eaec",
-        "tools\/host\/vm.d": "f20215d7538877871a12dd3004de1a5ad7f89eaf27954cb4c48e5a8022024ef6"
+        "tools\/host\/vm.d": "7ea88e6699196227efcccd63098eced0c16eec5e4ebbb05c7402d1b60c8a5f94"
     },
     "stackFill": [
         0,

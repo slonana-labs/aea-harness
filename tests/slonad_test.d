@@ -137,7 +137,7 @@ private size_t effectBoundaries()
     return checks;
 }
 
-int main()
+private size_t algebraChecks()
 {
     size_t checks = effectBoundaries();
     Result!ulong uninitialized;
@@ -178,6 +178,12 @@ int main()
             (ref const Plan!Counter _) => false), "bounded effect overflow");
     checks += 2;
 
+    return checks;
+}
+
+private size_t lifecycleChecks()
+{
+    size_t checks;
     const original = initial();
     foreach (tag; cast(uint) Op.coordinate + 1 .. 256)
     {
@@ -255,6 +261,12 @@ int main()
         assert(plan.state.journal.phase == Phase.idle);
     });
     checks += 7;
+    return checks;
+}
+
+int main()
+{
+    const checks = algebraChecks() + lifecycleChecks();
     writeln("PASS ", checks,
             " Slonad checks: identities, associativity, total errors, " ~
             "bounded effects and immutable state");

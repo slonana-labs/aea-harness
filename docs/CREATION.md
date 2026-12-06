@@ -232,7 +232,7 @@ The [discovery PDA vector](research/discovery-pda.json) identifies its own offli
 CLI build and seeds. No wallet or network access is used by either derivation.
 
 The current suite has 294 pure checks and 154 compiled executions. The largest
-creation run uses 390,377 D-VM instructions under a separate 1,000,000-instruction
+creation run uses 389,120 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 

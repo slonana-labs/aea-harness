@@ -45,10 +45,8 @@ DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref Ac
     return DecodeStatus.ok;
 }
 
-private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayout layout,
-        size_t index, ref AccountView output)
+private DecodeStatus validatePlacement(const(ubyte)[] bytes, ref const AccountView old)
 {
-    ref const AccountView old = layout.original.accounts[index];
     const at = old.recordOffset;
     if (old.dataLength > maxAccountData || !fits(bytes, at, 88))
         return DecodeStatus.malformed;
@@ -62,6 +60,19 @@ private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayou
         return DecodeStatus.malformed;
     if (!fits(bytes, old.rentOffset, 8))
         return DecodeStatus.malformed;
+    return DecodeStatus.ok;
+}
+
+private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayout layout,
+        size_t index, ref AccountView output)
+{
+    ref const AccountView old = layout.original.accounts[index];
+    const placement = validatePlacement(bytes, old);
+    if (placement != DecodeStatus.ok)
+        return placement;
+    const at = old.recordOffset;
+    const size_t padding = (8 - old.dataLength % 8) % 8;
+    const size_t allocated = old.dataLength + reallocBytes;
     if (bytes[at] != 255 || bytes[at + 1] != cast(ubyte) old.signer)
         return DecodeStatus.binding;
     if (bytes[at + 2] != cast(ubyte) old.writable || bytes[at + 3] != cast(ubyte) old.executable)
@@ -106,18 +117,9 @@ private DecodeStatus validateEnvelope(const(ubyte)[] bytes, ref const AccountLay
     return DecodeStatus.ok;
 }
 
-/// Refresh mutable lengths at their ORIGINAL positions. A callee can change data
-/// lengths and owners, but cannot move subsequent records or alter caller flags.
-/// This validates structure/identity; application postconditions still decide
-/// whether changed data, owners or balances are acceptable for this operation.
-DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+private DecodeStatus refreshAccounts(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame frame)
 {
-    output = Frame.init;
     ref const Frame original = layout.original;
-    const envelopeStatus = validateEnvelope(bytes, layout);
-    if (envelopeStatus != DecodeStatus.ok)
-        return envelopeStatus;
-    Frame frame = original;
     size_t at = 8;
     foreach (size_t i; 0 .. original.count)
     {
@@ -146,7 +148,13 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
     }
     if (at != original.instructionOffset - 8)
         return DecodeStatus.malformed;
-    at = original.baseEnd;
+    return DecodeStatus.ok;
+}
+
+private DecodeStatus validateTrailer(const(ubyte)[] bytes, ref const AccountLayout layout)
+{
+    ref const Frame original = layout.original;
+    size_t at = original.baseEnd;
     if (layout.profile > EnvelopeProfile.slonanaPointers)
         return DecodeStatus.malformed;
     final switch (layout.profile)
@@ -171,6 +179,26 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
     }
     if (at != bytes.length)
         return DecodeStatus.trailing;
+    return DecodeStatus.ok;
+}
+
+/// Refresh mutable lengths at their ORIGINAL positions. A callee can change data
+/// lengths and owners, but cannot move subsequent records or alter caller flags.
+/// This validates structure/identity; application postconditions still decide
+/// whether changed data, owners or balances are acceptable for this operation.
+DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+{
+    output = Frame.init;
+    auto status = validateEnvelope(bytes, layout);
+    if (status != DecodeStatus.ok)
+        return status;
+    Frame frame = layout.original;
+    status = refreshAccounts(bytes, layout, frame);
+    if (status != DecodeStatus.ok)
+        return status;
+    status = validateTrailer(bytes, layout);
+    if (status != DecodeStatus.ok)
+        return status;
     output = frame;
     return DecodeStatus.ok;
 }

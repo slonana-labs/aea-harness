@@ -83,71 +83,62 @@ private bool zero(const(ubyte)[] b, size_t at, size_t n)
     return true;
 }
 
-/// Output is cleared on failure. Views contain offsets, never host pointers.
-/// The serialized input must remain unchanged while a validated view is used.
-DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+/// Decode one record into a local frame. Earlier records alone may be aliases.
+private DecodeStatus decodeAccount(const(ubyte)[] bytes, size_t i, ref size_t at, ref Frame frame)
 {
-    output = Frame.init;
-    if (profile != EnvelopeProfile.standard && profile != EnvelopeProfile.slonanaPointers)
-        return DecodeStatus.malformed;
-    if (!available(bytes, 0, 8))
+    if (!available(bytes, at, 8))
         return DecodeStatus.truncated;
-    const ulong count = read64(bytes, 0);
-    if (count > maxAccounts)
-        return DecodeStatus.limit;
-    Frame frame;
-    frame.count = cast(size_t) count;
-    size_t at = 8;
-    foreach (size_t i; 0 .. frame.count)
+    const ubyte marker = bytes[at];
+    if (marker != 255)
     {
-        if (!available(bytes, at, 8))
-            return DecodeStatus.truncated;
-        const ubyte marker = bytes[at];
-        if (marker != 255)
-        {
-            if (marker >= i || !zero(bytes, at + 1, 7))
-                return DecodeStatus.malformed;
-            frame.accounts[i] = frame.accounts[marker];
-            at += 8;
-            continue;
-        }
-        if (!available(bytes, at, 88))
-            return DecodeStatus.truncated;
-        foreach (size_t flag; 1 .. 4)
-            if (bytes[at + flag] > 1)
-                return DecodeStatus.malformed;
-        if (!zero(bytes, at + 4, 4))
+        if (marker >= i || !zero(bytes, at + 1, 7))
             return DecodeStatus.malformed;
-        const ulong length = read64(bytes, at + 80);
-        if (length > maxAccountData)
-            return DecodeStatus.limit;
-        const size_t padding = (8 - cast(size_t) length % 8) % 8;
-        const size_t recordSize = 96 + cast(size_t) length + reallocBytes + padding;
-        if (!available(bytes, at, recordSize))
-            return DecodeStatus.truncated;
-        ref AccountView account = frame.accounts[i];
-        account.recordOffset = at;
-        account.keyOffset = at + 8;
-        account.ownerOffset = at + 40;
-        account.lamportsOffset = at + 72;
-        account.dataOffset = at + 88;
-        account.dataLength = cast(size_t) length;
-        account.rentOffset = at + recordSize - 8;
-        account.canonicalIndex = cast(ubyte) i;
-        account.signer = bytes[at + 1] == 1;
-        account.writable = bytes[at + 2] == 1;
-        account.executable = bytes[at + 3] == 1;
-        if (!zero(bytes, account.rentOffset - padding, padding))
-            return DecodeStatus.malformed;
-        // A repeated key must use a duplicate marker, never a second authority view.
-        foreach (size_t j; 0 .. i)
-        {
-            const size_t other = frame.accounts[j].keyOffset;
-            if (equalBytes(bytes[other .. other + 32], bytes[account.keyOffset .. account.keyOffset + 32]))
-                return DecodeStatus.malformed;
-        }
-        at += recordSize;
+        frame.accounts[i] = frame.accounts[marker];
+        at += 8;
+        return DecodeStatus.ok;
     }
+    if (!available(bytes, at, 88))
+        return DecodeStatus.truncated;
+    foreach (size_t flag; 1 .. 4)
+        if (bytes[at + flag] > 1)
+            return DecodeStatus.malformed;
+    if (!zero(bytes, at + 4, 4))
+        return DecodeStatus.malformed;
+    const ulong length = read64(bytes, at + 80);
+    if (length > maxAccountData)
+        return DecodeStatus.limit;
+    const size_t padding = (8 - cast(size_t) length % 8) % 8;
+    const size_t recordSize = 96 + cast(size_t) length + reallocBytes + padding;
+    if (!available(bytes, at, recordSize))
+        return DecodeStatus.truncated;
+    ref AccountView account = frame.accounts[i];
+    account.recordOffset = at;
+    account.keyOffset = at + 8;
+    account.ownerOffset = at + 40;
+    account.lamportsOffset = at + 72;
+    account.dataOffset = at + 88;
+    account.dataLength = cast(size_t) length;
+    account.rentOffset = at + recordSize - 8;
+    account.canonicalIndex = cast(ubyte) i;
+    account.signer = bytes[at + 1] == 1;
+    account.writable = bytes[at + 2] == 1;
+    account.executable = bytes[at + 3] == 1;
+    if (!zero(bytes, account.rentOffset - padding, padding))
+        return DecodeStatus.malformed;
+    // A repeated key must use a duplicate marker, never a second authority view.
+    foreach (size_t j; 0 .. i)
+    {
+        const size_t other = frame.accounts[j].keyOffset;
+        if (equalBytes(bytes[other .. other + 32], bytes[account.keyOffset .. account.keyOffset + 32]))
+            return DecodeStatus.malformed;
+    }
+    at += recordSize;
+    return DecodeStatus.ok;
+}
+
+private DecodeStatus decodeTrailer(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame frame,
+        size_t at)
+{
     if (!available(bytes, at, 8))
         return DecodeStatus.truncated;
     const ulong instructionLength = read64(bytes, at);
@@ -178,6 +169,33 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
     }
     if (at != bytes.length)
         return DecodeStatus.trailing;
+    return DecodeStatus.ok;
+}
+
+/// Output is cleared on failure. Views contain offsets, never host pointers.
+/// The serialized input must remain unchanged while a validated view is used.
+DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+{
+    output = Frame.init;
+    if (profile != EnvelopeProfile.standard && profile != EnvelopeProfile.slonanaPointers)
+        return DecodeStatus.malformed;
+    if (!available(bytes, 0, 8))
+        return DecodeStatus.truncated;
+    const ulong count = read64(bytes, 0);
+    if (count > maxAccounts)
+        return DecodeStatus.limit;
+    Frame frame;
+    frame.count = cast(size_t) count;
+    size_t at = 8;
+    foreach (size_t i; 0 .. frame.count)
+    {
+        const status = decodeAccount(bytes, i, at, frame);
+        if (status != DecodeStatus.ok)
+            return status;
+    }
+    const status = decodeTrailer(bytes, profile, frame, at);
+    if (status != DecodeStatus.ok)
+        return status;
     output = frame;
     return DecodeStatus.ok;
 }

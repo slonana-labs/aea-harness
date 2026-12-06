@@ -162,15 +162,25 @@ The wrapper also rejects dfmt's filename-prefixed parser diagnostics when that
 tool returns status zero. A subprocess regression verifies that malformed source
 is reported and remains byte-for-byte unchanged.
 
-D-Scanner enforces a maximum cyclomatic complexity of 50 for every function,
+D-Scanner enforces a maximum cyclomatic complexity of 30 for every function,
 including host tools, probes and tests, with no module exclusions. Its metric
 counts branching constructs and logical operators; it is a ceiling, not a target
 or a substitute for reviewing short predicates. Split functions by responsibility:
 envelope placement, account refresh, CPI target authentication, receipt accounting
 and lifecycle effect validation each have their own boundary.
-A subprocess regression feeds an excessively branched function through both
-`format` and `lint`, requires a complexity rejection and verifies that `lint`
-preserves the source bytes.
+
+The loader decodes one account at a time into a local frame and publishes it only
+after validating the trailer. CPI preflight checks the target, derived signer
+roles and account privileges in order. Creation separates account roles, command
+decoding, runtime observations and System effects; every record is staged before
+provisioning starts. Persistence matches each effect only after checking its
+position in the receipt/journal/core sequence. These boundaries preserve rejection
+order and keep each bounds check ahead of the access it protects.
+
+A subprocess regression accepts a function at exactly 30, then adds one ternary
+to reach 31. Both `format` and `lint` must reject it, and `lint` must preserve
+the source bytes. The pinned metric also counts early returns, so focused guard
+functions remain appropriate even when they have no nested branches.
 
 Two noisy lint heuristics are disabled explicitly: undocumented declarations
 (field contracts are documented with their schemas) and could-be-immutable

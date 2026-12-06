@@ -112,29 +112,7 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
         if (s.name == ".text")
             image.text = s;
     }
-    bool entryFound;
-    foreach (s; image.sections)
-        if (s.type == 11)
-        {
-            enforce(s.entrySize == 24 && s.size % 24 == 0, "dynamic symbol shape");
-            enforce(s.link < count, "dynamic symbol string table");
-            auto table = image.data(s), strings = image.data(image.sections[s.link]);
-            for (size_t p; p < table.length; p += 24)
-            {
-                auto name = cString(strings, cast(size_t) readLE(table, p, 4));
-                const section = readLE(table, p + 6, 2);
-                if (name.length && section == 0)
-                {
-                    if (!image.imports.canFind(name))
-                        image.imports ~= name;
-                }
-                if (name == "entrypoint")
-                {
-                    if (section != 0 && (table[p + 4] & 15) == 2)
-                        entryFound = true;
-                }
-            }
-        }
+    const entryFound = loadSymbols(image);
     image.imports.sort();
     allowed.sort();
     enforce(image.imports == allowed, "unexpected imports: found [" ~ image.imports.join(
@@ -184,4 +162,32 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
             }
         }
     return image;
+}
+
+private bool loadSymbols(ref ElfImage image)
+{
+    bool entryFound;
+    foreach (s; image.sections)
+        if (s.type == 11)
+        {
+            enforce(s.entrySize == 24 && s.size % 24 == 0, "dynamic symbol shape");
+            enforce(s.link < image.sections.length, "dynamic symbol string table");
+            auto table = image.data(s), strings = image.data(image.sections[s.link]);
+            for (size_t p; p < table.length; p += 24)
+            {
+                auto name = cString(strings, cast(size_t) readLE(table, p, 4));
+                const section = readLE(table, p + 6, 2);
+                if (name.length && section == 0)
+                {
+                    if (!image.imports.canFind(name))
+                        image.imports ~= name;
+                }
+                if (name == "entrypoint")
+                {
+                    if (section != 0 && (table[p + 4] & 15) == 2)
+                        entryFound = true;
+                }
+            }
+        }
+    return entryFound;
 }

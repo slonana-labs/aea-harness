@@ -237,6 +237,55 @@ private SnapshotStatus temporal(ref const SnapshotView view)
         ? SnapshotStatus.ok : SnapshotStatus.temporal;
 }
 
+private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
+        ref size_t purseCount)
+{
+    const profile = view.profile();
+    if (profile > CallProfile.boundedPurse)
+        return SnapshotStatus.permissions;
+    const(ubyte)[] key, owner;
+    view.accountKey(i, key);
+    view.accountOwner(i, owner);
+    if (allZero(key))
+        return SnapshotStatus.identity;
+    static foreach (protectedKey; [
+        SnapshotKey.program, SnapshotKey.agent,
+        SnapshotKey.journal, SnapshotKey.target
+    ])
+        if (keyEquals(view, protectedKey, key))
+            return SnapshotStatus.permissions;
+    if (keyEquals(view, SnapshotKey.program, owner))
+        return SnapshotStatus.permissions;
+    foreach (size_t j; 0 .. i)
+    {
+        const(ubyte)[] other;
+        view.accountKey(j, other);
+        if (equalBytes(key, other))
+            return SnapshotStatus.identity;
+    }
+    const flags = view.accountFlags(i);
+    if (flags > 3)
+        return SnapshotStatus.permissions;
+    final switch (profile)
+    {
+    case CallProfile.readOnly:
+        if (flags != 0)
+            return SnapshotStatus.permissions;
+        break;
+    case CallProfile.boundedPurse:
+        if (keyEquals(view, SnapshotKey.purse, key))
+        {
+            if (flags != 3 || !allZero(owner))
+                return SnapshotStatus.permissions;
+            ++purseCount;
+        }
+        else if ((flags & 2) != 0)
+            return SnapshotStatus.permissions;
+        break;
+    }
+    return SnapshotStatus.ok;
+}
+
 private SnapshotStatus permissions(ref const SnapshotView view)
 {
     const profile = view.profile();
@@ -245,46 +294,9 @@ private SnapshotStatus permissions(ref const SnapshotView view)
     size_t purseCount;
     foreach (size_t i; 0 .. view.count())
     {
-        const(ubyte)[] key, owner;
-        view.accountKey(i, key);
-        view.accountOwner(i, owner);
-        if (allZero(key))
-            return SnapshotStatus.identity;
-        static foreach (protectedKey; [
-            SnapshotKey.program, SnapshotKey.agent,
-            SnapshotKey.journal, SnapshotKey.target
-        ])
-            if (keyEquals(view, protectedKey, key))
-                return SnapshotStatus.permissions;
-        if (keyEquals(view, SnapshotKey.program, owner))
-            return SnapshotStatus.permissions;
-        foreach (size_t j; 0 .. i)
-        {
-            const(ubyte)[] other;
-            view.accountKey(j, other);
-            if (equalBytes(key, other))
-                return SnapshotStatus.identity;
-        }
-        const flags = view.accountFlags(i);
-        if (flags > 3)
-            return SnapshotStatus.permissions;
-        final switch (profile)
-        {
-        case CallProfile.readOnly:
-            if (flags != 0)
-                return SnapshotStatus.permissions;
-            break;
-        case CallProfile.boundedPurse:
-            if (keyEquals(view, SnapshotKey.purse, key))
-            {
-                if (flags != 3 || !allZero(owner))
-                    return SnapshotStatus.permissions;
-                ++purseCount;
-            }
-            else if ((flags & 2) != 0)
-                return SnapshotStatus.permissions;
-            break;
-        }
+        const status = accountPermissions(view, i, purseCount);
+        if (status != SnapshotStatus.ok)
+            return status;
     }
     final switch (profile)
     {

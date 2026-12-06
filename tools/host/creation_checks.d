@@ -27,67 +27,8 @@ JSONValue creationChecks()
         {
             size_t calls, finds;
             auto steps = systemSteps(test.input);
-            ulong syscall(string name, const(ulong)[] args, MemoryAccess memory)
+            ulong invokeSystem(const(ulong)[] args, MemoryAccess memory)
             {
-                if (name == "sol_get_clock_sysvar")
-                {
-                    auto output = memory(args[0], 40, true);
-                    output[] = 0;
-                    writeLE(output, 0, 105, 8);
-                    return test.fault == Fault.clock ? 7 : 0;
-                }
-                if (name == "sol_get_rent_sysvar")
-                {
-                    auto output = memory(args[0], 17, true);
-                    output[] = 0;
-                    writeLE(output, 0, 35, 8);
-                    writeLE(output, 8, test.fault == Fault.threshold ? 0 : 0x4000000000000000UL, 8);
-                    return test.fault == Fault.rent ? 7 : 0;
-                }
-                if (name == "sol_sha256")
-                {
-                    enforce(args[1] == 3, "policy SHA descriptors");
-                    auto output = memory(args[2], 32, true);
-                    if (test.fault == Fault.hash)
-                    {
-                        output[] = 255;
-                        return 7;
-                    }
-                    SHA256 digest;
-                    digest.start();
-                    auto descriptors = memory(args[0], 48, false);
-                    foreach (size_t i; 0 .. 3)
-                    {
-                        const size_t length = cast(size_t) readLE(descriptors, i * 16 + 8, 8);
-                        if (length)
-                            digest.put(memory(readLE(descriptors, i * 16, 8), length, false));
-                    }
-                    const result = digest.finish();
-                    output[] = result[];
-                    return 0;
-                }
-                if (name == "sol_try_find_program_address" || name == "sol_create_program_address")
-                {
-                    const bool find = name == "sol_try_find_program_address";
-                    const size_t role = find ? finds++ : steps[calls].role;
-                    enforce(role < 5, "PDA role");
-                    auto expected = seeds(role, !find);
-                    enforce(args[1] == expected.length, "PDA seed count");
-                    auto descriptors = memory(args[0], expected.length * 16, false);
-                    foreach (size_t i; 0 .. expected.length)
-                    {
-                        const size_t length = cast(size_t) readLE(descriptors, i * 16 + 8, 8);
-                        enforce(length == expected[i].length, "PDA seed width");
-                        enforce(memory(readLE(descriptors, i * 16, 8), length, false) == expected[i],
-                                "PDA seed bytes");
-                    }
-                    enforce(memory(args[2], 32, false) == test.input.bytes[$ - 32 .. $], "PDA program");
-                    memory(args[3], 32, true)[] = address(role);
-                    if (find)
-                        memory(args[4], 1, true)[0] = bumps[role];
-                    return (find && test.fault == Fault.find) || (!find && test.fault == Fault.derive) ? 7 : 0;
-                }
-                enforce(name == "sol_invoke_signed_c", "unexpected creation syscall");
                 const step = steps[calls++];
                 auto ix = memory(args[0], 40, false);
                 enforce(memory(readLE(ix, 0, 8), 32, false) == new ubyte[32], "System target");
@@ -153,6 +94,70 @@ JSONValue creationChecks()
                         envelope[offset] = 1;
                 }
                 return 0;
+            }
+
+            ulong syscall(string name, const(ulong)[] args, MemoryAccess memory)
+            {
+                if (name == "sol_get_clock_sysvar")
+                {
+                    auto output = memory(args[0], 40, true);
+                    output[] = 0;
+                    writeLE(output, 0, 105, 8);
+                    return test.fault == Fault.clock ? 7 : 0;
+                }
+                if (name == "sol_get_rent_sysvar")
+                {
+                    auto output = memory(args[0], 17, true);
+                    output[] = 0;
+                    writeLE(output, 0, 35, 8);
+                    writeLE(output, 8, test.fault == Fault.threshold ? 0 : 0x4000000000000000UL, 8);
+                    return test.fault == Fault.rent ? 7 : 0;
+                }
+                if (name == "sol_sha256")
+                {
+                    enforce(args[1] == 3, "policy SHA descriptors");
+                    auto output = memory(args[2], 32, true);
+                    if (test.fault == Fault.hash)
+                    {
+                        output[] = 255;
+                        return 7;
+                    }
+                    SHA256 digest;
+                    digest.start();
+                    auto descriptors = memory(args[0], 48, false);
+                    foreach (size_t i; 0 .. 3)
+                    {
+                        const size_t length = cast(size_t) readLE(descriptors, i * 16 + 8, 8);
+                        if (length)
+                            digest.put(memory(readLE(descriptors, i * 16, 8), length, false));
+                    }
+                    const result = digest.finish();
+                    output[] = result[];
+                    return 0;
+                }
+                if (name == "sol_try_find_program_address" || name == "sol_create_program_address")
+                {
+                    const bool find = name == "sol_try_find_program_address";
+                    const size_t role = find ? finds++ : steps[calls].role;
+                    enforce(role < 5, "PDA role");
+                    auto expected = seeds(role, !find);
+                    enforce(args[1] == expected.length, "PDA seed count");
+                    auto descriptors = memory(args[0], expected.length * 16, false);
+                    foreach (size_t i; 0 .. expected.length)
+                    {
+                        const size_t length = cast(size_t) readLE(descriptors, i * 16 + 8, 8);
+                        enforce(length == expected[i].length, "PDA seed width");
+                        enforce(memory(readLE(descriptors, i * 16, 8), length, false) == expected[i],
+                                "PDA seed bytes");
+                    }
+                    enforce(memory(args[2], 32, false) == test.input.bytes[$ - 32 .. $], "PDA program");
+                    memory(args[3], 32, true)[] = address(role);
+                    if (find)
+                        memory(args[4], 1, true)[0] = bumps[role];
+                    return (find && test.fault == Fault.find) || (!find && test.fault == Fault.derive) ? 7 : 0;
+                }
+                enforce(name == "sol_invoke_signed_c", "unexpected creation syscall");
+                return invokeSystem(args, memory);
             }
 
             VmResult result;

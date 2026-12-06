@@ -40,86 +40,9 @@ private StateStatus run(const(ubyte)[] bytes, ubyte[] output) @safe pure nothrow
     instruction.adminAuthorized = true;
     instruction.settlementVerified = true;
     instruction.recoveryVerified = true;
-    auto tail = bytes[fixed .. $];
-    switch (bytes[0])
-    {
-    case 0:
-        if (tail.length)
-            return StateStatus.length;
-        break;
-    case 1:
-        if (tail.length != 112)
-            return StateStatus.length;
-        Intent i;
-        copyBytes(tail[0 .. 32], i.commitment[]);
-        copyBytes(tail[32 .. 64], i.capability[]);
-        i.policyEpoch = read64(tail, 64);
-        i.sequence = read64(tail, 72);
-        i.earliestSlot = read64(tail, 80);
-        i.deadlineSlot = read64(tail, 88);
-        i.maximumDebit = read64(tail, 96);
-        i.maximumLocked = read64(tail, 104);
-        instruction.op = Op.prepare;
-        instruction.intent = i;
-        break;
-    case 2:
-        if (tail.length != 49)
-            return StateStatus.length;
-        if (tail[48] > 1)
-            return StateStatus.invalid;
-        Settlement s;
-        copyBytes(tail[0 .. 32], s.commitment[]);
-        s.spent = read64(tail, 32);
-        s.received = read64(tail, 40);
-        s.resourcesReleased = tail[48] == 1;
-        instruction.op = Op.complete;
-        instruction.settlement = s;
-        break;
-    case 3:
-        if (tail.length)
-            return StateStatus.length;
-        instruction.op = Op.expire;
-        break;
-    case 4:
-        if (tail.length)
-            return StateStatus.length;
-        instruction.op = Op.recoverExpired;
-        break;
-    case 5:
-        if (tail.length)
-            return StateStatus.length;
-        instruction.op = Op.archive;
-        break;
-    case 6:
-        if (tail.length != 1)
-            return StateStatus.length;
-        if (tail[0] > 1)
-            return StateStatus.invalid;
-        instruction.op = Op.setPaused;
-        instruction.paused = tail[0] == 1;
-        break;
-    case 7:
-        if (tail.length)
-            return StateStatus.length;
-        instruction.op = Op.coordinate;
-        break;
-    case 8:
-        if (tail.length != 80)
-            return StateStatus.length;
-        Policy p;
-        copyBytes(tail[0 .. 32], p.hash[]);
-        p.reserveFloor = read64(tail, 32);
-        p.actionCap = read64(tail, 40);
-        p.windowCap = read64(tail, 48);
-        p.windowSlots = read64(tail, 56);
-        p.lastAdmission = read64(tail, 64);
-        p.mandateEnd = read64(tail, 72);
-        instruction.op = Op.configure;
-        instruction.policy = p;
-        break;
-    default:
-        return StateStatus.schema;
-    }
+    status = decodeTestCommand(bytes[0], bytes[fixed .. $], instruction);
+    if (status != StateStatus.ok)
+        return status;
     const state = AgentState(c, j);
     Result!(Plan!AgentState) result;
     if (bytes[0] == 0)
@@ -148,4 +71,103 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
     if (status == StateStatus.ok)
         sol_set_return_data(output.ptr, output.length);
     return cast(ulong) status;
+}
+
+private StateStatus decodeTestCommand(ubyte op, const(ubyte)[] tail, ref Instruction instruction)
+@safe pure nothrow @nogc
+{
+    const shape = testCommandShape(op, tail.length);
+    if (shape != StateStatus.ok)
+        return shape;
+    switch (op)
+    {
+    case 0:
+        break;
+    case 1:
+        Intent i;
+        copyBytes(tail[0 .. 32], i.commitment[]);
+        copyBytes(tail[32 .. 64], i.capability[]);
+        i.policyEpoch = read64(tail, 64);
+        i.sequence = read64(tail, 72);
+        i.earliestSlot = read64(tail, 80);
+        i.deadlineSlot = read64(tail, 88);
+        i.maximumDebit = read64(tail, 96);
+        i.maximumLocked = read64(tail, 104);
+        instruction.op = Op.prepare;
+        instruction.intent = i;
+        break;
+    case 2:
+        if (tail[48] > 1)
+            return StateStatus.invalid;
+        Settlement s;
+        copyBytes(tail[0 .. 32], s.commitment[]);
+        s.spent = read64(tail, 32);
+        s.received = read64(tail, 40);
+        s.resourcesReleased = tail[48] == 1;
+        instruction.op = Op.complete;
+        instruction.settlement = s;
+        break;
+    case 3:
+        instruction.op = Op.expire;
+        break;
+    case 4:
+        instruction.op = Op.recoverExpired;
+        break;
+    case 5:
+        instruction.op = Op.archive;
+        break;
+    case 6:
+        if (tail[0] > 1)
+            return StateStatus.invalid;
+        instruction.op = Op.setPaused;
+        instruction.paused = tail[0] == 1;
+        break;
+    case 7:
+        instruction.op = Op.coordinate;
+        break;
+    case 8:
+        Policy p;
+        copyBytes(tail[0 .. 32], p.hash[]);
+        p.reserveFloor = read64(tail, 32);
+        p.actionCap = read64(tail, 40);
+        p.windowCap = read64(tail, 48);
+        p.windowSlots = read64(tail, 56);
+        p.lastAdmission = read64(tail, 64);
+        p.mandateEnd = read64(tail, 72);
+        instruction.op = Op.configure;
+        instruction.policy = p;
+        break;
+    default:
+        return StateStatus.schema;
+    }
+    return StateStatus.ok;
+}
+
+private StateStatus testCommandShape(ubyte op, size_t length) @safe pure nothrow @nogc
+{
+    size_t expected;
+    switch (op)
+    {
+    case 0:
+    case 3:
+    case 4:
+    case 5:
+    case 7:
+        break;
+    case 1:
+        expected = 112;
+        break;
+    case 2:
+        expected = 49;
+        break;
+    case 6:
+        expected = 1;
+        break;
+    case 8:
+        expected = 80;
+        break;
+    default:
+        return StateStatus.schema;
+    }
+    return length == expected ? StateStatus.ok : StateStatus.length;
 }

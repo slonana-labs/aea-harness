@@ -264,7 +264,7 @@ authorization, cross-page coverage, executable pinning, typed
 descriptor admission and public preparation remain required for the full agent.
 
 The suite passes 873 native envelope cases and 1,746 compiled runs; the largest
-observed probe execution uses 14,123 D-VM instructions. This is local test-model
+observed probe execution uses 14,134 D-VM instructions. This is local test-model
 evidence, not a measured chain CU budget or a proof of on-chain scheduling.
 
 The separate [durable discovery suite](research/discovery-execution.json) checks
@@ -274,7 +274,7 @@ revision replay, queue preservation, empty-pass rescans, holes, duplicate keys,
 index shrink, all mode/opcode bytes, canonical padding, source substitution,
 Clock/PDA failures, arithmetic exhaustion and the maximum accepted index size.
 Its 1,045 native checks cover the codec and pure handler. The largest observed
-public discovery execution uses 60,788 D-VM instructions against an unchanged
+public discovery execution uses 60,922 D-VM instructions against an unchanged
 200,000-instruction test ceiling. Only the 512-byte discovery account changes.
 The [canonical address vector](research/discovery-pda.json) comes from an offline
 Slonana CLI calculation; the VM hooks still do not prove bank authorization.

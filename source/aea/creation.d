@@ -100,16 +100,9 @@ private bool derive(size_t role, ref CreationContext context) @system nothrow @n
     return true;
 }
 
-private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothrow @nogc
+private ulong validateCreationRoles(const(ubyte)[] bytes, ref CreationContext context)
+@safe pure nothrow @nogc
 {
-    // Initialize fields separately to avoid a >1 KiB aggregate init memcpy.
-    context.input = CreationInput.init;
-    // derive initializes every signer before a successful observation. Clearing
-    // them here too lets LLVM merge >1 KiB of stores into unsupported memset.
-    context.payer = 0;
-    const decoded = captureLayout(bytes, EnvelopeProfile.standard, context.layout);
-    if (decoded != DecodeStatus.ok)
-        return cast(ulong) decoded;
     ref const Frame frame = context.layout.original;
     if (frame.count != 6 && frame.count != 7)
         return CreationStatus.account;
@@ -128,6 +121,13 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     }
     if (!frame.accounts[5].signer || !frame.accounts[context.payer].signer)
         return CreationStatus.authority;
+    return 0;
+}
+
+private ulong decodeCreation(const(ubyte)[] bytes, ref CreationContext context)
+@safe pure nothrow @nogc
+{
+    ref const Frame frame = context.layout.original;
     auto instruction = bytes[frame.instructionOffset .. frame.programOffset];
     if (instruction.length != 116)
         return CreationStatus.malformed;
@@ -158,6 +158,26 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     foreach (size_t i; 0 .. creationRoles)
         input.balances[i] = read64(bytes, frame.accounts[i].lamportsOffset);
     input.payerBalance = read64(bytes, frame.accounts[context.payer].lamportsOffset);
+    return 0;
+}
+
+private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothrow @nogc
+{
+    // Initialize fields separately to avoid a >1 KiB aggregate init memcpy.
+    context.input = CreationInput.init;
+    // derive initializes every signer before a successful observation. Clearing
+    // them here too lets LLVM merge >1 KiB of stores into unsupported memset.
+    context.payer = 0;
+    const decoded = captureLayout(bytes, EnvelopeProfile.standard, context.layout);
+    if (decoded != DecodeStatus.ok)
+        return cast(ulong) decoded;
+    auto status = validateCreationRoles(bytes, context);
+    if (status != 0)
+        return status;
+    status = decodeCreation(bytes, context);
+    if (status != 0)
+        return status;
+    ref CreationInput input = context.input;
     ubyte[40] clock;
     ubyte[24] rent;
     if (sol_get_clock_sysvar(clock.ptr) != 0 || sol_get_rent_sysvar(rent.ptr) != 0)
@@ -173,7 +193,8 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     static foreach (i, ch; "AEA-H2-HOTPOL1")
         prefix[i] = ch;
     copyBytes(input.agent[], prefix[16 .. 48]);
-    HashInput policy = HashInput(prefix[], instruction[28 .. 76], null);
+    const at = context.layout.original.instructionOffset;
+    HashInput policy = HashInput(prefix[], bytes[at + 28 .. at + 76], null);
     if (!hashParts(policy, input.policy.hash))
         return CreationStatus.observation;
     return 0;
@@ -316,6 +337,36 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
         return CreationStatus.malformed;
     if (encodeDiscovery(initial, discovery[]) != DiscoveryStatus.ok)
         return CreationStatus.malformed;
+    const provisioned = provisionRoles(bytes, context, plan);
+    if (provisioned != 0)
+        return provisioned;
+    Frame frame;
+    if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
+        return CreationStatus.postcondition;
+    foreach (size_t i; 0 .. creationRoles)
+    {
+        if (i == CreationRole.treasury)
+            continue;
+        ref const AccountView account = frame.accounts[i];
+        if (!allZero(bytes[account.dataOffset .. account.dataOffset + account.dataLength]))
+            return CreationStatus.postcondition;
+    }
+    const size_t c = frame.accounts[0].dataOffset;
+    const size_t j = frame.accounts[1].dataOffset;
+    const size_t p = frame.accounts[2].dataOffset;
+    copyBytes(core[], bytes[c .. c + coreBytes]);
+    copyBytes(journal[], bytes[j .. j + actionRecordBytes]);
+    copyBytes(page[], bytes[p .. p + receiptHeaderBytes]);
+    const size_t d = frame.accounts[CreationRole.discovery].dataOffset;
+    copyBytes(discovery[], bytes[d .. d + discoveryBytes]);
+    return 0;
+}
+
+/// Provisioning precedes every record write. Each System effect checks the
+/// complete expected balance/owner/size postimage before the next effect.
+private ulong provisionRoles(ubyte[] bytes, ref const CreationContext context,
+        ref const Plan!AgentState plan) @system nothrow @nogc
+{
     Progress progress;
     progress.balances = context.input.balances;
     progress.payerBalance = context.input.payerBalance;
@@ -343,25 +394,6 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
         if (status != 0)
             return status;
     }
-    Frame frame;
-    if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
-        return CreationStatus.postcondition;
-    foreach (size_t i; 0 .. creationRoles)
-    {
-        if (i == CreationRole.treasury)
-            continue;
-        ref const AccountView account = frame.accounts[i];
-        if (!allZero(bytes[account.dataOffset .. account.dataOffset + account.dataLength]))
-            return CreationStatus.postcondition;
-    }
-    const size_t c = frame.accounts[0].dataOffset;
-    const size_t j = frame.accounts[1].dataOffset;
-    const size_t p = frame.accounts[2].dataOffset;
-    copyBytes(core[], bytes[c .. c + coreBytes]);
-    copyBytes(journal[], bytes[j .. j + actionRecordBytes]);
-    copyBytes(page[], bytes[p .. p + receiptHeaderBytes]);
-    const size_t d = frame.accounts[CreationRole.discovery].dataOffset;
-    copyBytes(discovery[], bytes[d .. d + discoveryBytes]);
     return 0;
 }
 

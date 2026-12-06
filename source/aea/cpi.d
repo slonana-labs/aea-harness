@@ -139,20 +139,11 @@ private CpiStatus validateTarget(const(ubyte)[] bytes, ref const Frame frame,
     return frame.accounts[target.index].writable ? CpiStatus.target : CpiStatus.ok;
 }
 
-CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref const CpiRequest request,
-        ref Frame output) @safe pure nothrow @nogc
+/// Counts and the frame have already been bounded by preflight. Signer seeds
+/// authorize only an explicitly requested signer role, never an ambient key.
+private CpiStatus validateSigners(ref const Frame frame, ref const CpiRequest request)
+@safe pure nothrow @nogc
 {
-    output = Frame.init;
-    if (request.count > maxAccounts || request.signerCount > maxPdaSigners)
-        return CpiStatus.invalid;
-    if (request.data.length > maxInstruction)
-        return CpiStatus.invalid;
-    Frame frame;
-    if (refreshFrame(bytes, layout, frame) != DecodeStatus.ok)
-        return CpiStatus.layout;
-    const targetStatus = validateTarget(bytes, frame, request);
-    if (targetStatus != CpiStatus.ok)
-        return targetStatus;
     foreach (size_t s; 0 .. request.signerCount)
     {
         ref const PdaSigner signer = request.signers[s];
@@ -174,6 +165,12 @@ CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref co
         if (!used)
             return CpiStatus.seeds;
     }
+    return CpiStatus.ok;
+}
+
+private CpiStatus validateAccounts(const(ubyte)[] bytes, ref const Frame frame,
+        ref const CpiRequest request) @safe pure nothrow @nogc
+{
     foreach (size_t i; 0 .. request.count)
     {
         ref const Binding binding = request.accounts[i];
@@ -198,6 +195,29 @@ CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref co
         if (checkBinding(bytes, frame, required) != DecodeStatus.ok)
             return CpiStatus.binding;
     }
+    return CpiStatus.ok;
+}
+
+CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref const CpiRequest request,
+        ref Frame output) @safe pure nothrow @nogc
+{
+    output = Frame.init;
+    if (request.count > maxAccounts || request.signerCount > maxPdaSigners)
+        return CpiStatus.invalid;
+    if (request.data.length > maxInstruction)
+        return CpiStatus.invalid;
+    Frame frame;
+    if (refreshFrame(bytes, layout, frame) != DecodeStatus.ok)
+        return CpiStatus.layout;
+    auto status = validateTarget(bytes, frame, request);
+    if (status != CpiStatus.ok)
+        return status;
+    status = validateSigners(frame, request);
+    if (status != CpiStatus.ok)
+        return status;
+    status = validateAccounts(bytes, frame, request);
+    if (status != CpiStatus.ok)
+        return status;
     output = frame;
     return CpiStatus.ok;
 }

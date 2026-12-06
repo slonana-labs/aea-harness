@@ -155,7 +155,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
         const op = code[pc], dst = code[pc + 1] & 15, src = code[pc + 1] >> 4;
         enforce(dst <= 10 && src <= 10, "invalid register");
         const off = cast(short) readLE(code, pc + 2, 2), imm = cast(int) readLE(code, pc + 4, 4);
-        const cls = op & 7, operation = op & 0xf0;
+        const cls = op & 7;
         size_t next = pc + 8;
         switch (cls)
         {
@@ -188,73 +188,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
         case 7:
             {
                 enforce(dst != 10, "write to frame pointer");
-                const wide = cls == 7;
-                ulong a = wide ? r[dst] : cast(uint) r[dst], b = (op & 8) ? r[src] : cast(ulong) cast(
-                        long) imm;
-                if (!wide)
-                    b = cast(uint) b;
-                ulong value;
-                switch (operation)
-                {
-                case 0x00:
-                    value = a + b;
-                    break;
-                case 0x10:
-                    value = a - b;
-                    break;
-                case 0x20:
-                    value = a * b;
-                    break;
-                case 0x30:
-                    enforce(b != 0, "division by zero");
-                    value = a / b;
-                    break;
-                case 0x40:
-                    value = a | b;
-                    break;
-                case 0x50:
-                    value = a & b;
-                    break;
-                case 0x60:
-                    value = a << (b & (wide ? 63 : 31));
-                    break;
-                case 0x70:
-                    value = a >> (b & (wide ? 63 : 31));
-                    break;
-                case 0x80:
-                    enforce(!(op & 8), "invalid negation");
-                    value = 0 - a;
-                    break;
-                case 0x90:
-                    enforce(b != 0, "modulo by zero");
-                    value = a % b;
-                    break;
-                case 0xa0:
-                    value = a ^ b;
-                    break;
-                case 0xb0:
-                    value = b;
-                    break;
-                case 0xc0:
-                    value = wide ? cast(ulong)(cast(long) a >> (b & 63)) : cast(uint)(cast(int) a >> (
-                            b & 31));
-                    break;
-                case 0xd0:
-                    enforce(!wide && endianWidth(imm), "invalid endian conversion");
-                    value = r[dst];
-                    if (op & 8)
-                    {
-                        value = 0;
-                        foreach (i; 0 .. imm / 8)
-                            value = (value << 8) | ((r[dst] >> (8 * i)) & 255);
-                    }
-                    else if (imm < 64)
-                        value &= (1UL << imm) - 1;
-                    break;
-                default:
-                    throw new Exception("unsupported ALU opcode");
-                }
-                r[dst] = aluResult(value, wide, cast(ubyte) operation);
+                r[dst] = evaluateAlu(op, imm, r[dst], r[src]);
                 break;
             }
         case 5:
@@ -315,4 +249,76 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
         }
         pc = next;
     }
+}
+
+private ulong evaluateAlu(ubyte op, int imm, ulong left, ulong right)
+{
+    const operation = op & 0xf0;
+    const wide = (op & 7) == 7;
+    ulong a = wide ? left : cast(uint) left, b = (op & 8) ? right : cast(ulong) cast(
+            long) imm;
+    if (!wide)
+        b = cast(uint) b;
+    ulong value;
+    switch (operation)
+    {
+    case 0x00:
+        value = a + b;
+        break;
+    case 0x10:
+        value = a - b;
+        break;
+    case 0x20:
+        value = a * b;
+        break;
+    case 0x30:
+        enforce(b != 0, "division by zero");
+        value = a / b;
+        break;
+    case 0x40:
+        value = a | b;
+        break;
+    case 0x50:
+        value = a & b;
+        break;
+    case 0x60:
+        value = a << (b & (wide ? 63 : 31));
+        break;
+    case 0x70:
+        value = a >> (b & (wide ? 63 : 31));
+        break;
+    case 0x80:
+        enforce(!(op & 8), "invalid negation");
+        value = 0 - a;
+        break;
+    case 0x90:
+        enforce(b != 0, "modulo by zero");
+        value = a % b;
+        break;
+    case 0xa0:
+        value = a ^ b;
+        break;
+    case 0xb0:
+        value = b;
+        break;
+    case 0xc0:
+        value = wide ? cast(ulong)(cast(long) a >> (b & 63)) : cast(uint)(cast(int) a >> (
+                b & 31));
+        break;
+    case 0xd0:
+        enforce(!wide && endianWidth(imm), "invalid endian conversion");
+        value = left;
+        if (op & 8)
+        {
+            value = 0;
+            foreach (i; 0 .. imm / 8)
+                value = (value << 8) | ((left >> (8 * i)) & 255);
+        }
+        else if (imm < 64)
+            value &= (1UL << imm) - 1;
+        break;
+    default:
+        throw new Exception("unsupported ALU opcode");
+    }
+    return aluResult(value, wide, cast(ubyte) operation);
 }

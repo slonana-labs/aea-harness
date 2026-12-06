@@ -167,139 +167,7 @@ int main(string[] args)
         }
         else
         {
-            TimerRequest t;
-            OracleRequest o;
-            auto output = new ubyte[maxOracleWire + 16];
-            output[] = 0xa5;
-            auto untouched = output.dup;
-            size_t written = 999;
-            WireStatus status;
-            if (kind == "timer")
-            {
-                t.computeBudget = 99;
-                status = decodeTimer(input, t);
-            }
-            else if (kind == "oracle")
-            {
-                o.fee = 99;
-                status = decodeOracle(input, o);
-            }
-            else if (kind == "cancel")
-                status = encodeCancel(number(input[1 .. $]), output, written);
-            else
-            {
-                assert(kind == "close");
-                status = encodeClose(output, written);
-            }
-            if (kind == "timer" || kind == "oracle")
-            {
-                assert(cast(ulong) status == wanted, name);
-                if (status != WireStatus.ok)
-                {
-                    assert(kind == "timer" ? t == TimerRequest.init : o == OracleRequest.init, name ~ " stale request");
-                    cases++;
-                    continue;
-                }
-                if (kind == "timer")
-                {
-                    timerFields(input, t);
-                    status = encodeTimer(t, output, written);
-                }
-                else
-                {
-                    oracleFields(input, o);
-                    status = encodeOracle(o, output, written);
-                }
-            }
-            assert(cast(ulong) status == wanted, name);
-            if (status == WireStatus.ok)
-            {
-                assert(written == expected.length && output[0 .. written] == expected, name);
-                assert(output[written .. $] == untouched[written .. $], name ~ " guard");
-                // All shorter output capacities must fail atomically.
-                foreach (n; 0 .. written)
-                {
-                    output[] = 0xa5;
-                    size_t shortWritten = 999;
-                    WireStatus shortStatus;
-                    if (kind == "timer")
-                        shortStatus = encodeTimer(t, output[0 .. n], shortWritten);
-                    else if (kind == "oracle")
-                        shortStatus = encodeOracle(o, output[0 .. n], shortWritten);
-                    else if (kind == "cancel")
-                        shortStatus = encodeCancel(number(input[1 .. $]), output[0 .. n], shortWritten);
-                    else
-                        shortStatus = encodeClose(output[0 .. n], shortWritten);
-                    assert(shortStatus == WireStatus.shortOutput && shortWritten == 0
-                            && output == untouched, name ~ " capacity");
-                    capacities++;
-                }
-                if (kind == "oracle" || (kind == "timer" && t.accounts.length + t.callback.length > 0))
-                {
-                    auto before = input.dup;
-                    status = kind == "timer" ? encodeTimer(t, input, written) : encodeOracle(o, input,
-                            written);
-                    assert(status == WireStatus.overlap && written == 0 && input == before, name ~ " alias");
-                    foreach (delta; [-1, 1])
-                    {
-                        auto aliasBuffer = new ubyte[2 * input.length + 32];
-                        aliasBuffer[] = 0xa5;
-                        aliasBuffer[16 .. 16 + input.length] = input[];
-                        auto preserved = aliasBuffer.dup;
-                        auto borrowed = aliasBuffer[16 .. 16 + input.length];
-                        const start = cast(size_t)(16 + delta);
-                        auto destination = aliasBuffer[start .. start + input.length];
-                        if (kind == "timer")
-                        {
-                            assert(decodeTimer(borrowed, t) == WireStatus.ok);
-                            status = encodeTimer(t, destination, written);
-                        }
-                        else
-                        {
-                            assert(decodeOracle(borrowed, o) == WireStatus.ok);
-                            status = encodeOracle(o, destination, written);
-                        }
-                        assert(status == WireStatus.overlap && written == 0 && aliasBuffer == preserved,
-                                name ~ " partial alias");
-                    }
-                    // Adjacent, disjoint slices in one allocation are permitted.
-                    auto adjacent = new ubyte[input.length * 2];
-                    adjacent[0 .. input.length] = input[];
-                    if (kind == "timer")
-                    {
-                        assert(decodeTimer(adjacent[0 .. input.length], t) == WireStatus.ok);
-                        status = encodeTimer(t, adjacent[input.length .. $], written);
-                    }
-                    else
-                    {
-                        assert(decodeOracle(adjacent[0 .. input.length], o) == WireStatus.ok);
-                        status = encodeOracle(o, adjacent[input.length .. $], written);
-                    }
-                    assert(status == WireStatus.ok && adjacent[0 .. input.length] == input
-                            && adjacent[input.length .. $] == input, name ~ " adjacent");
-                }
-                // Direct construction must receive the same validation as decoding.
-                output[] = 0xa5;
-                written = 999;
-                if (kind == "timer")
-                {
-                    t.computeBudget = 0;
-                    status = encodeTimer(t, output, written);
-                }
-                else if (kind == "oracle")
-                {
-                    o.expirySlots = 0;
-                    status = encodeOracle(o, output, written);
-                }
-                else
-                {
-                    cases++;
-                    continue;
-                }
-                assert(status == WireStatus.invalid && written == 0 && output == untouched, name ~ " invalid request");
-            }
-            else
-                assert(written == 0 && output == untouched, name ~ " failure atomicity");
+            wireChecks(kind, name, input, wanted, expected, capacities);
         }
         cases++;
     }
@@ -310,4 +178,148 @@ int main(string[] args)
     assert(runtimeExtent(null, extent) == DecodeStatus.truncated && extent == 0);
     writeln("{\"native_cases\":", cases, ",\"short_capacities_checked\":", capacities, "}");
     return 0;
+}
+
+private void wireChecks(string kind, string name, ubyte[] input, ulong wanted,
+        ubyte[] expected, ref size_t capacities)
+{
+    TimerRequest t;
+    OracleRequest o;
+    auto output = new ubyte[maxOracleWire + 16];
+    output[] = 0xa5;
+    auto untouched = output.dup;
+    size_t written = 999;
+    WireStatus status;
+    if (kind == "timer")
+    {
+        t.computeBudget = 99;
+        status = decodeTimer(input, t);
+    }
+    else if (kind == "oracle")
+    {
+        o.fee = 99;
+        status = decodeOracle(input, o);
+    }
+    else if (kind == "cancel")
+        status = encodeCancel(number(input[1 .. $]), output, written);
+    else
+    {
+        assert(kind == "close");
+        status = encodeClose(output, written);
+    }
+    if (kind == "timer" || kind == "oracle")
+    {
+        assert(cast(ulong) status == wanted, name);
+        if (status != WireStatus.ok)
+        {
+            assert(kind == "timer" ? t == TimerRequest.init : o == OracleRequest.init, name ~ " stale request");
+            return;
+        }
+        if (kind == "timer")
+        {
+            timerFields(input, t);
+            status = encodeTimer(t, output, written);
+        }
+        else
+        {
+            oracleFields(input, o);
+            status = encodeOracle(o, output, written);
+        }
+    }
+    assert(cast(ulong) status == wanted, name);
+    if (status == WireStatus.ok)
+    {
+        assert(written == expected.length && output[0 .. written] == expected, name);
+        assert(output[written .. $] == untouched[written .. $], name ~ " guard");
+        // All shorter output capacities must fail atomically.
+        foreach (n; 0 .. written)
+        {
+            output[] = 0xa5;
+            size_t shortWritten = 999;
+            WireStatus shortStatus;
+            if (kind == "timer")
+                shortStatus = encodeTimer(t, output[0 .. n], shortWritten);
+            else if (kind == "oracle")
+                shortStatus = encodeOracle(o, output[0 .. n], shortWritten);
+            else if (kind == "cancel")
+                shortStatus = encodeCancel(number(input[1 .. $]), output[0 .. n], shortWritten);
+            else
+                shortStatus = encodeClose(output[0 .. n], shortWritten);
+            assert(shortStatus == WireStatus.shortOutput && shortWritten == 0
+                    && output == untouched, name ~ " capacity");
+            capacities++;
+        }
+        checkAliases(kind, name, input, t, o);
+        // Direct construction must receive the same validation as decoding.
+        output[] = 0xa5;
+        written = 999;
+        if (kind == "timer")
+        {
+            t.computeBudget = 0;
+            status = encodeTimer(t, output, written);
+        }
+        else if (kind == "oracle")
+        {
+            o.expirySlots = 0;
+            status = encodeOracle(o, output, written);
+        }
+        else
+        {
+            return;
+        }
+        assert(status == WireStatus.invalid && written == 0 && output == untouched, name ~ " invalid request");
+    }
+    else
+        assert(written == 0 && output == untouched, name ~ " failure atomicity");
+}
+
+private void checkAliases(string kind, string name, ubyte[] input, TimerRequest t, OracleRequest o)
+{
+    size_t written;
+    WireStatus status;
+    if (kind == "oracle" || (kind == "timer" && t.accounts.length + t.callback.length > 0))
+    {
+        auto before = input.dup;
+        status = kind == "timer" ? encodeTimer(t, input, written) : encodeOracle(o, input,
+                written);
+        assert(status == WireStatus.overlap && written == 0 && input == before, name ~ " alias");
+        foreach (delta; [-1, 1])
+        {
+            auto aliasBuffer = new ubyte[2 * input.length + 32];
+            aliasBuffer[] = 0xa5;
+            aliasBuffer[16 .. 16 + input.length] = input[];
+            auto preserved = aliasBuffer.dup;
+            auto borrowed = aliasBuffer[16 .. 16 + input.length];
+            const start = cast(size_t)(16 + delta);
+            auto destination = aliasBuffer[start .. start + input.length];
+            if (kind == "timer")
+            {
+                assert(decodeTimer(borrowed, t) == WireStatus.ok);
+                status = encodeTimer(t, destination, written);
+            }
+            else
+            {
+                assert(decodeOracle(borrowed, o) == WireStatus.ok);
+                status = encodeOracle(o, destination, written);
+            }
+            assert(status == WireStatus.overlap && written == 0 && aliasBuffer == preserved,
+                    name ~ " partial alias");
+        }
+        // Adjacent, disjoint slices in one allocation are permitted.
+        auto adjacent = new ubyte[input.length * 2];
+        adjacent[0 .. input.length] = input[];
+        if (kind == "timer")
+        {
+            assert(decodeTimer(adjacent[0 .. input.length], t) == WireStatus.ok);
+            status = encodeTimer(t, adjacent[input.length .. $], written);
+        }
+        else
+        {
+            assert(decodeOracle(adjacent[0 .. input.length], o) == WireStatus.ok);
+            status = encodeOracle(o, adjacent[input.length .. $], written);
+        }
+        assert(status == WireStatus.ok && adjacent[0 .. input.length] == input
+                && adjacent[input.length .. $] == input, name ~ " adjacent");
+    }
+
 }
