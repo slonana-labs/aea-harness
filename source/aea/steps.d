@@ -54,3 +54,28 @@ template allIndices(alias step)
         return index == count;
     }
 }
+
+/// Publishes through `publish` only when accepted and yields the same answer.
+/// A publisher returns nothing, so it cannot be mistaken for a check.
+template whenTrue(alias publish)
+{
+    pragma(inline, true)
+    bool whenTrue(Args...)(bool accepted, auto ref Args args)
+    {
+        if (accepted)
+            publish(args);
+        return accepted;
+    }
+}
+
+/// Publishes through `publish` only for a zero status and yields that status.
+template whenOk(alias publish)
+{
+    pragma(inline, true)
+    ulong whenOk(Args...)(ulong status, auto ref Args args)
+    {
+        if (status == 0)
+            publish(args);
+        return status;
+    }
+}

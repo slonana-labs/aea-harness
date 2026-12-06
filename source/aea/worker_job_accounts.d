@@ -118,12 +118,11 @@ private ulong loadCore(const(ubyte)[] bytes, ref WorkerContext context) @system 
     return decodeCore(data, context.state.core) == StateStatus.ok ? 0 : WorkerStatus.state;
 }
 
-private ulong adoptAction(ref WorkerContext context, ref const ActionState action)
+private void adoptAction(ref WorkerContext context, ref const ActionState action)
 @system nothrow @nogc
 {
     context.state.journal = action.journal;
     context.snapshot = action.snapshot;
-    return 0;
 }
 
 private ulong loadAction(const(ubyte)[] bytes, ref WorkerContext context) @system nothrow @nogc
@@ -132,7 +131,7 @@ private ulong loadAction(const(ubyte)[] bytes, ref WorkerContext context) @syste
     const(ubyte)[] data;
     accountData(bytes, context, 1, data);
     const status = authenticateActionRecord(data, context.layout.program, action);
-    return status == SnapshotStatus.ok ? adoptAction(context, action) : cast(ulong) status;
+    return whenOk!adoptAction(status, context, action);
 }
 
 private ulong loadJob(const(ubyte)[] bytes, ref WorkerContext context) @system nothrow @nogc
@@ -182,7 +181,7 @@ private bool derivedRole(string domain)(ref const WorkerContext context, ubyte i
 }
 
 /// Published only after both program addresses are derived.
-private bool workerSigner(ref WorkerContext context, ubyte bump) @safe pure nothrow @nogc
+private void workerSigner(ref WorkerContext context, ubyte bump) @safe pure nothrow @nogc
 {
     context.signer.accountIndex = context.workerIndex;
     context.signer.count = 3;
@@ -193,15 +192,14 @@ private bool workerSigner(ref WorkerContext context, ubyte bump) @safe pure noth
         context.signer.seeds[0][i] = ch;
     context.signer.seeds[1] = context.state.core.agent;
     context.signer.seeds[2][0] = bump;
-    return true;
 }
 
 private bool authorities(ref WorkerContext context) @system nothrow @nogc
 {
     ubyte treasuryBump, workerBump;
-    return derivedRole!"aea-h2-vault"(context, context.treasuryIndex, treasuryBump)
-        && derivedRole!"aea-h2-worker"(context, context.workerIndex, workerBump)
-        && workerSigner(context, workerBump);
+    const derived = derivedRole!"aea-h2-vault"(context, context.treasuryIndex, treasuryBump)
+        && derivedRole!"aea-h2-worker"(context, context.workerIndex, workerBump);
+    return whenTrue!workerSigner(derived, context, workerBump);
 }
 
 @safe pure nothrow @nogc
@@ -357,14 +355,13 @@ private ulong load(ubyte[] bytes, ref WorkerContext context) @system nothrow @no
     }
 
     /// The only account writes. Both records are complete before either is published.
-    private ulong published(ubyte[] bytes, ref const WorkerContext context,
+    private void published(ubyte[] bytes, ref const WorkerContext context,
             ref const ubyte[coreBytes] core, ref const ubyte[actionRecordBytes] action)
     {
         const a = context.layout.original.accounts[0].dataOffset;
         const b = context.layout.original.accounts[1].dataOffset;
         copyBytes(action[], bytes[b .. b + actionRecordBytes]);
         copyBytes(core[], bytes[a .. a + coreBytes]);
-        return 0;
     }
 }
 
@@ -378,7 +375,8 @@ private ulong encoded(ubyte[] bytes, ref const WorkerContext context,
         && encodeActionRecord(
                 plan.state.journal, view, plan.state.journal.intentHash,
                 actionWire[]) == SnapshotStatus.ok;
-    return complete ? published(bytes, context, coreWire, actionWire) : WorkerStatus.state;
+    const ulong status = complete ? 0 : WorkerStatus.state;
+    return whenOk!published(status, bytes, context, coreWire, actionWire);
 }
 
 private ulong persist(ubyte[] bytes, ref const WorkerContext context,

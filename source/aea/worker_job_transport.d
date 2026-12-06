@@ -152,34 +152,44 @@ private ulong invoke(ubyte[] bytes, ref const WorkerContext context, ref const C
         output.owner = index == context.jobIndex ? context.layout.keys[3] : unowned;
     }
 
-    private bool signedWorker(ref const WorkerContext context, ref CpiRequest request)
+    private void signedWorker(ref const WorkerContext context, ref CpiRequest request)
     {
         binding(context, context.workerIndex, false, request.accounts[1]);
         request.accounts[1].signer = true;
         request.signerCount = 1;
         request.signers[0] = context.signer;
-        return true;
     }
 
-    private bool creditedTreasury(ref const WorkerContext context, ref CpiRequest request)
+    private void creditedTreasury(ref const WorkerContext context, ref CpiRequest request)
     {
         binding(context, context.treasuryIndex, true, request.accounts[1]);
-        return true;
     }
 
-    /// The second account by operation; any other operation has no transport.
-    private bool counterparty(ref const WorkerContext context, JobOp operation, ref CpiRequest request)
+    /// Only accept, submit and pay have a kernel transport.
+    private bool transported(JobOp operation)
+    {
+        switch (operation)
+        {
+        case JobOp.accept:
+        case JobOp.submit:
+        case JobOp.pay:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    /// The second account by operation. Submit forwards the job alone.
+    private void counterparty(ref const WorkerContext context, JobOp operation, ref CpiRequest request)
     {
         switch (operation)
         {
         case JobOp.accept:
             return signedWorker(context, request);
-        case JobOp.submit:
-            return true;
         case JobOp.pay:
             return creditedTreasury(context, request);
         default:
-            return false;
+            return;
         }
     }
 
@@ -223,10 +233,17 @@ private ulong invoke(ubyte[] bytes, ref const WorkerContext context, ref const C
     }
 }
 
-private ulong adoptedJob(ref WorkerContext context, ref const JobState actual) @system nothrow @nogc
+private void adoptJob(ref WorkerContext context, ref const JobState actual) @system nothrow @nogc
 {
     context.job = actual;
-    return 0;
+}
+
+private ulong acceptedJob(ref WorkerContext context, ref const JobState actual, ref const JobPlan expected)
+@system nothrow @nogc
+{
+    const matched = actual.meta == expected.state && verifyJobHashes(actual) == JobStatus.ok;
+    const ulong status = matched ? 0 : WorkerStatus.settlement;
+    return whenOk!adoptJob(status, context, actual);
 }
 
 private ulong reloadedJob(const(ubyte)[] bytes, ref WorkerContext context, ref const JobPlan expected)
@@ -236,9 +253,7 @@ private ulong reloadedJob(const(ubyte)[] bytes, ref WorkerContext context, ref c
     Result!JobState loaded;
     decodeJob(bytes[account.dataOffset .. account.dataOffset + account.dataLength], loaded);
     return loaded.match!((ref const SlonError error) => error.detail,
-            (ref const JobState actual) => actual.meta == expected.state
-            && verifyJobHashes(actual) == JobStatus.ok
-            ? adoptedJob(context, actual) : cast(ulong) WorkerStatus.settlement);
+            (ref const JobState actual) => acceptedJob(context, actual, expected));
 }
 
 pragma(inline, false)
@@ -274,7 +289,8 @@ private ulong invokeExpected(ref ubyte[] bytes, ref WorkerContext context,
     request.count = command.op == JobOp.submit ? 1 : 2;
     binding(context, context.jobIndex, true, request.accounts[0]);
     request.data = wire[0 .. total];
-    return counterparty(context, command.op, request)
+    counterparty(context, command.op, request);
+    return transported(command.op)
         ? settled(bytes, context, request, expected) : WorkerStatus.policy;
 }
 
