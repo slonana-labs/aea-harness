@@ -99,8 +99,11 @@ flowchart LR
 failure. Its views contain offsets, not retained host pointers. Views are valid
 only for the exact, unchanged input from which they were decoded. `checkBinding`
 requires a decoded frame; it is not a substitute for decoding an arbitrary
-caller-constructed frame. After an external CPI, decode again before checking
-bindings or using cached lengths, flags or offsets.
+caller-constructed frame. A future CPI refresh must retain the original record
+offsets and validate new lengths against each original allocation and its reserve.
+An account can grow while later records stay at their original positions, so
+calling the initial-envelope decoder again on changed length fields is incorrect.
+The refresh adapter and its privilege/postcondition checks are not implemented yet.
 
 The actual SBF entrypoint receives a pointer without a length. `runtimeExtent` is
 an explicit `@system` boundary: it assumes the real loader has mapped its complete
@@ -224,14 +227,16 @@ for the maximum request size. It does not claim that a 4,740-byte instruction fi
 inside a normal external transaction; future CPI construction must read bounded
 account-backed payloads and prove the actual runtime limits.
 
-The [execution receipt](research/m0-protocol-execution.json) records 309 native
-cases, all 5,549 shorter output capacities for valid fixtures, and 972 SBF runs
-across interpreter/JIT and zero/`0xa5` stack fill. Independent Node fixtures define
-expected wire bytes and complete account postimages. Native checks also inspect
-every decoded field, binding failures and role aliases. Deliberately incorrect
-return-byte and postimage expectations must fail the runner.
+The [D execution receipt](research/d-protocol-execution.json) records 486 SBF
+interpreter runs across zero/`0xa5` stack fill. Native tests cover 309 cases and all
+5,549 shorter output capacities for valid fixtures. The preserved independent
+[reference corpus](../tests/fixtures/README.md) defines expected wire bytes and
+complete account postimages; D verifies and expands it. Native checks also inspect
+every decoded field, binding failures and role aliases. The historical
+[external-engine receipt](research/m0-protocol-execution.json) records 972 runs
+across interpreter/JIT for the byte-identical artifact at commit `3feabac`.
 
-The [build receipt](research/m0-protocol-build.json) identifies the 49,376-byte ELF.
+The [D build receipt](research/d-protocol-build.json) identifies the 49,376-byte ELF.
 The observed maximum was 47,182 VM instructions, with zero heap. This is a corpus
 measurement, not a worst-case proof, chain CU estimate or fee quote. The 1 MiB
 account and 8,192-byte instruction cap fixture is tested natively; its maximum

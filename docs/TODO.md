@@ -79,8 +79,13 @@ runtime cannot meet its stated properties.
 - [ ] Audit and implement the remaining syscall/PDA/account-metadata bridge needed
   to execute timer/oracle CPI fixtures; prove constant-address compatibility for
   any literal/table pointers introduced by that bridge.
-- [x] Verify the artifact and run 536 fixtures in SBF interpreter/JIT modes with
-  exact output checks, two stack-fill patterns and no heap.
+- [x] Verify the original artifacts in external SBF interpreter/JIT modes with
+  exact output checks, two stack-fill patterns and no heap; retain dated receipts.
+- [x] Use D throughout repository tooling and tests; preserve the independent
+  corpus and add D-generated cases, bounded interpreter checks and RPC inspection.
+- [ ] Implement CPI account refresh using original allocation offsets; never walk
+  the initial envelope again using lengths changed by a callee. Prove behavior
+  with relevant runtime feature gates both inactive and active.
 - [ ] Verify actual Slonana loader execution, account/CPI semantics and measured
   worst-case resources; offline SBF execution does not satisfy this gate.
 - [x] Read pinned network identity and validate required feature-account owners

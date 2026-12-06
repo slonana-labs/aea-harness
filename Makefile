@@ -1,19 +1,30 @@
 .NOTPARALLEL:
-.PHONY: test build-sbf test-sbf check test-protocol inspect-network
+.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs
+LDC ?= ldc2
 
-test:
-	node scripts/test.mjs
+build/aea-tool: tools/aea.d $(wildcard tools/host/*.d)
+	mkdir -p build
+	"$(LDC)" -O2 -boundscheck=on -Itools -i tools/aea.d -of=build/aea-tool
 
-build-sbf:
-	node scripts/build-sbf.mjs
+test: build/aea-tool
+	build/aea-tool test
 
-test-sbf: build-sbf
-	node scripts/test-sbf.mjs
+build-sbf: build/aea-tool
+	build/aea-tool build-sbf
 
-test-protocol: build-sbf
-	node scripts/test-protocol.mjs
+test-sbf: build/aea-tool
+	build/aea-tool test-sbf
 
-check: test test-sbf test-protocol
+test-protocol: check
 
-inspect-network:
-	node scripts/inspect-network.mjs
+fixtures: build/aea-tool
+	build/aea-tool fixtures
+
+check: build/aea-tool
+	build/aea-tool check
+
+inspect-network: build/aea-tool
+	build/aea-tool inspect-network
+
+check-docs: build/aea-tool
+	build/aea-tool check-docs

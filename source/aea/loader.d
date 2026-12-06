@@ -149,7 +149,8 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
 }
 
 /// A binding comes from trusted caller policy, never from a tool descriptor.
-/// Required flags are minima; executable is exact. Decode a fresh frame after any external CPI.
+/// Required flags are minima; executable is exact. A CPI refresh must preserve
+/// original allocation offsets rather than walking changed data-length fields.
 DecodeStatus checkBinding(const(ubyte)[] bytes, ref const Frame frame, ref const Binding binding)
 {
     if (frame.count > maxAccounts || binding.index >= frame.count) return DecodeStatus.binding;

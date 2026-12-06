@@ -1,0 +1,27 @@
+{
+    "artifactSha256": "59b9af1e75beab1c6771083b29977f4863aa8dd3ed7e410ed481842e8d80ecad",
+    "capturedAt": "2026-12-06T02:14:46.645687Z",
+    "cpiExecution": false,
+    "fixtureSha256": "36574100fe29536e82a8221d1f7ba4b683c114d5f4ab6a0b80e3d72856a87da6",
+    "fixtures": 243,
+    "heap_bytes": 0,
+    "input_postimage_checked": true,
+    "jitExecution": false,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 47182,
+    "modes": [
+        "interpreter"
+    ],
+    "return_bytes_checked": true,
+    "runs": 486,
+    "runtime": "D bounded SBF v0 test interpreter; not Slonana's runtime",
+    "sourceDigests": {
+        "tools\/aea.d": "2a8a00068a922c49c10bfb59c50947a9bd7daff0aa6b53dbc79e280e0f18dc09",
+        "tools\/host\/elf.d": "ab88abdd903cdbf01cb9019ced6e9ca8cf758ab79da602e86bddf9737cf1c4b8",
+        "tools\/host\/vm.d": "6dab35d43865aa40f9f6a99172428b8cf2bdbaacfc4b882bd0c2142cf5478a38"
+    },
+    "stack_fill": [
+        0,
+        165
+    ]
+}

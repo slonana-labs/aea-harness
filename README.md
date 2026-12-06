@@ -6,18 +6,20 @@ covered disputes, and cooperates with other agents under bounded agreements.
 Its operating objective is to deliver useful work and honor its obligations
 without exhausting the capital that keeps those obligations enforceable.
 
-**Implementation started.** The bounded D service core, native tests and executable
+**Implementation started; repository code is D throughout.** The bounded service core, native tests and executable
 SBF probes are present, including bounded account decoding and timer/oracle wire
 codecs. The autonomous harness and custody kernel
 remain in design; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
 ```sh
-make check            # native D tests, SBF build, interpreter and JIT execution
+make check            # native D tests, SBF build and D interpreter execution
 make inspect-network  # read-only genesis, feature-account and rent checks
 ```
 
 See [build requirements](docs/IMPLEMENTATION.md#build-and-run) for the pinned tools.
+Build orchestration, fixtures, ELF checks and the RPC inspector are D too; no
+Node, JavaScript, Rust or Cargo dependency is required.
 
 ## How the agent works
 

@@ -1,0 +1,184 @@
+/// Repository command runner. All build/test orchestration is implemented in D.
+module aea_tool;
+import host.elf;
+import host.vm;
+import host.network;
+import host.corpus;
+import host.docs;
+import std.stdio : writeln, stderr;
+import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
+import std.path : buildPath, baseName;
+import std.process : execute, environment;
+import std.json : JSONValue, parseJSON, toJSON;
+import std.digest.sha : sha256Of;
+import std.digest : toHexString;
+import std.string : split, strip, toLower, startsWith, endsWith;
+import std.conv : to;
+import std.exception : enforce;
+import std.algorithm : max;
+import std.zip : ZipArchive;
+import std.datetime.systime : Clock;
+
+string digest(const(ubyte)[] data) {return toHexString(sha256Of(data)).toLower;}
+string fileDigest(string p) {return digest(cast(ubyte[])read(p));}
+JSONValue jsonObject() {return parseJSON("{}");}
+void save(string path,JSONValue value) {write(path,toJSON(value,true)~"\n");}
+string run(string[] args)
+{
+    const result=execute(args,maxOutput:8*1024*1024);
+    enforce(result.status==0,args[0]~" failed:\n"~result.output);
+    return result.output;
+}
+string resolve(string name)
+{
+    if(name.canFindSlash){enforce(exists(name),"missing tool: "~name);return name;}
+    foreach(p;environment.get("PATH","").split(":")) {auto candidate=buildPath(p,name);if(exists(candidate))return candidate;}
+    throw new Exception("executable not found: "~name);
+}
+bool canFindSlash(string s) {foreach(c;s)if(c=='/')return true;return false;}
+struct Tools {string ldc,linker;JSONValue lock;}
+Tools toolchain()
+{
+    Tools t;t.lock=parseJSON(readText("toolchain/lock.json"));
+    t.ldc=resolve(environment.get("LDC","ldc2"));
+    t.linker=resolve(environment.get("SBF_LINKER",buildPath(environment.get("HOME"),".cache/solana/v1.52/platform-tools/llvm/bin/ld.lld")));
+    enforce(fileDigest(t.ldc)==t.lock["ldc"]["sha256"].str,"compiler hash mismatch");
+    enforce(fileDigest(t.linker)==t.lock["linker"]["sha256"].str,"linker hash mismatch");
+    enforce(fileDigest("vendor/slonana/sbf.ld")==t.lock["linkerScript"]["sha256"].str,"linker script hash mismatch");
+    return t;
+}
+JSONValue digests(string[] files)
+{
+    auto j=jsonObject();foreach(p;files)j[p]=fileDigest(p);return j;
+}
+ubyte[] unhex(string s)
+{
+    if(s=="-")return [];
+    enforce(s.length%2==0,"odd hex");auto b=new ubyte[s.length/2];
+    foreach(i;0..b.length)b[i]=to!ubyte(s[2*i..2*i+2],16);
+    return b;
+}
+void fixtures()
+{
+    enum hashes=["aggregate.tsv":"1652b08afa803c6e9c1fda07462c8b8a88aae103a1b05325b073b41d6a59cf55",
+    "protocol-native.tsv":"e11a0ed5a9928d896896514aabfd672a6184cbbd71f47d33f82856b0fa390345",
+    "protocol-sbf.tsv":"36574100fe29536e82a8221d1f7ba4b683c114d5f4ab6a0b80e3d72856a87da6"];
+    enforce(fileDigest("tests/fixtures/reference.zip")=="8e4518076405100ae157ced1195029a3ceca7b24a82f2503ab83485dde4f321b","reference archive changed");
+    auto archive=new ZipArchive(read("tests/fixtures/reference.zip"));
+    enforce(archive.directory.length==hashes.length,"unexpected fixture entries");
+    mkdirRecurse("build/fixtures");
+    foreach(name,expected;hashes)
+    {
+        enforce(name in archive.directory,"missing fixture");
+        auto data=archive.expand(archive.directory[name]);
+        enforce(digest(data)==expected,"fixture digest mismatch: "~name);
+        write("build/fixtures/"~name,data);
+    }
+    write("build/fixtures/aggregate-generated.tsv",generatedAggregate());
+}
+JSONValue inspection(ref ElfImage image)
+{
+    auto j=jsonObject();j["bytes"]=image.bytes.length;j["textBytes"]=image.text.size;j["imports"]=JSONValue(image.imports);
+    j["mutableGlobals"]=false;j["indirectCalls"]=false;return j;
+}
+void buildSbf(Tools t)
+{
+    mkdirRecurse("build/sbf");
+    foreach(name;["aggregate","protocol"])
+    {
+        const obj="build/sbf/"~name~"_entry.o", artifact="build/sbf/"~name~"_entry.so";
+        string[] flags=["-betterC","-Oz","-boundscheck=off","-mtriple=bpfel-none-none","--bpf-stack-size=4096","-Isource","-i","--singleobj","-c","probes/"~name~"_entry.d"];
+        run([t.ldc]~flags~["-of="~obj]);
+        auto bytes=cast(ubyte[])read(obj);
+        enforce(bytes.length>=64 && bytes[0..6]==[127,69,76,70,2,1] && readLE(bytes,16,2)==1 && readLE(bytes,18,2)==247,"unpatched BPF object required");
+        writeLE(bytes,18,263,2);write(obj,bytes);
+        run([t.linker,"-z","notext","-T","vendor/slonana/sbf.ld","--shared","--Bsymbolic","--entry=entrypoint",obj,"-o",artifact]);
+        auto image=inspectElf(cast(ubyte[])read(artifact));
+        string[] sources=name=="aggregate"?["source/aea/aggregate.d"]:["source/aea/bytes.d","source/aea/loader.d","source/aea/runtime_input.d","source/aea/protocol.d"];
+        sources~=["probes/"~name~"_entry.d","vendor/slonana/sbf.ld","tools/aea.d","tools/host/elf.d"];
+        auto report=jsonObject();report["profile"]=name~" probe; no custody, CPI or autonomous runtime";report["toolchain"]=t.lock;
+        report["flags"]=JSONValue(flags);report["sourceDigests"]=digests(sources);report["artifactSha256"]=digest(image.bytes);report["inspection"]=inspection(image);
+        save("build/sbf/"~(name=="aggregate"?"build-report.json":"protocol-build-report.json"),report);
+        writeln(name,": ",image.bytes.length," bytes; sha256 ",digest(image.bytes));
+    }
+}
+void nativeTests(Tools t)
+{
+    fixtures();mkdirRecurse("build/native");
+    foreach(name;["aggregate","protocol"])
+    {
+        auto binary="build/native/"~name~"-tests";
+        run([t.ldc,"-O2","-boundscheck=on","-Isource","-i","tests/"~name~"_test.d","-of="~binary]);
+        writeln(run([binary,"build/fixtures/"~(name=="aggregate"?"aggregate.tsv":"protocol-native.tsv")]).strip);
+        if(name=="aggregate")writeln(run([binary,"build/fixtures/aggregate-generated.tsv"]).strip);
+    }
+}
+void vmChecks(Tools t)
+{
+    mkdirRecurse("build/native");
+    run([t.ldc,"-O2","-boundscheck=on","-Itools","-i","tests/vm_test.d","-of=build/native/vm-tests"]);
+    writeln(run(["build/native/vm-tests"]).strip);
+}
+JSONValue runCorpus(string name)
+{
+    const raw=name=="protocol", artifact="build/sbf/"~name~"_entry.so";
+    auto image=inspectElf(cast(ubyte[])read(artifact));
+    const build=parseJSON(readText("build/sbf/"~(raw?"protocol-build-report.json":"build-report.json")));
+    enforce(digest(image.bytes)==build["artifactSha256"].str,"stale artifact");
+    foreach(file,hash;build["sourceDigests"].object)enforce(fileDigest(file)==hash.str,"rebuild after changing "~file);
+    const fixture="build/fixtures/"~(raw?"protocol-sbf.tsv":"aggregate.tsv");
+    auto rows=readText(fixture).strip.split("\n");
+    if(!raw)rows~=readText("build/fixtures/aggregate-generated.tsv").strip.split("\n");
+    size_t runs;ulong maximum;
+    foreach(fill;[cast(ubyte)0,cast(ubyte)165])foreach(line;rows)
+    {
+        const f=line.split("\t");enforce(f.length==(raw?6:4),"fixture columns");
+        auto body=unhex(f[1]);const expectedStatus=to!ulong(f[2]);auto expected=unhex(f[3]);
+        auto data=raw?body:little(0)~little(body.length)~body~new ubyte[32];
+        auto post=data.dup;
+        if(raw){const at=to!size_t(f[4]);auto change=unhex(f[5]);enforce(at<=post.length && change.length<=post.length-at,"postimage range");post[at..at+change.length]=change;}
+        VmResult result;
+        try {result=host.vm.execute(image,data,raw,fill);}catch(Exception e){throw new Exception(f[0]~": "~e.msg);}
+        enforce(result.status==expectedStatus,f[0]~": status "~to!string(result.status));
+        enforce(result.output==expected,f[0]~": return bytes");
+        enforce(result.input==post,f[0]~": account postimage");
+        enforce(result.calls==(expectedStatus==0?1:0),f[0]~": return call count");
+        maximum=max(maximum,result.instructions);runs++;
+    }
+    if(!raw)foreach(fill;[cast(ubyte)0,cast(ubyte)165])
+    {auto result=host.vm.execute(image,little(1),false,fill);enforce(result.status==101 && result.calls==0,"nonzero account rejection");runs++;}
+    auto report=jsonObject();report["capturedAt"]=Clock.currTime.toUTC.toISOExtString();report["artifactSha256"]=digest(image.bytes);
+    report["runtime"]="D bounded SBF v0 test interpreter; not Slonana's runtime";
+    report["runs"]=runs;report["fixtures"]=rows.length;report["maximum_vm_instructions"]=maximum;
+    report["modes"]=JSONValue(["interpreter"]);report["stack_fill"]=JSONValue([0,165]);report["heap_bytes"]=0;
+    report["return_bytes_checked"]=true;report["input_postimage_checked"]=true;report["jitExecution"]=false;report["liveSlonanaExecution"]=false;report["cpiExecution"]=false;
+    report["fixtureSha256"]=fileDigest(fixture);report["sourceDigests"]=digests(["tools/aea.d","tools/host/elf.d","tools/host/vm.d"]);
+    if(!raw){report["generatedFixtureSha256"]=fileDigest("build/fixtures/aggregate-generated.tsv");report["generatorSha256"]=fileDigest("tools/host/corpus.d");}
+    save("build/sbf/"~name~"-d-execution.json",report);writeln(toJSON(report,true));return report;
+}
+int main(string[] args)
+{
+    try
+    {
+        enforce(args.length==2,"usage: aea-tool fixtures|test|build-sbf|test-sbf|check|check-docs|inspect-network");
+        const command=args[1];
+        if(command=="fixtures"){fixtures();return 0;}
+        if(command=="check-docs"){checkDocs();return 0;}
+        if(command=="inspect-network")
+        {
+            mkdirRecurse("build");auto report=inspectNetwork(environment.get("SLON_RPC","https://rpc.slonana.com"));
+            save("build/network-observation.json",report);writeln(toJSON(report,true));return 0;
+        }
+        auto t=toolchain();
+        switch(command)
+        {
+            case "test":nativeTests(t);break;
+            case "build-sbf":buildSbf(t);break;
+            case "test-sbf":fixtures();buildSbf(t);vmChecks(t);runCorpus("aggregate");runCorpus("protocol");break;
+            case "check":nativeTests(t);buildSbf(t);vmChecks(t);runCorpus("aggregate");runCorpus("protocol");break;
+            default:throw new Exception("unknown command: "~command);
+        }
+        return 0;
+    }
+    catch(Exception e){stderr.writeln(e.msg);return 1;}
+}

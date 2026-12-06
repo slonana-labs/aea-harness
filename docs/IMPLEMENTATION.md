@@ -1,41 +1,34 @@
-# M0 implementation and evidence
+# Implementation and evidence
 
-Implementation is authorized. Executable components include the bounded D service
-predicate, account decoder and timer/oracle wire codecs with SBF probes. M0 remains
-open: no autonomous harness,
-customer escrow, timer/oracle integration or financed vehicle is deployed.
+The repository uses D for its on-chain code, native tests, fixture generation,
+ELF inspection, offline interpreter, build orchestration and read-only RPC client.
+Make only invokes the D compiler and command runner. No JavaScript, Node, Rust or
+Cargo dependency is required by the current build or tests.
+
+The bounded service core, account decoder and timer/oracle wire codecs execute.
+The autonomous harness is not complete. Custody, actual CPI integration, scheduling,
+inference, registry admission, paid settlement and disputes remain implementation
+work. No program from this repository is deployed.
 
 ## What exists
 
-| Component | Implemented behavior | Boundary |
+| Component | Behavior | Boundary |
 |---|---|---|
-| [D core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked aggregation, byte ordering and acceptance predicate | `pure @safe nothrow @nogc`; no accounts, syscalls, allocation or floating point |
-| [SBF entrypoint](../probes/aggregate_entry.d) | Read the real zero-account loader envelope and return the canonical output | A compatibility probe, not the harness ABI; rejects nonzero account count |
-| [Account and wire modules](PROTOCOL.md) | Bounded account decoding, canonical aliases, key/owner/privilege bindings and current timer/oracle encodings | Explicit profile caps; encoding alone grants no authority |
-| [Protocol probe](../probes/protocol_entry.d) | Account descriptors and scratch-buffer encoding with exact postimage checks | Test-only ABI; no CPI or lamport writes |
-| [Build](../scripts/build-sbf.mjs) | Pinned LDC/compiler and SBF linker, verified ELF bridge, symbol/section checks, build report | Structural validation cannot establish runtime semantics |
-| [Native tests](../tests/aggregate_test.d) | Independently generated expected bytes, every shorter output capacity, aliasing, error atomicity and changed-output rejection | Host execution with bounds checks enabled |
-| [SBF runner](../tests/sbf-runner/src/main.rs) | Verify and execute the actual ELF in interpreter and JIT; compare every return byte, status and serialized input postimage | An isolated test context with one capture syscall; no live Slonana syscalls or account/custody model |
-| [Network inspection](../scripts/inspect-network.mjs) | Check genesis, feature-account owners/activation bytes and rent quotes | Read-only endpoint observations, not a deployment manifest or execution proof |
-
-The [service contract](FIRST_SERVICE.md) defines the wire semantics. Runtime errors
-are explicit: `0` success, `1` invalid length, `2` unsupported version, `3` unknown
-unit, `4` invalid count, `5` duplicate identifier, `6` sum overflow, `7` insufficient
-output capacity. The probe reserves `100` for a null loader pointer and `101` for
-nonzero account count. Invalid-input precedence follows the implementation;
-multiple simultaneous defects need not have different error codes.
-
-On core failure, the caller receives zero written bytes and an unchanged output
-buffer. Successful transformation permits overlapping input/output because all
-records are consumed before output writes. The verifier compares complete bytes,
-not merely the sum or a provider's status.
+| [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
+| [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
+| [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
+| [Protocol probe](../probes/protocol_entry.d) | Account descriptors and owned scratch-buffer encoding | No CPI or lamport writes |
+| [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
+| [ELF checks](../tools/host/elf.d) | Architecture, entrypoint, imports, sections and supported relocations | A restricted artifact profile, not Slonana's verifier |
+| [D interpreter](../tools/host/vm.d) | Execute supported SBF v0 instructions with bounded memory and instruction count | Test interpreter; no JIT, chain account rules or CPI |
+| [RPC inspector](../tools/host/network.d) | Genesis, feature-account owners/activation and rent | Read-only observations, not execution evidence |
 
 ```mermaid
 flowchart TB
-    Source["Bounded D source"] --> Native["Native tests with bounds checks"]
+    Source["D source"] --> Native["Native tests with bounds checks"]
     Source --> Build["Pinned SBF build and ELF checks"]
     Fixtures["Independent expected bytes"] --> Native
-    Fixtures --> VM["Interpreter and JIT output checks"]
+    Fixtures --> VM["D interpreter and full postimage checks"]
     Build --> VM
     Native --> Evidence["Versioned evidence receipts"]
     VM --> Evidence
@@ -44,106 +37,108 @@ flowchart TB
 
 ## Build and run
 
-Requirements: Node.js 22 or later, GNU Make, LDC 1.41.0, the Solana platform-tools
-v1.52 linker and Rust/Cargo for the offline test runner. The measured host used
-Rust 1.91.1 on Linux x86-64. JIT coverage currently requires a supported x86-64 host.
-The on-chain program is D; Rust is only the external bytecode test harness.
+Requirements: GNU Make, LDC 1.41.0 and the Solana platform-tools v1.52 linker.
+The read-only network command uses D's `std.net.curl`, which requires a usable
+system libcurl. Native tooling uses D's standard library; on-chain artifacts do
+not link the D runtime. The pinned tool executables currently target Linux x86-64.
 
 ```sh
-make test          # native D fixtures and acceptance/error checks
-make build-sbf     # aggregate_entry.so and protocol_entry.so with build reports
-make test-sbf      # rebuild and execute the aggregate ELF offline
-make test-protocol # native account/wire checks and protocol ELF execution
-make check         # native and SBF checks together
-make inspect-network  # read-only Slonana metadata and feature observations
+make check            # native tests, SBF build, D VM checks and fixture execution
+make test             # native aggregate and protocol checks
+make build-sbf        # aggregate_entry.so and protocol_entry.so
+make test-sbf         # D VM controls and both SBF corpora
+make test-protocol    # complete current check suite
+make fixtures         # expand pinned reference data and generate new D cases
+make check-docs       # Markdown fences, local file links and JSON
+make inspect-network  # read-only genesis, feature and rent checks
 ```
 
-`LDC` selects the compiler executable. `SBF_LINKER` selects `ld.lld`; by default it
-uses `~/.cache/solana/v1.52/platform-tools/llvm/bin/ld.lld`. Both executable digests
-must match [toolchain/lock.json](../toolchain/lock.json). Builds refuse mismatches.
-These file pins do not attest the whole host or every dynamic dependency. A
-maintainer changing tools must inspect provenance and licensing, then explicitly
-regenerate/review the lock with `node scripts/pin-toolchain.mjs`. Builds never
-change the lock themselves. Cargo uses its checked-in lockfile with `--locked`.
-First execution may download its pinned test-only dependencies from crates.io.
+Make compiles [tools/aea.d](../tools/aea.d) into `build/aea-tool`. `LDC` selects the
+compiler; `SBF_LINKER` selects `ld.lld`, defaulting to
+`~/.cache/solana/v1.52/platform-tools/llvm/bin/ld.lld`. The D tool checks both
+executable digests and the linker script against
+[toolchain/lock.json](../toolchain/lock.json). A mismatch stops the build. Changing
+that lock requires an explicit provenance and compatibility review; normal
+commands never rewrite it. These pins do not attest every host dependency.
 
-The linker script is copied from the recorded Slonana source commit; its license
-and provenance are retained in [vendor/slonana](../vendor/slonana/README.md).
-No SDK implementation is copied into the D core. The build uses a scalar-return
-ABI with bounded output parameters. It disables target compiler bounds checks to
-avoid unsupported assertion imports; explicit guards and the native/binary test
-matrix are therefore part of the gate. It retains the documented 4,096-byte stack
-frame ceiling and rejects unexpected imports, writable globals and indirect calls.
+The [vendored linker script](../vendor/slonana/README.md) retains its source
+revision and license. The build checks the compiler's EM_BPF relocatable output
+before applying Slonana's ELF machine bridge, then checks the linked SBF v0 image.
+Unsupported imports, indirect calls, writable globals and unsupported relocation
+forms fail explicitly. Target bounds checks are disabled to avoid D assertion
+imports; explicit guards and executable tests are therefore required. The frame
+ceiling is 4,096 bytes.
 
-Generated binaries, fixtures and reports go to ignored `build/`. There are no
-wallet files, signing operations, transactions or network writes in these commands.
-`SLON_RPC` can select a read endpoint, but the genesis check remains mandatory.
-A connector that returned a Solana genesis during discovery was rejected; the
-recorded observation uses the explicit Slonana endpoint.
+All generated files go under ignored `build/`. These commands do not read a
+wallet, sign, submit a transaction or buy inference. `SLON_RPC` can select a read
+endpoint, but the pinned genesis check remains mandatory.
 
-## Measured results
-
-Aggregate evidence captured on 5 December 2026, with execution receipts refreshed
-on 6 December UTC (5 December in the workspace timezone):
+## Current D checks
 
 | Check | Result |
 |---|---|
-| Native reference corpus | 536 cases: 206 valid, 323 truncated and seven other invalid cases |
-| Native output mutations | 494 one-byte changes rejected; short/extra output also rejected |
-| SBF execution | 2,148 runs: all fixtures plus account-count rejection, in interpreter/JIT with both zero and `0xa5` stack fill |
-| Return data | Exact status, bytes and number of return-data calls checked for every SBF run |
-| Heap | Zero bytes mapped in the offline runner |
-| Largest observed VM execution | 22,705 instructions in this corpus; not a proof of the global maximum or a Slonana CU/fee quote |
-| Artifact | 6,544 bytes; 4,144 text bytes; only `sol_set_return_data` imported |
-| Structural rejection controls | Wrong machine type, changed syscall import and writable text rejected |
+| Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
+| Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
+| Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
+| Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
+| Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
+| Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
+| Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
+| ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
+| Heap | No heap mapped in the D test VM |
+| Largest observed executions | 22,705 aggregate and 47,182 protocol VM instructions; not chain CU or cost quotes |
 
-The [build receipt](research/m0-build.json), [execution receipt](research/m0-execution.json)
-and [network observation](research/m0-network.json) identify the sources, tools,
-artifact, corpus and endpoint evidence. They are dated measurements; rerun the
-commands after code/toolchain changes. The [protocol boundary](PROTOCOL.md) adds
-309 native cases, 5,549 short-output
-checks and 972 SBF executions with exact input postimages. Its separate
-[build](research/m0-protocol-build.json) and [execution](research/m0-protocol-execution.json)
-receipts pin the artifact and corpus. A green result does not satisfy every
-AT-01–04 requirement: account creation, CPI privileges, rollback, timer/oracle
-execution and live loader behavior remain outside these probes.
+[Current aggregate execution](research/d-aggregate-execution.json) and
+[current protocol execution](research/d-protocol-execution.json) identify the D
+runner, fixture digests, artifact digests and measured results. The corresponding
+[aggregate build](research/d-aggregate-build.json) and
+[protocol build](research/d-protocol-build.json) bind compiler flags and source
+hashes. Rerun after source or toolchain changes.
 
-The feature read observed the pinned Slonana genesis and active oracle, timer-CPI,
-oracle-CPI and 4 KiB POST feature accounts. Rent quotes were 13,440 lamports for
-64 bytes, 31,570 for 323 bytes, 33,250 for 347 bytes, 295,680 for 4,096 bytes and
-582,400 for 8,192 bytes. Payload lengths are not complete account allocations;
-these quotes cannot be substituted for a full-cycle funding worksheet. All requests
-used finalized commitment where supported, but the calls are not one atomic snapshot.
+The [reference archive](../tests/fixtures/README.md) preserves the exact expected
+bytes from commit `3feabac`. D expands it only after verifying the archive and
+individual-file SHA-256 hashes. [Additional fixture generation](../tools/host/corpus.d)
+uses an independent D reference model with arbitrary-precision sum arithmetic.
+Neither source of expected results imports the production aggregate or protocol
+codecs.
 
-## Runner validity matters
+The D interpreter supports the tested SBF v0 subset, bounds every memory access,
+preserves callee-saved registers and rejects unsupported instructions. It does not
+implement JIT, PDA derivation, CPI, bank account writeback, transaction rollback,
+timer firing or oracle settlement. A passing run checks our compiled bytecode in
+this test model; it does not close the actual-runtime gate. New instruction or
+relocation support needs independent semantic tests before use.
 
-The installed Agave 2.3.8 ledger CLI produced varying access violations for the
-same multi-record input while a one-record case passed. That result did not justify
-changing the service semantics or declaring the compiler broken. Its source
-unpacks the VM tuple while discarding the returned stack/heap owners before
-execution; the construction macro returns those owners alongside the VM. This is
-consistent with the observed unstable memory. The exact cause has not been
-confirmed by patching and rebuilding that CLI.
-[CLI runner](https://github.com/anza-xyz/agave/blob/v2.3.8/ledger-tool/src/program.rs#L532),
-[VM construction](https://github.com/anza-xyz/agave/blob/v2.3.8/programs/bpf_loader/src/lib.rs#L258).
+## Historical external-engine evidence
 
-The repository runner keeps executable, stack, input and heap backing storage
-alive throughout execution and inspects returned bytes. Both engines pass the
-unchanged D artifact. The CLI's successful exit status was also insufficient:
-its JSON could contain a VM error. Test success depends on semantic results, not
-process exit alone. Neither test runner substitutes for Slonana runtime evidence.
+Commit `3feabac` used a Rust runner around `solana-sbpf 0.11.1` and JavaScript host
+tooling. Those sources have been removed from the current tree. The dated
+[aggregate](research/m0-execution.json) and [protocol](research/m0-protocol-execution.json)
+receipts remain evidence for the artifacts and sources identified there, including
+2,148 and 972 interpreter/JIT runs. Source paths in those historical JSON receipts
+refer to that Git revision. Current commands do not rerun that JIT proof.
+
+The D build produces the same aggregate and protocol ELF digests as those receipts.
+Changing future artifacts requires new runtime evidence; an old green receipt
+cannot establish their compatibility. Both the historical runner and current D
+interpreter remain separate from Slonana's actual loader and bank.
+
+The earlier Agave ledger CLI experiment produced inconsistent access violations.
+Its backing-memory lifetime was suspect, but the exact cause was not established
+by rebuilding that CLI. It is not used as an acceptance gate. The historical
+standalone runner retained its backing buffers and checked outputs explicitly.
 
 ## Next gates
 
-1. Prove the artifact and supported account envelope against the actual Slonana
-   loader; measure account privileges, rollback and resource use.
-2. Execute the source-pinned timer/oracle encodings through actual CPI and
-   establish inference payment terms; test
-   recovery, expiry and complete-cycle cost within an explicitly bounded pilot.
-3. Prove immutable kernel/controller boundaries and find one outside buyer before
-   treating the service fixture as an earning product.
-4. Start M1 against those measured interfaces; preserve failures as release gates
-   instead of substituting the host test context for chain behavior.
+1. Exercise the compiled D artifacts through Slonana's actual loader and CPI
+   path, including frame privileges, PDA signing, account resizing and rollback.
+2. Implement the timer/oracle adapters and prove register/fire/cancel,
+   Request/Close, response validation and terminal-state recovery.
+3. Implement persistent agent state, bounded registry/tool admission, inference
+   policy, accounting, memory and recoverable action journals.
+4. Prove the protected settlement kernel with the first paid service, including
+   timeout/refund paths and complete-cycle costs; measure outside demand separately.
+5. Add enforceable disputes and bounded swarm cooperation against verified ABIs.
 
-The current implementation authorization covers repository work. Deployment,
-spending, paid oracle requests and financial issuance retain their separate gates.
+Repository implementation remains authorized. Deployment, funded operations and
+financial issuance retain their separate release and budget gates.
