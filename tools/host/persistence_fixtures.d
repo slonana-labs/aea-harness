@@ -245,6 +245,11 @@ private bool hasPublicHandler(uint opcode)
     case 0x34:
     case 0x35:
     case 0x36:
+    case 0x37:
+    case 0x38:
+    case 0x39:
+    case 0x3a:
+    case 0x3b:
         return true;
     default:
         return false;

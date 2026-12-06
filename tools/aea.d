@@ -218,7 +218,9 @@ void buildSbf(Tools t)
             "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
             "source/aea/discovery_input.d", "source/aea/cpi_abi.d", "source/aea/mcp.d",
             "source/aea/probe_state.d", "source/aea/probe_record.d", "source/aea/probe_funding.d",
-            "source/aea/probe_input.d", "source/aea/probe.d", "source/aea/executable.d"
+            "source/aea/probe_input.d", "source/aea/probe.d", "source/aea/executable.d",
+            "source/aea/detail_state.d", "source/aea/descriptor.d", "source/aea/json.d",
+            "source/aea/json_unicode.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -452,7 +454,7 @@ void vmChecks(Tools t)
         "tools/host/probe_lifecycle_fixtures.d", "tests/probe_lifecycle_test.d",
         "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
         "tools/host/executable_fixtures.d",
-        "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json"
+        "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json", "docs/research/detail-pda.json"
     ]);
     save("build/sbf/probe-lifecycle-execution.json", lifecycle);
     writeln(toJSON(lifecycle, true));

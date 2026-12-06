@@ -12,11 +12,15 @@ module aea.mcp;
     enum ulong mcpAccounts = 742;
     enum ulong mcpReturn = 743;
 
-    enum ubyte[] toolOpcodes = [0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36];
+    enum ubyte[] toolOpcodes = [
+        0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b
+    ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
-        "probe_expire", "probe_prep_raw", "probe_run_raw"
+        "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
+        "detail_expire", "detail_prep_raw", "detail_run_raw"
     ];
 
     ulong nameSelector(string name)
@@ -75,6 +79,11 @@ module aea.mcp;
         case 0x34:
         case 0x35:
         case 0x36:
+        case 0x37:
+        case 0x38:
+        case 0x39:
+        case 0x3a:
+        case 0x3b:
             output.opcode = 4;
             break;
         default:
@@ -103,6 +112,9 @@ private enum discoveryRevisions = `"version":"u8","payload_length":"u16",` ~
 private enum probeAccounts = `"core_r":"pubkey","discovery_w":"pubkey","attempt_w":"pubkey"`;
 private enum probeRevisions = `"version":"u8","payload_length":"u16",` ~
     `"core_revision":"u64","discovery_revision":"u64","attempt_revision":"u64","operation":"u8"`;
+private enum detailAccounts = `"core_r":"pubkey","parent_r":"pubkey","attempt_w":"pubkey"`;
+private enum detailRevisions = `"version":"u8","payload_length":"u16",` ~
+    `"core_revision":"u64","parent_revision":"u64","attempt_revision":"u64","operation":"u8"`;
 private enum creationFields = `"version":"u8","payload_length":"u16","nonce":"u64",` ~
     `"treasury_target":"u64","maximum_debit":"u64",` ~ policyFields ~
     `,"discovery_page":"pubkey","discovery_interval":"u64"`;
@@ -141,6 +153,18 @@ private template fields(ubyte opcode)
                 return probeAccounts ~ `,"target_r":"pubkey",` ~ probeRevisions;
             case 0x34:
                 return probeAccounts ~ `,` ~ probeRevisions;
+            case 0x37:
+                return detailAccounts ~ `,"target_r":"pubkey","payer_sw":"pubkey","programdata_r":"pubkey",` ~
+                    detailRevisions ~ `,"maximum_debit":"u64","ordinal":"u8"`;
+            case 0x3a:
+                return detailAccounts ~ `,"target_r":"pubkey","payer_sw":"pubkey",` ~
+                    detailRevisions ~ `,"maximum_debit":"u64","ordinal":"u8"`;
+            case 0x38:
+                return detailAccounts ~ `,"target_r":"pubkey","programdata_r":"pubkey",` ~ detailRevisions;
+            case 0x3b:
+                return detailAccounts ~ `,"target_r":"pubkey",` ~ detailRevisions;
+            case 0x39:
+                return detailAccounts ~ `,` ~ detailRevisions;
             default:
                 return "";
             }
@@ -152,6 +176,17 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x37:
+            case 0x3a:
+                return "Fund a detail attempt from an authenticated retained list ordinal; raw uses a legacy loader. " ~
+                    "v=1, payload_length=34, parent_revision=2, attempt_revision=0, operation=3.";
+            case 0x38:
+            case 0x3b:
+                return "Fetch committed tool detail in a later slot; pin code before/after and retain the reply. " ~
+                    "v=1, payload_length=25, parent_revision=2, operation=4. Raw uses a legacy loader.";
+            case 0x39:
+                return "After deadline, retain an unresolved detail attempt; parent list remains immutable. " ~
+                    "v=1, payload_length=25, parent_revision=2, operation=5.";
             case 0x32:
             case 0x35:
                 return "Fund and commit a list probe of the queued executable; raw variant uses a legacy loader. " ~

@@ -450,8 +450,8 @@ private DescriptorStatus selectTool(ref const JsonView view, size_t ordinal, ref
     if (!view.node(index, node) || node.kind != JsonKind.array)
         return DescriptorStatus.shape;
     const end = node.next;
-    ulong[16] hashes;
-    ushort[16] opcodes;
+    ulong[20] hashes;
+    ushort[20] opcodes;
     size_t count, at = index + 1;
     while (at < end)
     {
@@ -858,4 +858,37 @@ void normalizeTool(ref const JsonView view, size_t ordinal, ref Result!ToolClaim
         return;
     }
     ok(claim, output);
+}
+
+/// An index reference selects a description request, never an executable action.
+struct DetailReference
+{
+    ubyte[16] name;
+    ubyte length, opcode;
+}
+
+void selectDetail(ref const JsonView view, size_t ordinal, ref Result!DetailReference output)
+{
+    ToolClaim envelope;
+    auto status = root(view, envelope);
+    size_t index;
+    if (status == DescriptorStatus.ok && member!"detail"(view, 0, index) != JsonStatus.ok)
+        status = DescriptorStatus.incomplete;
+    size_t selected;
+    if (status == DescriptorStatus.ok)
+        status = selectTool(view, ordinal, selected);
+    if (status == DescriptorStatus.ok)
+        status = properties!(["n", "d", "desc", "a", "args", "ret", "p"])(view, selected);
+    ToolIdentity identity;
+    if (status == DescriptorStatus.ok)
+        status = toolName(view, selected, identity);
+    if (status == DescriptorStatus.ok && !identity.hasOpcode)
+        status = DescriptorStatus.incomplete;
+    if (status != DescriptorStatus.ok)
+    {
+        fail(ErrKind.badState, status, output);
+        return;
+    }
+    const reference = DetailReference(identity.name, identity.length, identity.opcode);
+    ok(reference, output);
 }

@@ -59,7 +59,7 @@ private class Machine
         const descriptors = memory(args[3], 16, false);
         enforce(readLE(descriptors, 8, 8) == 4, "signer seed count");
         const list = memory(readLE(descriptors, 0, 8), 64, false);
-        const expected = attemptSeeds(true);
+        const expected = test.input.detail ? detailSeeds(true) : attemptSeeds(true);
         foreach (i; 0 .. expected.length)
         {
             enforce(readLE(list, i * 16 + 8, 8) == expected[i].length, "seed length");
@@ -127,8 +127,10 @@ private class Machine
         enforce(args[3] == 0 && args[4] == 0, "zero target signer seeds");
         const ix = memory(args[0], 40, false);
         enforce(readLE(ix, 8, 8) == 0 && readLE(ix, 16, 8) == 0, "zero target metas");
-        enforce(readLE(ix, 32, 8) == 8, "tools/list wire length");
-        enforce(memory(readLE(ix, 24, 8), 8, false) == little(0xf36aea2738a2b315UL), "tools/list selector");
+        const expectedWire = test.input.detail ? little(0xf3ffb0ee861dbad8UL) ~ [cast(
+                    ubyte) 42] : little(0xf36aea2738a2b315UL);
+        enforce(readLE(ix, 32, 8) == expectedWire.length, "description wire length");
+        enforce(memory(readLE(ix, 24, 8), expectedWire.length, false) == expectedWire, "description selector");
         const at = test.input.offsets[3];
         enforce(memory(readLE(ix, 0, 8), 32, false) == test.input.bytes[at - 80 .. at - 48], "committed program");
         ++targets;
@@ -188,7 +190,10 @@ private class Machine
     {
         const bool find = name == "sol_try_find_program_address";
         const bool discovery = args[1] == 2;
-        const expected = discovery ? seeds(4, false) : attemptSeeds(!find);
+        const descriptor = memory(args[0], 16, false);
+        const domain = memory(readLE(descriptor, 0, 8), readLE(descriptor, 8, 8), false);
+        const child = test.input.detail && domain == detailSeeds(false)[0];
+        const expected = discovery ? seeds(4, false) : child ? detailSeeds(!find) : attemptSeeds(!find);
         enforce(args[1] == expected.length, "PDA seed count");
         const descriptors = memory(args[0], expected.length * 16, false);
         foreach (i; 0 .. expected.length)
@@ -197,9 +202,9 @@ private class Machine
             enforce(memory(readLE(descriptors, i * 16, 8), expected[i].length, false) == expected[i], "PDA seed bytes");
         }
         enforce(memory(args[2], 32, false) == test.input.bytes[$ - 32 .. $], "PDA program");
-        memory(args[3], 32, true)[] = discovery ? address(4) : attemptAddress();
+        memory(args[3], 32, true)[] = discovery ? address(4) : child ? detailAddress() : attemptAddress();
         if (find)
-            memory(args[4], 1, true)[0] = discovery ? bumps[4] : 249;
+            memory(args[4], 1, true)[0] = discovery ? bumps[4] : child ? 255 : 249;
         return test.fault == (find ? Fault.find : Fault.derive) ? 7 : 0;
     }
 
@@ -254,6 +259,14 @@ private class Machine
 
 private ubyte aliasOpcode(ref const ProbeFixture f)
 {
+    if (f.detail)
+    {
+        if (f.operation == 5)
+            return 0x39;
+        if (f.operation == 3)
+            return f.kind == 3 ? 0x37 : 0x3a;
+        return f.kind == 3 ? 0x38 : 0x3b;
+    }
     if (f.operation == 2)
         return 0x34;
     if (f.operation == 0)
@@ -312,8 +325,47 @@ JSONValue probeLifecycleChecks()
     report["liveSlonanaExecution"] = false;
     report["actualBankRollbackProven"] = false;
     report["restartRuns"] = restartChecks(image, maximum);
+    report["detailRestartRuns"] = detailRestarts(image, maximum);
     report["maximum_vm_instructions"] = maximum;
     return report;
+}
+
+private size_t detailRestarts(ref ElfImage image, ref ulong maximum)
+{
+    size_t runs;
+    foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
+        foreach (variant; 0 .. 3)
+            foreach (kind; [cast(ubyte) 1, cast(ubyte) 2, cast(ubyte) 3])
+                foreach (fails; [false, true])
+                {
+                    auto list = probeFixture(1, kind);
+                    auto listCase = ProbeCase("parent list", list, terminalExpected(list, indexReply()),
+                            0, 107, indexReply());
+                    auto listed = checked(image, form(listCase, variant), fill, maximum);
+                    auto initial = detailFixture(3, kind);
+                    const at = list.offsets[2];
+                    initial.bytes[initial.offsets[1] .. initial.offsets[1] + 1536] = listed.input[at .. at + 1536];
+                    auto prepare = ProbeCase("detail prepare", initial, preparedExpected(initial), 0, 108);
+                    auto prepared = checked(image, form(prepare, variant), fill, maximum);
+                    auto next = detailFixture(4, kind);
+                    reload(next, initial, prepared.input);
+                    auto reply = cast(ubyte[]) `{"tools":[{"n":"job","d":"2a","p":{}}]}`.dup;
+                    auto run = ProbeCase("detail run", next,
+                            fails ? next.bytes.dup
+                            : terminalExpected(next, reply, 109), fails ? 408 : 0,
+                            109, reply, fails ? Fault.target : Fault.none);
+                    auto executed = checked(image, form(run, variant), fill, maximum);
+                    auto timeout = detailFixture(5, kind);
+                    reload(timeout, next, executed.input);
+                    if (!fails)
+                        writeLE(timeout.bytes, timeout.instruction + 20, 2, 8);
+                    auto finish = ProbeCase("detail timeout/replay", timeout,
+                            fails ? terminalExpected(timeout, null, 1001) : timeout.bytes.dup,
+                            fails ? 0 : 820, 1001);
+                    checked(image, form(finish, variant), fill, maximum);
+                    runs += 4;
+                }
+    return runs;
 }
 
 private VmResult checked(ref ElfImage image, ProbeCase test, ubyte fill, ref ulong maximum)

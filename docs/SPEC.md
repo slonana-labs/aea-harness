@@ -381,7 +381,7 @@ derivations that cannot be reproduced deterministically. Strings are length-boun
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
-96 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+112 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
 The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
 reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.
@@ -401,8 +401,10 @@ no metas or signer seeds and only the executable AccountInfo. Public opcode `04`
 implements list preparation, execution and timeout through a separate retained
 1,536-byte attempt PDA. Execution requires a later slot than preparation and the
 same policy and executable commitment. Terminal persistence consumes the queue
-head; failed transactions leave the earlier attempt pending. Detail integration
-and capability admission remain pending. See the [wire and record contract](PROBING.md).
+head; failed transactions leave the earlier attempt pending. Detail attempts are
+immutable children of an authenticated observed list: they bind its digest,
+ordinal/opcode and code identity, run in a later slot, and retain their own outcome.
+Typed capability admission remains pending. See the [wire and record contract](PROBING.md).
 One malformed tool SHOULD NOT make another valid tool invisible, but malformed
 program-level structure quarantines the whole descriptor version.
 

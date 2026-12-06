@@ -237,16 +237,19 @@ them without exposing reserves or assuming every registered tool is honest.
   retain preparation and observed/rejected/unresolved terminal accounts.
 - [ ] Implement multi-page coverage, cross-batch deduplication and independently
   verified page ingestion.
-- [ ] Extend prepare/probe/reconcile to isolated detail requests, authenticated
-  retained-list consumption and typed capability admission.
+- [x] Extend prepare/probe/reconcile to isolated detail requests with authenticated
+  retained-list consumption, exact advertised opcode selection, immutable parent
+  records, later-slot execution and independent terminal outcomes.
+- [ ] Admit typed capabilities from authenticated list/detail evidence, comparing
+  exact names/opcodes, resolving account authority and enforcing economic policy.
 - [ ] Record authenticated disposition for unsupported/missing/malformed executable
   queue heads so they cannot stall discovery indefinitely; never add unchecked skip.
 - [ ] Add autonomous rent sponsorship, policy exploration budgets, retention
   funding and bounded retry policy; the current payer explicitly funds each attempt.
 - [x] Implement the [accountless description transport](PROBING.md): pure call
   construction, exact executable binding, zero account metas/seeds, stale-return
-  clearing, producer/size checks and propagated CPI errors. Detail orchestration
-  and admission remain unchecked above.
+  clearing, producer/size checks and propagated CPI errors. Capability admission
+  remains unchecked above.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
 - [x] Validate canonical loader account bindings and hash complete executable
   account contents, including same-slot changes and authority metadata.
@@ -266,7 +269,9 @@ them without exposing reserves or assuming every registered tool is honest.
   action-purse cap, postconditions, completion marker, and independent recovery.
 - [ ] Test free, multi-tool, malformed, failing, and upgraded programs; include
   signer abuse, reentrancy, stale return data, deceptive fees, and changed owners.
-- [ ] Advertise the harness's enabled tools through valid AEA index/detail schemas.
+- [x] Advertise the harness's enabled tools through valid AEA index/detail schemas.
+- [ ] Deploy the reviewed artifact and verify AEA registry membership and live
+  list/detail readback; the configured signer remains unfunded.
 - [ ] Bind reachable executable dependencies, security-relevant mutable state,
   verifier identity, and nonmonetary effects; reject opaque routing profiles.
 - [ ] Test late donations, persisted delegate authority, and purse reuse attacks;

@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "73e7657fcc59ef5e1345df1f62278831601731dd82669d971597592b9d21bd66",
+    "artifactSha256": "e3ed4da6b2b057f42ae11d65d8feaf7202c6a014fde59828866d2f9fe4095f95",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "programs\/harness.d"
     ],
     "inspection": {
-        "bytes": 1419000,
+        "bytes": 1827552,
         "imports": [
             "sol_create_program_address",
             "sol_get_clock_sysvar",
@@ -26,7 +26,7 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 1298816
+        "textBytes": 1655464
     },
     "profile": "Funded PDA creation, durable discovery and maintenance\/admin program; paid action execution and actual-runtime verification pending",
     "sourceDigests": {
@@ -39,19 +39,23 @@
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/creation.d": "98246f3ebf891032f3edb248926e47d5c8cf1a9d343e23110e61e60b48ee84cf",
         "source\/aea\/creation_policy.d": "362635cf941eeae726cb0ccde8b01e3df9c15b60d17b0a16a4ca446aa670da83",
+        "source\/aea\/descriptor.d": "1776955e89e7fa3fc82839703a147bcabeea9a40f0018dd2eb0005014ee679ba",
+        "source\/aea\/detail_state.d": "8eb2691bcdbe5ae02f4d0325102d5664d43dd611a3caabc2ad835b1e9236f7e3",
         "source\/aea\/discovery.d": "f617e9ddfe2446abc7020d93b0f0b70b79d8af8f30801623b4b6204038fbb9e8",
         "source\/aea\/discovery_input.d": "4c0b05a57549496d1db96df8bf9f39eb62bdedce0b03f0dbe365ef90c9839595",
         "source\/aea\/executable.d": "3d32d20ef1449255908f53702ee3cf5368d4f23b8a331d9004710e7bfb5d563e",
         "source\/aea\/handler.d": "c036c0a327d2b1ff1c10ed2805a0cc1f190a65587e6d22fb4cca844f8731a1da",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
+        "source\/aea\/json.d": "d92ac1f108d4eb44f0751064f37358698296ba40b3485a3e3bbc5e5344ae21ca",
+        "source\/aea\/json_unicode.d": "f15764593f644d61b33ef6f6cf4dab3abbf3b11cf9e3ad2eb6427a3087ea2a92",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/mcp.d": "af8b9304cc221d5d3cea78260d3f4015496304d8542c6609e558117a4802c81b",
+        "source\/aea\/mcp.d": "a7a44e87f7a3818d18f6b8c16360df441c55e8e23f77e6ea6f4ab58adff79895",
         "source\/aea\/persistence.d": "81d7fb67cff573285e33fbc4d112c620f156782f9d74501139e95811378e499d",
         "source\/aea\/probe.d": "4c2c43d6e2d68a2f27317e683128fa7a174ce9e9420172f69c819e7b24fbd86b",
         "source\/aea\/probe_funding.d": "597b393a30b180b369818124a522dcd2d0f4a216325adb92fba67fd6d1a18f76",
-        "source\/aea\/probe_input.d": "d5f1dd1c8f21a4faab16f4a054ccf148079edc46c9328b56a040d86dce52c062",
-        "source\/aea\/probe_record.d": "0cc2895c130533eb7de4c48ea46df2c2892ced137fb1e3f071acbe93196bf70b",
-        "source\/aea\/probe_state.d": "668543b40abd9d5257460ad06a62c91b7473c1771bac9da9b00589b08fd3c17f",
+        "source\/aea\/probe_input.d": "ac443b748e137c77dd4b297e2ad76e03ff5698ccd1427a8355a4f164018073e6",
+        "source\/aea\/probe_record.d": "64b8b7168669fc1952cdd41e57347ba37eb26ad7b57222002047a014aa134046",
+        "source\/aea\/probe_state.d": "8f9343f61489278e04585d3af14f8fc92ab208725ccdf025b494e42c9971ddef",
         "source\/aea\/receipt_layout.d": "92f76eb132d150509748d613e1125e20559ab3e731db65f5e094702e6fd426c0",
         "source\/aea\/receipts.d": "7c7884e5c4703b819fb9c4d7ce023836811a544e1f3a228c341b29b497fc7504",
         "source\/aea\/registry.d": "d4117c8222ff5519433b3e36b235538b980525b63512471212df60b27e637814",
@@ -60,7 +64,7 @@
         "source\/aea\/snapshot.d": "c17dcdf5863ef30a4f892f1ef45fe591a8ab94e3161ad7f66d9609fd6d2ab1fd",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
-        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
+        "tools\/aea.d": "07d422c6795d5c6ebd3f2223a6d036fef9c4e3c7ca7b7feeab2058c09670f0f9",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

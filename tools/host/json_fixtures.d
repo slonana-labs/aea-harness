@@ -125,8 +125,8 @@ private JsonCase[] objects()
     foreach (depth; 1 .. 10)
         cases ~= depth <= 8 ? summary("[".replicate(depth) ~ "0" ~ "]".replicate(depth), 2, depth + 1) : item(
                 "[".replicate(depth) ~ "0" ~ "]".replicate(depth), 763);
-    cases ~= summary("[" ~ "0,".replicate(94) ~ "0]", 2, 96);
-    cases ~= item("[" ~ "0,".replicate(95) ~ "0]", 763);
+    cases ~= summary("[" ~ "0,".replicate(110) ~ "0]", 2, 112);
+    cases ~= item("[" ~ "0,".replicate(111) ~ "0]", 763);
     cases ~= item("\"" ~ "a".replicate(1022) ~ "\"", 0, 3,
             cast(ubyte[]) "a".replicate(1022));
     cases ~= item("\"" ~ "a".replicate(1023) ~ "\"", 763);

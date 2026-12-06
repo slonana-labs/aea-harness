@@ -7,9 +7,12 @@ import aea.cpi;
 import aea.creation : sol_try_find_program_address, sol_get_rent_sysvar;
 import aea.creation_policy : creationRent;
 import aea.discovery;
+import aea.detail_state;
+import aea.descriptor;
 import aea.executable;
 import aea.hashing;
 import aea.loader;
+import aea.json;
 import aea.mcp : CommandView, commandView;
 import aea.persistence : sol_get_clock_sysvar;
 import aea.probe;
@@ -23,7 +26,10 @@ private enum ProbeOp : ubyte
 {
     prepare,
     run,
-    expire
+    expire,
+    prepareDetail,
+    runDetail,
+    expireDetail
 }
 
 private struct Context
@@ -32,10 +38,27 @@ private struct Context
     Core core;
     DiscoveryState discovery;
     ProbeAttempt attempt;
+    ProbeAttempt parent;
     PdaSigner signer;
     ulong slot, maximumDebit, coreBalance, discoveryBalance, attemptBalance;
     ProbeOp op;
     ubyte dataIndex = 255;
+    ubyte ordinal, selectedOpcode;
+}
+
+private bool detailing(ProbeOp op) @safe pure nothrow @nogc
+{
+    return op >= ProbeOp.prepareDetail;
+}
+
+private bool preparing(ProbeOp op) @safe pure nothrow @nogc
+{
+    return op == ProbeOp.prepare || op == ProbeOp.prepareDetail;
+}
+
+private bool expiring(ProbeOp op) @safe pure nothrow @nogc
+{
+    return op == ProbeOp.expire || op == ProbeOp.expireDetail;
 }
 
 private struct Reply
@@ -66,21 +89,26 @@ private ulong command(const(ubyte)[] bytes, ref Context context) @safe pure noth
     const wire = selected.wire;
     if (selected.opcode != 4 || wire.length < 29)
         return AttemptStatus.shape;
-    if (wire[1] != 1 || wire[28] > ProbeOp.expire)
+    if (wire[1] != 1 || wire[28] > ProbeOp.expireDetail)
         return AttemptStatus.shape;
     const size_t payload = wire[2] | (cast(size_t) wire[3] << 8);
     if (payload + 4 != wire.length)
         return AttemptStatus.shape;
     context.op = cast(ProbeOp) wire[28];
-    const prepare = context.op == ProbeOp.prepare;
-    if (wire.length != (prepare ? 37 : 29))
+    const prepare = preparing(context.op);
+    const expectedLength = prepare ? (detailing(context.op) ? 38 : 37) : 29;
+    if (wire.length != expectedLength)
         return AttemptStatus.shape;
-    if (read64(wire, 4) != context.core.revision || read64(wire, 12) != context.discovery.revision)
+    const sourceRevision = detailing(context.op) ? context.parent.revision : context.discovery
+        .revision;
+    if (read64(wire, 4) != context.core.revision || read64(wire, 12) != sourceRevision)
         return AttemptStatus.stale;
     if (read64(wire, 20) != (prepare ? 0 : context.attempt.revision))
         return AttemptStatus.stale;
     if (prepare)
         context.maximumDebit = read64(wire, 29);
+    if (context.op == ProbeOp.prepareDetail)
+        context.ordinal = wire[37];
     return variant(selected.variant, context.op, frame.count);
 }
 
@@ -89,15 +117,25 @@ private ulong variant(ubyte value, ProbeOp op, size_t count) @safe pure nothrow 
     switch (value)
     {
     case 0x32:
-        return op == ProbeOp.prepare && count == 6 ? 0 : AttemptStatus.shape;
+        return matchingVariant(op, count, ProbeOp.prepare, 6);
     case 0x35:
-        return op == ProbeOp.prepare && count == 5 ? 0 : AttemptStatus.shape;
+        return matchingVariant(op, count, ProbeOp.prepare, 5);
     case 0x33:
-        return op == ProbeOp.run && count == 5 ? 0 : AttemptStatus.shape;
+        return matchingVariant(op, count, ProbeOp.run, 5);
     case 0x36:
-        return op == ProbeOp.run && count == 4 ? 0 : AttemptStatus.shape;
+        return matchingVariant(op, count, ProbeOp.run, 4);
     case 0x34:
-        return op == ProbeOp.expire && count == 3 ? 0 : AttemptStatus.shape;
+        return matchingVariant(op, count, ProbeOp.expire, 3);
+    case 0x37:
+        return matchingVariant(op, count, ProbeOp.prepareDetail, 6);
+    case 0x38:
+        return matchingVariant(op, count, ProbeOp.runDetail, 5);
+    case 0x39:
+        return matchingVariant(op, count, ProbeOp.expireDetail, 3);
+    case 0x3a:
+        return matchingVariant(op, count, ProbeOp.prepareDetail, 5);
+    case 0x3b:
+        return matchingVariant(op, count, ProbeOp.runDetail, 4);
     default:
         return value == 4 ? 0 : AttemptStatus.shape;
     }
@@ -108,6 +146,12 @@ private bool owned(const(ubyte)[] bytes, ref const Context context, size_t index
 {
     const at = context.layout.original.accounts[index].ownerOffset;
     return equalBytes(bytes[at .. at + 32], context.layout.program[]);
+}
+
+private ulong matchingVariant(ProbeOp op, size_t count, ProbeOp expected, size_t roles)
+@safe pure nothrow @nogc
+{
+    return op == expected && count == roles ? 0 : AttemptStatus.shape;
 }
 
 private ulong baseRoles(const(ubyte)[] bytes, ref const Context context) @safe pure nothrow @nogc
@@ -123,7 +167,8 @@ private ulong baseRoles(const(ubyte)[] bytes, ref const Context context) @safe p
     foreach (i; 0 .. 3)
     {
         ref const AccountView a = frame.accounts[i];
-        if (a.executable || a.signer || a.writable != (i != 0))
+        const writable = i == 2 || (i == 1 && !detailing(context.op));
+        if (a.executable || a.signer || a.writable != writable)
             return AttemptStatus.binding;
     }
     if (!owned(bytes, context, 0) || !owned(bytes, context, 1))
@@ -136,10 +181,16 @@ private ulong load(const(ubyte)[] bytes, ref Context context) @safe pure nothrow
     const status = captureLayout(bytes, EnvelopeProfile.standard, context.layout);
     if (status != DecodeStatus.ok)
         return cast(ulong) status;
+    ref const Frame frame = context.layout.original;
+    CommandView selected;
+    if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], selected))
+        return AttemptStatus.shape;
+    if (selected.wire.length < 29 || selected.wire[28] > ProbeOp.expireDetail)
+        return AttemptStatus.shape;
+    context.op = cast(ProbeOp) selected.wire[28];
     const roles = baseRoles(bytes, context);
     if (roles != 0)
         return roles;
-    ref const Frame frame = context.layout.original;
     ref const AccountView core = frame.accounts[0], discovery = frame.accounts[1], attempt = frame
         .accounts[2];
     if (decodeCore(bytes[core.dataOffset .. core.dataOffset + core.dataLength], context.core) != StateStatus
@@ -147,12 +198,9 @@ private ulong load(const(ubyte)[] bytes, ref Context context) @safe pure nothrow
         return AttemptStatus.shape;
     if (!equalBytes(context.core.agent[], context.layout.keys[0][]))
         return AttemptStatus.binding;
-    if (decodeDiscovery(bytes[discovery.dataOffset .. discovery.dataOffset + discovery.dataLength], context
-            .discovery)
-            != DiscoveryStatus.ok)
-        return AttemptStatus.shape;
-    if (!equalBytes(context.discovery.agent[], context.core.agent[]))
-        return AttemptStatus.binding;
+    const sourceStatus = loadSource(bytes, context);
+    if (sourceStatus != 0)
+        return sourceStatus;
     context.coreBalance = read64(bytes, core.lamportsOffset);
     context.discoveryBalance = read64(bytes, discovery.lamportsOffset);
     context.attemptBalance = read64(bytes, attempt.lamportsOffset);
@@ -171,12 +219,27 @@ private ulong load(const(ubyte)[] bytes, ref Context context) @safe pure nothrow
     return 0;
 }
 
+private ulong loadSource(const(ubyte)[] bytes, ref Context context) @safe pure nothrow @nogc
+{
+    ref const AccountView account = context.layout.original.accounts[1];
+    const data = bytes[account.dataOffset .. account.dataOffset + account.dataLength];
+    if (detailing(context.op))
+    {
+        if (decodeAttempt(data, context.parent) != AttemptStatus.ok)
+            return AttemptStatus.shape;
+        return equalBytes(context.parent.agent[], context.core.agent[]) ? 0 : AttemptStatus.binding;
+    }
+    if (decodeDiscovery(data, context.discovery) != DiscoveryStatus.ok)
+        return AttemptStatus.shape;
+    return equalBytes(context.discovery.agent[], context.core.agent[]) ? 0 : AttemptStatus.binding;
+}
+
 private ulong roles(const(ubyte)[] bytes, ref Context context) @safe pure nothrow @nogc
 {
     ref const Frame frame = context.layout.original;
-    if (context.op == ProbeOp.expire)
+    if (expiring(context.op))
         return frame.count == 3 && owned(bytes, context, 2) ? 0 : AttemptStatus.binding;
-    const prepare = context.op == ProbeOp.prepare;
+    const prepare = preparing(context.op);
     const size_t minimum = prepare ? 5 : 4;
     if (frame.count < minimum || frame.count > minimum + 1)
         return AttemptStatus.binding;
@@ -198,31 +261,32 @@ private ulong roles(const(ubyte)[] bytes, ref Context context) @safe pure nothro
 
 private bool addresses(ref Context context) @system nothrow @nogc
 {
-    ubyte[16] discoveryDomain;
-    static foreach (i, ch; "aea-h2-discovery")
-        discoveryDomain[i] = ch;
-    SolSeed[2] discoverySeeds;
-    discoverySeeds[0] = SolSeed(discoveryDomain.ptr, 16);
-    discoverySeeds[1] = SolSeed(context.core.agent.ptr, 32);
+    if (!sourceAddress(context))
+        return false;
     ubyte[32] key;
     ubyte bump;
-    if (sol_try_find_program_address(discoverySeeds.ptr, 2, context.layout.program.ptr, key.ptr, &bump) != 0)
-        return false;
-    if (!equalBytes(key[], context.layout.keys[1][]))
-        return false;
     ref PdaSigner signer = context.signer;
     signer = PdaSigner.init;
     signer.accountIndex = 2;
     signer.count = 4;
     signer.lengths[0] = 16;
     signer.lengths[1] = 32;
-    signer.lengths[2] = 8;
+    signer.lengths[2] = detailing(context.op) ? 9 : 8;
     signer.lengths[3] = 1;
-    static foreach (i, ch; "aea-h2-probe")
-        signer.seeds[0][i] = ch;
+    if (detailing(context.op))
+    {
+        static foreach (i, ch; "aea-h2-detail")
+            signer.seeds[0][i] = ch;
+        signer.seeds[2][8] = context.selectedOpcode;
+    }
+    else
+    {
+        static foreach (i, ch; "aea-h2-probe")
+            signer.seeds[0][i] = ch;
+    }
     signer.seeds[1] = context.core.agent;
-    const nonce = context.op == ProbeOp.prepare ? context.discovery.probeSequence + 1 : context
-        .attempt.nonce;
+    const nonce = detailing(context.op) ? context.parent.nonce : preparing(context.op) ? context
+        .discovery.probeSequence + 1 : context.attempt.nonce;
     put64(signer.seeds[2][], 0, nonce);
     SolSeed[3] seeds;
     foreach (i; 0 .. 3)
@@ -231,6 +295,33 @@ private bool addresses(ref Context context) @system nothrow @nogc
         return false;
     signer.seeds[3][0] = bump;
     return equalBytes(key[], context.layout.keys[2][]);
+}
+
+private bool sourceAddress(ref const Context context) @system nothrow @nogc
+{
+    ubyte[16] domain;
+    if (detailing(context.op))
+    {
+        static foreach (i, ch; "aea-h2-probe")
+            domain[i] = ch;
+    }
+    else
+    {
+        static foreach (i, ch; "aea-h2-discovery")
+            domain[i] = ch;
+    }
+    ubyte[8] nonce;
+    put64(nonce[], 0, context.parent.nonce);
+    SolSeed[3] seeds;
+    seeds[0] = SolSeed(domain.ptr, 16);
+    seeds[1] = SolSeed(context.core.agent.ptr, 32);
+    seeds[2] = SolSeed(nonce.ptr, 8);
+    ubyte[32] key;
+    ubyte bump;
+    const count = detailing(context.op) ? 3 : 2;
+    if (sol_try_find_program_address(seeds.ptr, count, context.layout.program.ptr, key.ptr, &bump) != 0)
+        return false;
+    return equalBytes(key[], context.layout.keys[1][]);
 }
 
 private ulong fingerprint(const(ubyte)[] bytes, ref const Context context, ref CodeIdentity identity)
@@ -260,13 +351,14 @@ private bool sameCode(ref const CodeIdentity expected, ref const CodeIdentity ob
 }
 
 private bool protectedState(const(ubyte)[] bytes, ref const Context context, ref const Frame frame)
-@safe pure nothrow @nogc
+@system nothrow @nogc
 {
     ubyte[352] core;
     ubyte[512] discovery;
     if (encodeCore(context.core, core[]) != StateStatus.ok)
         return false;
-    if (encodeDiscovery(context.discovery, discovery[]) != DiscoveryStatus.ok)
+    if (!detailing(context.op) && encodeDiscovery(context.discovery, discovery[]) != DiscoveryStatus
+            .ok)
         return false;
     foreach (i; 0 .. 2)
     {
@@ -278,11 +370,32 @@ private bool protectedState(const(ubyte)[] bytes, ref const Context context, ref
             return false;
     }
     ref const AccountView c = frame.accounts[0], d = frame.accounts[1];
-    if (c.dataLength != 352 || d.dataLength != 512)
+    if (c.dataLength != 352)
         return false;
     if (!equalBytes(bytes[c.dataOffset .. c.dataOffset + 352], core[]))
         return false;
+    if (detailing(context.op))
+        return protectedParent(bytes, context, d);
+    if (d.dataLength != 512)
+        return false;
     return equalBytes(bytes[d.dataOffset .. d.dataOffset + 512], discovery[]);
+}
+
+private bool protectedParent(const(ubyte)[] bytes, ref const Context context, ref const AccountView account)
+@system nothrow @nogc
+{
+    if (account.dataLength != attemptBytes)
+        return false;
+    const data = bytes[account.dataOffset .. account.dataOffset + attemptBytes];
+    const reply = data[512 .. 512 + context.parent.responseLength];
+    ubyte[1536] canonical = void;
+    if (encodeAttempt(context.parent, reply, canonical[]) != AttemptStatus.ok)
+        return false;
+    if (!equalBytes(canonical[], data))
+        return false;
+    ubyte[32] digest;
+    return responseDigest(context.parent, reply, digest) && equalBytes(digest[], context.parent
+            .responseHash[]);
 }
 
 private ulong commit(ubyte[] bytes, ref const Context context, ref const Plan!ProbeAttempt plan,
@@ -292,7 +405,8 @@ private ulong commit(ubyte[] bytes, ref const Context context, ref const Plan!Pr
     if (!effectsMatch(context, plan))
         return AttemptStatus.postcondition;
     DiscoveryState next;
-    if (probeDiscovery(context.discovery, plan.state, next) != AttemptStatus.ok)
+    if (!detailing(context.op) && probeDiscovery(context.discovery, plan.state, next) != AttemptStatus
+            .ok)
         return AttemptStatus.postcondition;
     Frame frame;
     if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
@@ -304,7 +418,7 @@ private ulong commit(ubyte[] bytes, ref const Context context, ref const Plan!Pr
         return AttemptStatus.postcondition;
     if (!equalBytes(bytes[account.ownerOffset .. account.ownerOffset + 32], context.layout.program[]))
         return AttemptStatus.postcondition;
-    if (context.op != ProbeOp.prepare)
+    if (!preparing(context.op))
     {
         ubyte[1536] old = void;
         if (encodeAttempt(context.attempt, null, old[]) != AttemptStatus.ok)
@@ -312,33 +426,38 @@ private ulong commit(ubyte[] bytes, ref const Context context, ref const Plan!Pr
         if (!equalBytes(bytes[account.dataOffset .. account.dataOffset + attemptBytes], old[]))
             return AttemptStatus.postcondition;
     }
-    const balance = context.attemptBalance + (context.op == ProbeOp.prepare ? plan.state.debit : 0);
+    const balance = context.attemptBalance + (preparing(context.op) ? plan.state.debit : 0);
     if (read64(bytes, account.lamportsOffset) != balance)
         return AttemptStatus.postcondition;
     ubyte[512] discovery;
-    if (encodeDiscovery(next, discovery[]) != DiscoveryStatus.ok)
+    if (!detailing(context.op) && encodeDiscovery(next, discovery[]) != DiscoveryStatus.ok)
         return AttemptStatus.postcondition;
     const written = encodeAttempt(plan.state, reply.data, bytes[account.dataOffset .. account
             .dataOffset + attemptBytes]);
     if (written != AttemptStatus.ok)
         return written;
-    const offset = frame.accounts[1].dataOffset;
-    copyBytes(discovery[], bytes[offset .. offset + 512]);
+    if (!detailing(context.op))
+    {
+        const offset = frame.accounts[1].dataOffset;
+        copyBytes(discovery[], bytes[offset .. offset + 512]);
+    }
     return 0;
 }
 
 private bool effectsMatch(ref const Context context, ref const Plan!ProbeAttempt plan)
 @safe pure nothrow @nogc
 {
-    const preparing = context.op == ProbeOp.prepare;
-    const size_t offset = preparing ? 1 : 0;
-    if (plan.effectCount != offset + 2)
+    const isPreparation = preparing(context.op);
+    const size_t offset = isPreparation ? 1 : 0;
+    if (plan.effectCount != offset + (detailing(context.op) ? 1 : 2))
         return false;
-    if (preparing && plan.effects[0] != Fx(FxTag.provisionAccount, 2, plan.state.debit))
+    if (isPreparation && plan.effects[0] != Fx(FxTag.provisionAccount, 2, plan.state.debit))
         return false;
-    const expected = preparing ? Fx(FxTag.persistProbe, 1, 0) : Fx(FxTag.persistProbe, 2, 1);
+    const expected = isPreparation ? Fx(FxTag.persistProbe, 1, 0) : Fx(FxTag.persistProbe, 2, 1);
     if (plan.effects[offset] != expected)
         return false;
+    if (detailing(context.op))
+        return true;
     return plan.effects[offset + 1] == Fx(FxTag.persistDiscovery,
             context.discovery.revision + 1, context.discovery.revision);
 }
@@ -362,7 +481,13 @@ private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
     observed.balance = read64(bytes, context.layout.original.accounts[2].lamportsOffset);
     observed.payerBalance = read64(bytes, context.layout.original.accounts[4].lamportsOffset);
     Result!(Plan!ProbeAttempt) result;
-    beginProbe(context.core, context.discovery, observed, result);
+    if (detailing(context.op))
+    {
+        const detail = BeginDetail(observed, context.ordinal, context.selectedOpcode);
+        beginDetail(context.core, context.parent, detail, result);
+    }
+    else
+        beginProbe(context.core, context.discovery, observed, result);
     return result.match!((SlonError e) => e.detail, (ref const Plan!ProbeAttempt plan) {
         if (!effectsMatch(context, plan))
             return cast(ulong) AttemptStatus.postcondition;
@@ -388,6 +513,8 @@ private bool responseDigest(ref const ProbeAttempt attempt, const(ubyte)[] bytes
         prefix[i] = ch;
     copyBytes(attempt.agent[], prefix[16 .. 48]);
     put64(prefix[], 48, attempt.nonce);
+    prefix[56] = attempt.method;
+    prefix[57] = attempt.opcode;
     copyBytes(attempt.code.program[], prefix[64 .. 96]);
     copyBytes(attempt.code.digest[], prefix[96 .. 128]);
     HashInput input = HashInput(prefix[], bytes, null);
@@ -398,7 +525,10 @@ private ulong finish(ubyte[] bytes, ref const Context context, ref const ProbeOb
         ref const Reply reply) @system nothrow @nogc
 {
     Result!(Plan!ProbeAttempt) result;
-    finishProbe(context.core, context.discovery, context.attempt, observed, result);
+    if (detailing(context.op))
+        finishDetail(context.core, context.parent, context.attempt, observed, result);
+    else
+        finishProbe(context.core, context.discovery, context.attempt, observed, result);
     return result.match!((SlonError e) => e.detail, (ref const Plan!ProbeAttempt plan) {
         return commit(bytes, context, plan, reply);
     });
@@ -406,7 +536,9 @@ private ulong finish(ubyte[] bytes, ref const Context context, ref const ProbeOb
 
 private ulong run(ubyte[] bytes, ref const Context context) @system nothrow @nogc
 {
-    const allowed = canRunProbe(context.core, context.discovery, context.attempt, context.slot);
+    const allowed = detailing(context.op) ? canRunDetail(context.core, context.parent, context
+            .attempt, context.slot) : canRunProbe(context.core, context.discovery, context.attempt, context
+            .slot);
     if (allowed != AttemptStatus.ok)
         return allowed;
     CodeIdentity current;
@@ -419,6 +551,8 @@ private ulong run(ubyte[] bytes, ref const Context context) @system nothrow @nog
     request.program = context.attempt.code.program;
     request.owner = context.attempt.code.loader;
     request.targetIndex = 3;
+    request.method = context.attempt.method == 1 ? ProbeMethod.detail : ProbeMethod.list;
+    request.opcode = context.attempt.opcode;
     Result!ProbeCall call;
     prepareProbe(request, call);
     return call.match!((SlonError e) => e.detail, (ref const ProbeCall value) {
@@ -452,7 +586,8 @@ ulong runProbeInstruction(ubyte[] bytes) @system nothrow @nogc
     Context context = void;
     context.core = Core.init;
     context.discovery = DiscoveryState.init;
-    context.attempt = ProbeAttempt.init;
+    resetAttempt(context.attempt);
+    resetAttempt(context.parent);
     context.signer = PdaSigner.init;
     context.dataIndex = 255;
     context.maximumDebit = 0;
@@ -461,25 +596,65 @@ ulong runProbeInstruction(ubyte[] bytes) @system nothrow @nogc
         status = roles(bytes, context);
     if (status != 0)
         return status;
+    if (detailing(context.op))
+    {
+        status = selectParent(bytes, context);
+        if (status != 0)
+            return status;
+    }
     if (!addresses(context))
         return AttemptStatus.address;
     ubyte[40] clock;
     if (sol_get_clock_sysvar(clock.ptr) != 0)
         return AttemptStatus.observation;
     context.slot = read64(clock[], 0);
-    if (context.op > ProbeOp.expire)
+    if (context.op > ProbeOp.expireDetail)
         return AttemptStatus.shape;
     final switch (context.op)
     {
     case ProbeOp.prepare:
+    case ProbeOp.prepareDetail:
         return prepare(bytes, context);
     case ProbeOp.run:
+    case ProbeOp.runDetail:
         return run(bytes, context);
     case ProbeOp.expire:
+    case ProbeOp.expireDetail:
         ProbeObservation observation;
         observation.slot = context.slot;
         observation.timeout = true;
         Reply empty;
         return finish(bytes, context, observation, empty);
     }
+}
+
+pragma(inline, false)
+private void resetAttempt(ref ProbeAttempt value) @safe pure nothrow @nogc
+{
+    value = ProbeAttempt.init;
+}
+
+private ulong selectParent(const(ubyte)[] bytes, ref Context context) @system nothrow @nogc
+{
+    ref const ProbeAttempt parent = context.parent;
+    if (parent.method != 0 || parent.phase != AttemptPhase.observed)
+        return AttemptStatus.shape;
+    ref const AccountView account = context.layout.original.accounts[1];
+    if (!protectedParent(bytes, context, account))
+        return AttemptStatus.binding;
+    if (!preparing(context.op))
+    {
+        context.selectedOpcode = context.attempt.opcode;
+        return 0;
+    }
+    Result!JsonView parsed;
+    parseJson(bytes[account.dataOffset + 512 .. account.dataOffset + 512 + parent.responseLength], parsed);
+    return parsed.match!((SlonError e) => e.detail, (ref const JsonView view) {
+        Result!DetailReference selected;
+        selectDetail(view, context.ordinal, selected);
+        return selected.match!((SlonError e) => e.detail, (ref const DetailReference reference) {
+            context.selectedOpcode = reference.opcode;
+            return 0UL;
+        });
+    });
 }

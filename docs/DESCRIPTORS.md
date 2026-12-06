@@ -29,10 +29,16 @@ any previous result and exposes no partial record. The view borrows the original
 JSON bytes; consume it before reusing the buffer or calling another program.
 The resulting claim owns every retained byte and may outlive that buffer.
 
+`selectDetail(view, ordinal, result)` extracts an owned index reference for the
+[durable detail lifecycle](PROBING.md#detail-observations). It requires explicit
+`tools/detail` support and a wallet opcode, validates the selected structure and
+rejects ambiguous identities across the index. Its name/opcode selects only an
+accountless description request. It does not grant permission to execute the tool.
+
 | Limit | Bound |
 |---|---:|
-| JSON input / token / nesting limits | 1,024 bytes / 96 tokens / 8 containers |
-| Tool identities checked in one document | 16 |
+| JSON input / token / nesting limits | 1,024 bytes / 112 tokens / 8 containers |
+| Tool identities checked in one document | 20 |
 | Account claims per selected tool | 8 |
 | Data arguments | 16 |
 | Return fields | 8 |
@@ -147,7 +153,7 @@ rent, token transfers, nested calls or other side effects.
 JSON parsing retains its own [syntax errors](JSON.md). A rejected claim cannot
 cause an AEA dispute by itself; it is a compatibility or trust observation.
 
-[Native checks](../tests/descriptor_test.d) cover all fourteen harness descriptors,
+[Native checks](../tests/descriptor_test.d) cover all nineteen harness descriptors,
 result replacement and independent golden fixtures. The [compiled probe](../probes/descriptor_entry.d)
 publishes an explicit test encoding of every retained field, rather than compiler
 struct memory. [Independent fixtures](../tools/host/descriptor_fixtures.d) exercise
@@ -155,10 +161,10 @@ fees, conflicts, order, field limits and name storage. The VM compares exact sta
 return bytes, publication count and complete readonly input under two stack fills.
 This probe is a test endpoint, not a public admission instruction.
 
-The native suite passes 719 checks. Compiled verification passes 1,444 executions,
-including 28 round trips that obtain each real harness descriptor under both stack
+The native suite passes 724 checks. Compiled verification passes 1,464 executions,
+including 38 round trips that obtain each real harness descriptor under both stack
 fills and normalize it into an independently expected record. The maximum observed
-normalization is 130,433 VM instructions under the unchanged 200,000 ceiling.
+normalization is 130,830 VM instructions under the unchanged 200,000 ceiling.
 These local measurements are not chain compute-unit or gas quotes.
 [Build](research/descriptor-build.json) and [execution](research/descriptor-execution.json)
 receipts bind the source, toolchain and artifacts.

@@ -16,7 +16,9 @@ ExecuteAction remain disabled.
 The [accountless description adapter](PROBING.md) implements bounded list/detail
 transport, including fresh return-data and producer checks. Public list probing
 commits a separate attempt, pins the executable, records its terminal disposition
-and consumes the queue head. Detail admission remains pending.
+and consumes the queue head. Detail observations use immutable children of that
+retained list, recheck its digest and code identity, and preserve both records.
+Typed capability admission remains pending.
 
 ## What a listing proves
 
@@ -283,7 +285,7 @@ revision replay, queue preservation, empty-pass rescans, holes, duplicate keys,
 index shrink, all mode/opcode bytes, canonical padding, source substitution,
 Clock/PDA failures, arithmetic exhaustion and the maximum accepted index size.
 Its 1,045 native checks cover the codec and pure handler. The largest observed
-public discovery execution uses 61,667 D-VM instructions against an unchanged
+public discovery execution uses 61,671 D-VM instructions against an unchanged
 200,000-instruction test ceiling. Only the 512-byte discovery account changes.
 The [canonical address vector](research/discovery-pda.json) comes from an offline
 Slonana CLI calculation; the VM hooks still do not prove bank authorization.

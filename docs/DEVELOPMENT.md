@@ -95,6 +95,13 @@ attempt and discovery effects. Its interpreter validates their order, funds only
 the capped deficit, and verifies protected account postimages before persistence.
 Descriptor admission remains a separate boundary.
 
+The [detail handler](../source/aea/detail_state.d) consumes a const observed list
+and emits child-attempt effects only. Its interpreter authenticates the retained
+parent and selects an advertised ordinal before funding. The parent is readonly;
+its original response digest and header are verified again before child persistence.
+List/detail response commitments include their method and opcode. The pending
+child survives failed transactions and supports independent deadline cleanup.
+
 The [harness MCP interface](MCP.md) separates pure instruction selection from
 return-data publication. Compile-time descriptions emit bounded literal bytes;
 they do not assemble JSON at runtime. Agent-name selectors borrow the original

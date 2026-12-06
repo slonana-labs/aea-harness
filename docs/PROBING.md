@@ -5,9 +5,10 @@ The [D adapter](../source/aea/probe.d) constructs and executes bounded
 the executable account, supplies no account metas or signer seeds, and accepts
 only a nonempty reply of at most 1,024 bytes whose producer is the target program.
 The [public interpreter](../source/aea/probe_input.d) surrounds list probing with
-durable preparation, executable commitments and terminal records. The separate
-[compiled adapter probe](../probes/description_entry.d) also exercises detail
-transport. Public detail orchestration and capability admission remain pending;
+durable preparation, executable commitments and terminal records. Retained list
+records also authorize bounded, accountless detail observations. The separate
+[compiled adapter probe](../probes/description_entry.d) exercises the transport
+in isolation. Typed capability admission remains pending;
 retaining a list reply never grants execution or spending authority.
 
 This implements the accountless interface described in the
@@ -95,7 +96,7 @@ reply tail must be zero. Preparation is revision `1`; terminal state is revision
 | 0 | 64 | `AEAHARN2`, schema 1, kind 7, payload 1472, revision, agent key |
 | 64 | 160 | Program, loader, ProgramData, observed authority and executable digest |
 | 224 | 96 | Policy hash, registry page and response digest |
-| 320 | 32 | Reserved zero bytes |
+| 320 | 32 | Parent list response digest for detail; zero for list |
 | 352 | 72 | Nine LE64 values: nonce, policy epoch, Core revision, discovery predecessor revision, generation, prepared slot, deadline, finished slot, payer debit |
 | 424 | 8 | Observed upgrade slot |
 | 432 | 12 | LE32 program length, ProgramData length, registry position |
@@ -103,12 +104,14 @@ reply tail must be zero. Preparation is revision `1`; terminal state is revision
 | 449 | 7 | Reserved zero bytes |
 | 456 | 8 | Transport reason: zero or 722–724 |
 | 464 | 32 | Preparation payer |
-| 496 | 16 | Reserved zero bytes |
+| 496 | 3 | Method (`0` list, `1` detail), detail opcode and parent-list ordinal; last two zero for list |
+| 499 | 13 | Reserved zero bytes |
 | 512 | 1024 | Original bounded reply followed by zero tail |
 
 The response digest hashes a 128-byte prefix and the exact reply. The prefix is
-`AEA-H2-PROBE1` padded to 16 bytes, agent key at 16, LE64 nonce at 48, zero bytes
-56–63, program key at 64 and executable digest at 96. Decoding validates structure;
+`AEA-H2-PROBE1` padded to 16 bytes, agent key at 16, LE64 nonce at 48, method at 56,
+opcode at 57, zero bytes 58–63, program key at 64 and executable digest at 96.
+Decoding validates structure;
 future evidence consumers must authenticate the PDA/owner and recompute this hash.
 Raw response bytes, including malformed JSON, are retained as observations. They
 must pass syntax, typed normalization and policy admission before becoming a tool.
@@ -126,6 +129,69 @@ A bounded rejection record authenticated to the observed candidate is required
 before discovery can safely advance past such a head. Permanent record retention
 also grows storage with attempts; the current explicit payer bears that cost.
 Autonomous policy budgets and retention financing are still required for survival.
+
+## Detail observations
+
+The list and each detail are separate immutable evidence records. Detail preparation
+authenticates the list account's owner, canonical PDA, terminal observed phase,
+agent, response hash and original JSON. It selects an ordinal only from an explicit
+`tools/detail` index, checks unique names/selectors/opcodes and requires the selected
+tool's wallet opcode. It does not accept an arbitrary caller-supplied target opcode.
+Malformed JSON, ambiguous identities, absent detail support or an absent ordinal
+reject before funding. Names remain claims until later admission.
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Harness
+    participant List as Retained list PDA
+    participant Child as Detail PDA
+    participant Target as Same executable version
+    Caller->>Harness: Prepare detail for list ordinal; cap rent
+    Harness->>List: Authenticate PDA, owner, reply hash and index
+    Harness->>Target: Pin full executable identity
+    Harness->>Child: Fund and commit opcode, parent digest and deadline
+    Note over Caller,Child: A strictly later slot is required
+    Caller->>Harness: Run prepared detail
+    Harness->>List: Reauthenticate parent record
+    Harness->>Target: Accountless tools/detail + committed opcode
+    Target-->>Harness: Fresh bounded producer-tagged bytes
+    Harness->>Harness: Recheck code and protected accounts
+    Harness->>Child: Persist original reply and digest, or transport rejection
+    Note over List: Parent remains unchanged
+```
+
+The child PDA uses zero-padded 16-byte `aea-h2-detail`, agent key, and a single
+nine-byte seed containing parent nonce (LE64) followed by the selected opcode,
+then the canonical bump. The [independent CLI vector](research/detail-pda.json)
+checks this derivation. There is at most one child per opcode per list attempt;
+terminal children cannot be reset. A later retry requires a new list observation.
+Separate opcodes can be investigated independently without modifying the
+discovery queue or holding a mutable lock on the parent.
+
+Child records reuse kind `7`. Their nonce is the parent list nonce; the source
+revision field at 376 is the parent's terminal revision `2`. They retain the
+parent page, position/generation, policy and code identity. The parent digest,
+ordinal and opcode occupy the fields listed above. Their response commitment
+includes method/opcode, so list and detail payloads cannot share the same identity.
+
+| Operation | Generic opcode/subcommand | Payload bytes | Roles in order |
+|---|---|---:|---|
+| Prepare detail | `04 / 3` | 34 | Core readonly, parent list readonly, child writable, target readonly executable, payer signer/writable, optional ProgramData readonly |
+| Run detail | `04 / 4` | 25 | Core readonly, parent list readonly, child writable, target readonly executable, optional ProgramData readonly |
+| Expire detail | `04 / 5` | 25 | Core readonly, parent list readonly, child writable |
+
+The version/revision layout matches list operations, except the revision at 12
+refers to the parent list. Preparation appends maximum debit at 29 and ordinal at
+37; attempt revision must be zero. Run/expire require child revision `1`.
+Preparation and execution require current policy and the same code as the list.
+Timeout remains available after policy changes or pause, without calling the target.
+Parent header/reply integrity is checked before use and again before a child commit.
+
+An observed detail is still raw evidence. An eventual capability admission must
+normalize its descriptor and compare the exact tool name and opcode with the
+authenticated parent selection, then resolve account authority and economic policy.
+Transport success alone does not prove matching semantics, honest fees or safety.
 
 ## Construction and interpretation
 
@@ -215,47 +281,38 @@ proofs of fraud, or permission to catch an abort. An enclosing entrypoint must
 propagate failure. Actual bank rollback is still an external-runtime verification
 gate.
 
-## Durable discovery integration
+## Capability admission boundary
 
-The adapter does not consume the [pending discovery queue](REGISTRY.md). The
-required enclosing lifecycle must commit an attempt before calling an untrusted
-program, so an aborted transaction cannot erase the only record of the attempt.
-That commitment must bind the agent, policy epoch, discovery revision/generation,
-source page, candidate position and program, executable identity, method/opcode,
-nonce, deadline and allocated exploration budget.
+The transport primitive has no persistence authority. Its public enclosing
+lifecycle commits the attempt before untrusted CPI, and terminal list persistence
+consumes the [pending discovery queue](REGISTRY.md). Retained list/detail evidence
+then becomes the input to capability admission, which is still pending.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Queued
-    Queued --> Prepared: Persist authenticated attempt and resource reservation
-    Prepared --> Observed: Successful CPI and committed bounded response
-    Prepared --> Prepared: Aborted probe transaction rolls back its writes
-    Prepared --> Unresolved: Deadline-qualified absence; no fraud inference
-    Observed --> Admitted: Schema, executable and policy checks pass
-    Observed --> Rejected: Persist descriptor rejection and evidence
-    Admitted --> Archived: Retain disposition before consuming candidate
-    Rejected --> Archived: Retain disposition before consuming candidate
-    Unresolved --> Archived: Retain inconclusive outcome before consuming candidate
-    Archived --> [*]
+    [*] --> RetainedList: Terminal list record; queue head consumed
+    RetainedList --> RetainedDetail: Authenticated ordinal; same code version
+    RetainedDetail --> Matched: Required exact name/opcode and schema checks
+    Matched --> Admitted: Required account authority and economic policy
+    RetainedDetail --> Quarantined: Required durable reason for incompatible claims
+    Admitted --> [*]
+    Quarantined --> [*]
 ```
 
-This lifecycle is not implemented by the transport adapter. It requires funded
-attempt/response storage, authenticated prepare/reconcile instructions, immutable
-disposition history and queue consumption. List and detail replies also need
-version binding across calls; a changing target cannot combine unrelated descriptor
-versions into one capability. The [bounded JSON parser](JSON.md) implements syntax,
+List and detail replies are version-bound across calls; a changing target cannot
+combine unrelated descriptor versions into one capability. The
+[bounded JSON parser](JSON.md) implements syntax,
 duplicate-key, UTF-8 and exact integer checks. Its borrowed view must be consumed
 before buffer reuse or external CPI. The [descriptor normalizer](DESCRIPTORS.md)
 copies owned typed claims and reconciles compact and wallet layouts. Verified
-argument encodings, account authority, pricing policy, quarantine and executable
-pinning remain capability-admission work. A failed probe alone cannot open an AEA dispute
+argument encodings, account authority, pricing policy and quarantine remain
+capability-admission work. A failed probe alone cannot open an AEA dispute
 or count as evidence that a counterparty stole funds.
 
-The [executable identity boundary](EXECUTABLES.md) now validates canonical loader
-account bindings and computes a full-content commitment. Durable preparation must
-store that commitment and the probe interpreter must compare it before and after
-calling the target. The current transport does not yet enforce that enclosing
-lifecycle or prove actual-bank account-to-dispatch equivalence.
+The [executable identity boundary](EXECUTABLES.md) validates canonical loader
+bindings and computes a full-content commitment. Public list/detail preparation
+stores it, and the interpreter compares it before and after calling the target.
+Actual-bank account-to-dispatch equivalence remains unverified.
 
 ## Executable checks
 

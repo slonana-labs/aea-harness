@@ -1,0 +1,19 @@
+{
+    "address": "2Mb8Mc7BvoZF7YAc8Wki161whsDhWfQJJdbSUEWfJNGi",
+    "bump": 255,
+    "capturedDate": "2026-12-06",
+    "cliSha256": "5d6a29bb3d7ab2ab80474419532e9b16b7c3bae3a6b903fcd9c0b86c6c294119",
+    "cliVersion": "slonana-cli v0.1.9305-slon\nbuild: dev (the release key will not sign this binary)",
+    "command": [
+        "slonana",
+        "find-program-derived-address",
+        "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+        "hex:6165612d68322d64657461696c00000000",
+        "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+        "hex:01000000000000002a"
+    ],
+    "hex": "1421e3f29881616da32b337ed9a2a2f55e23ab63fd28106af0708648b752796b",
+    "networkUsed": false,
+    "profile": "Independent offline detail attempt PDA vector; not bank execution evidence",
+    "walletUsed": false
+}

@@ -7,7 +7,7 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 96;
+enum size_t jsonNodes = 112;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 
@@ -72,6 +72,8 @@ public:
         return true;
     }
 }
+
+static assert((Result!JsonView).sizeof <= 1024);
 
 private enum Stage : ubyte
 {

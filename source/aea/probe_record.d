@@ -38,6 +38,7 @@ private void header(ref const ProbeAttempt state, ref ubyte[512] bytes)
     copyBytes(state.policyHash[], bytes[224 .. 256]);
     copyBytes(state.page[], bytes[256 .. 288]);
     copyBytes(state.responseHash[], bytes[288 .. 320]);
+    copyBytes(state.parentHash[], bytes[320 .. 352]);
     static foreach (i, name; [
         "nonce", "policyEpoch", "coreRevision", "discoveryRevision", "generation",
         "preparedSlot", "deadline", "finishedSlot", "debit"
@@ -53,6 +54,9 @@ private void header(ref const ProbeAttempt state, ref ubyte[512] bytes)
     bytes[448] = state.phase;
     put!8(bytes[], 456, state.transportCode);
     copyBytes(state.payer[], bytes[464 .. 496]);
+    bytes[496] = state.method;
+    bytes[497] = state.opcode;
+    bytes[498] = state.ordinal;
 }
 
 /// Supports overlapping reply/output by staging the reply before any write.
@@ -88,6 +92,7 @@ AttemptStatus decodeAttempt(const(ubyte)[] bytes, ref ProbeAttempt output)
     copyBytes(bytes[224 .. 256], state.policyHash[]);
     copyBytes(bytes[256 .. 288], state.page[]);
     copyBytes(bytes[288 .. 320], state.responseHash[]);
+    copyBytes(bytes[320 .. 352], state.parentHash[]);
     static foreach (i, name; [
         "nonce", "policyEpoch", "coreRevision", "discoveryRevision", "generation",
         "preparedSlot", "deadline", "finishedSlot", "debit"
@@ -103,6 +108,9 @@ AttemptStatus decodeAttempt(const(ubyte)[] bytes, ref ProbeAttempt output)
     state.phase = cast(AttemptPhase) bytes[448];
     state.transportCode = get!8(bytes, 456);
     copyBytes(bytes[464 .. 496], state.payer[]);
+    state.method = bytes[496];
+    state.opcode = bytes[497];
+    state.ordinal = bytes[498];
     const status = validateAttempt(state);
     if (status != AttemptStatus.ok)
         return status;

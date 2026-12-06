@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "181a5ec5d3964484c1bf339b294744b604ab4c8d410e6f60d1d9f4902b5462cc",
+    "artifactSha256": "7491e38ccc1d8979803b183c71e11bee4fea53bc8aa7e66b03463f45044a4a28",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,25 +13,25 @@
         "probes\/descriptor_entry.d"
     ],
     "inspection": {
-        "bytes": 259256,
+        "bytes": 278152,
         "imports": [
             "sol_set_return_data"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 221312
+        "textBytes": 238016
     },
     "profile": "descriptor probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
         "probes\/descriptor_entry.d": "382d567b4b28e537784b3f11af33cc8824a4547a09e149d9b04c8fb660704bcb",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
-        "source\/aea\/descriptor.d": "10322f622f4a1b3a05e66e495e678a1160607b56bc1527ca3898e25d4b3d0a08",
-        "source\/aea\/json.d": "4578575d8211d3252a64c5b84cf5c5c288ca38b7a1ed74e295801681cd7f000a",
+        "source\/aea\/descriptor.d": "1776955e89e7fa3fc82839703a147bcabeea9a40f0018dd2eb0005014ee679ba",
+        "source\/aea\/json.d": "d92ac1f108d4eb44f0751064f37358698296ba40b3485a3e3bbc5e5344ae21ca",
         "source\/aea\/json_unicode.d": "f15764593f644d61b33ef6f6cf4dab3abbf3b11cf9e3ad2eb6427a3087ea2a92",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "70223a9fa68e8fb2982902cab36e229ea48bb56953abe7ebd470751c9ff6674b",
-        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
+        "tools\/aea.d": "07d422c6795d5c6ebd3f2223a6d036fef9c4e3c7ca7b7feeab2058c09670f0f9",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

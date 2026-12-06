@@ -47,6 +47,8 @@ struct ProbeAttempt
     uint position;
     ushort responseLength;
     AttemptPhase phase;
+    ubyte[32] parentHash;
+    ubyte method, opcode, ordinal; // list=0; detail=1, authenticated parent-list ordinal
 }
 
 struct BeginProbe
@@ -126,6 +128,8 @@ private bool preparedOutcome(ref const ProbeAttempt state)
 
 AttemptStatus validateAttempt(ref const ProbeAttempt state)
 {
+    if (!validMethod(state))
+        return AttemptStatus.shape;
     if (state.revision == 0 || state.nonce == 0 || state.policyEpoch == 0)
         return AttemptStatus.shape;
     if (state.coreRevision == 0 || state.discoveryRevision == 0 || state.generation == 0)
@@ -148,7 +152,20 @@ AttemptStatus validateAttempt(ref const ProbeAttempt state)
     return AttemptStatus.ok;
 }
 
-private AttemptStatus active(ref const Core core, ulong slot)
+private bool validMethod(ref const ProbeAttempt state)
+{
+    switch (state.method)
+    {
+    case 0:
+        return state.opcode == 0 && state.ordinal == 0 && blank(state.parentHash[]);
+    case 1:
+        return state.ordinal < 20 && !blank(state.parentHash[]);
+    default:
+        return false;
+    }
+}
+
+package(aea) AttemptStatus active(ref const Core core, ulong slot)
 {
     if (core.mode > Mode.closed)
         return AttemptStatus.shape;
@@ -260,6 +277,8 @@ private AttemptStatus pending(ref const Core core, ref const DiscoveryState disc
         return status;
     if (validateAttempt(attempt) != AttemptStatus.ok || attempt.phase != AttemptPhase.prepared)
         return AttemptStatus.shape;
+    if (attempt.method != 0)
+        return AttemptStatus.shape;
     if (!equalBytes(attempt.agent[], core.agent[]) || !equalBytes(attempt.page[], discovery.page[]))
         return AttemptStatus.binding;
     if (attempt.nonce != discovery.activeProbe || attempt.generation != discovery.generation)
@@ -330,6 +349,8 @@ AttemptStatus probeDiscovery(ref const DiscoveryState before, ref const ProbeAtt
     output = DiscoveryState.init;
     if (validateDiscovery(before) != DiscoveryStatus.ok || validateAttempt(attempt) != AttemptStatus
             .ok)
+        return AttemptStatus.shape;
+    if (attempt.method != 0)
         return AttemptStatus.shape;
     if (before.revision == ulong.max || before.queued == 0)
         return AttemptStatus.stale;

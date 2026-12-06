@@ -1,21 +1,21 @@
 {
     "accountless": true,
-    "artifactSha256": "73e7657fcc59ef5e1345df1f62278831601731dd82669d971597592b9d21bd66",
-    "capturedAt": "2026-12-06T08:14:30.1840694Z",
+    "artifactSha256": "e3ed4da6b2b057f42ae11d65d8feaf7202c6a014fde59828866d2f9fe4095f95",
+    "capturedAt": "2026-12-06T08:29:52.9413889Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 15201,
+    "maximum_vm_instructions": 15203,
     "runs": 568,
     "sourceDigests": {
         "docs\/research\/mcp-sources.json": "e2a09e7a4d83e193468868896f4dbf2d83e62e92182a0d8c53b89d2b89f922ce",
-        "source\/aea\/mcp.d": "af8b9304cc221d5d3cea78260d3f4015496304d8542c6609e558117a4802c81b",
+        "source\/aea\/mcp.d": "a7a44e87f7a3818d18f6b8c16360df441c55e8e23f77e6ea6f4ab58adff79895",
         "tests\/mcp_test.d": "5f946875753d5d64406f40f315744148f6b3a2a540900c8f0a020a1ca648e702",
-        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
+        "tools\/aea.d": "07d422c6795d5c6ebd3f2223a6d036fef9c4e3c7ca7b7feeab2058c09670f0f9",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
-        "tools\/host\/mcp_checks.d": "7aa4a8be33f96daea5c617531ae9a888662bc60740e0e8b83402d0bd21b0cfe8",
-        "tools\/host\/mcp_fixtures.d": "b196b9b1d4e370cf483030fae7aeef6c983124d4b4b3335b496e8a497862a744",
-        "tools\/host\/persistence_fixtures.d": "b9542df4e57a8e25862cddd615d116d72f270956d6ca4ce517b9cb991040253f",
+        "tools\/host\/mcp_checks.d": "a82103882430d933f6ad31b9be67d5caf7fd8d30462092e7346df83cb5a57651",
+        "tools\/host\/mcp_fixtures.d": "eb628f5c1c72bca0620946944b2279e5dbf65c1845003e0e9034ae6eca8211a1",
+        "tools\/host\/persistence_fixtures.d": "61aaf858e322a2a1c8f5be1eabae713a1d10d17aef68a73f60cbf1e9559beded",
         "tools\/host\/snapshot_fixtures.d": "c5af08bb7220d5822752bb4f8b313e9fbfe93d633461c1c90dfa8d57ceccaabc",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
@@ -37,6 +37,11 @@
         "probe_run",
         "probe_expire",
         "probe_prep_raw",
-        "probe_run_raw"
+        "probe_run_raw",
+        "detail_prepare",
+        "detail_run",
+        "detail_expire",
+        "detail_prep_raw",
+        "detail_run_raw"
     ]
 }

@@ -22,6 +22,7 @@ string parameterType(string name)
     {
     case "version":
     case "operation":
+    case "ordinal":
         return "u8";
     case "payload_length":
         return "u16";
@@ -55,25 +56,18 @@ string[] parameterNames(size_t i)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcodes[i])
     {
+    case 0x37:
+    case 0x38:
+    case 0x39:
+    case 0x3a:
+    case 0x3b:
+        return detailParameters(opcodes[i]);
     case 0x32:
     case 0x33:
     case 0x34:
     case 0x35:
     case 0x36:
-        string[] probe = ["core_r", "discovery_w", "attempt_w"];
-        if (opcodes[i] != 0x34)
-            probe ~= "target_r";
-        if (opcodes[i] == 0x32 || opcodes[i] == 0x35)
-            probe ~= "payer_sw";
-        if (opcodes[i] == 0x32 || opcodes[i] == 0x33)
-            probe ~= "programdata_r";
-        probe ~= [
-            "version", "payload_length", "core_revision", "discovery_revision", "attempt_revision",
-            "operation"
-        ];
-        if (opcodes[i] == 0x32 || opcodes[i] == 0x35)
-            probe ~= "maximum_debit";
-        return probe;
+        return probeParameters(opcodes[i]);
     case 0:
     case 0x30:
         return ["core_w", "action_w", "receipts_w", "treasury_w", "discovery_w"] ~
@@ -216,4 +210,40 @@ JSONValue mcpChecks()
     report["fullPostimagesChecked"] = true;
     report["liveSlonanaExecution"] = false;
     return report;
+}
+
+private string[] detailParameters(ubyte opcode)
+{
+    string[] detail = ["core_r", "parent_r", "attempt_w"];
+    if (opcode != 0x39)
+        detail ~= "target_r";
+    if (opcode == 0x37 || opcode == 0x3a)
+        detail ~= "payer_sw";
+    if (opcode == 0x37 || opcode == 0x38)
+        detail ~= "programdata_r";
+    detail ~= [
+        "version", "payload_length", "core_revision", "parent_revision", "attempt_revision",
+        "operation"
+    ];
+    if (opcode == 0x37 || opcode == 0x3a)
+        detail ~= ["maximum_debit", "ordinal"];
+    return detail;
+}
+
+private string[] probeParameters(ubyte opcode)
+{
+    string[] probe = ["core_r", "discovery_w", "attempt_w"];
+    if (opcode != 0x34)
+        probe ~= "target_r";
+    if (opcode == 0x32 || opcode == 0x35)
+        probe ~= "payer_sw";
+    if (opcode == 0x32 || opcode == 0x33)
+        probe ~= "programdata_r";
+    probe ~= [
+        "version", "payload_length", "core_revision", "discovery_revision", "attempt_revision",
+        "operation"
+    ];
+    if (opcode == 0x32 || opcode == 0x35)
+        probe ~= "maximum_debit";
+    return probe;
 }

@@ -80,6 +80,11 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `probe_expire` | `34` | Core readonly; discovery/attempt writable | `1 / 25`, operation `2` |
 | `probe_prep_raw` | `35` | Preparation roles without ProgramData, for legacy loaders | `1 / 33`, operation `0` |
 | `probe_run_raw` | `36` | Run roles without ProgramData, for legacy loaders | `1 / 25`, operation `1` |
+| `detail_prepare` | `37` | Core/parent list readonly; child writable; target readonly executable; payer signer/writable; ProgramData readonly | `1 / 34`, operation `3` |
+| `detail_run` | `38` | Core/parent list readonly; child writable; target readonly executable; ProgramData readonly | `1 / 25`, operation `4` |
+| `detail_expire` | `39` | Core/parent list readonly; child writable | `1 / 25`, operation `5` |
+| `detail_prep_raw` | `3a` | Detail preparation roles without ProgramData, for legacy loaders | `1 / 34`, operation `3` |
+| `detail_run_raw` | `3b` | Detail run roles without ProgramData, for legacy loaders | `1 / 25`, operation `4` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
@@ -95,6 +100,9 @@ Probe aliases select the exact operation and role count for the generic `04`
 [durable lifecycle](PROBING.md#public-lifecycle). They expose list observation and
 timeout, not paid tool execution. The payer cap covers preparation's rent deficit;
 no payer or treasury authority reaches the probed executable.
+Detail aliases use a retained list account and ordinal to select their opcode.
+They verify the parent response hash and preserve both records; a successful
+description fetch confers no capability or spending authority.
 
 No descriptor advertises paid execution, inference, recovery, disputes or swarms
 before those instructions exist. `coordinate` currently performs maintenance;
