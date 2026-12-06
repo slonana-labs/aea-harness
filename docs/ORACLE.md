@@ -12,6 +12,9 @@ The separate [Request CPI adapter](../source/aea/oracle_request.d) implements
 capped funding and exact postconditions around the native oracle. It accepts an
 internal permission supplied by its enclosing interpreter; it is not a public
 spending instruction and does not yet persist a question or reserve Core budget.
+The [Close adapter](../source/aea/oracle_close.d) authenticates terminal evidence
+before releasing response storage and checks the exact returned balance. Both
+adapters still need the enclosing durable lifecycle.
 
 The wire layout and native state transitions are pinned to the oracle header and
 program in the [protocol source manifest](research/m0-protocol-sources.json).
@@ -249,6 +252,70 @@ The bounded bridge also propagates its own PDA derivation, invocation and refres
 errors. Every failure clears the successful receipt alternative. A postcondition
 failure is a transaction failure, not an observed successful purchase.
 
+### Native Close transport
+
+`closeOracle` takes an authenticated original account layout and an internal
+`OracleClosePermit`. Its expected request and observation slot must come from
+committed intent and Clock, just as for consumption. The purse is a writable,
+nonsigner, empty System-owned PDA matching the expected payer; the response is a
+distinct writable, nonsigner account. The response reader verifies its pinned
+owner, derived address, exact request, state, chronology and complete-body digest
+before any CPI.
+
+```mermaid
+flowchart TD
+    Intent["Authenticated pending intent and Clock"] --> Read["Verify exact oracle response"]
+    Read --> State{"Transport disposition"}
+    State -->|Pending or needs expiry| Wait["No Close; external Expire remains due"]
+    State -->|Ready, failed, stale or expired| Evidence["Own terminal evidence; retain decision before Close"]
+    Evidence --> Quote["Read exact refundable balance; reject purse overflow"]
+    Quote --> Pin["Hash instruction and every protected account"]
+    Pin --> Close["Native Close: purse signer and response writable"]
+    Close --> Check["Exact purse credit; response balance and length zero; protected bytes unchanged"]
+    Check --> Receipt["Owned evidence and capital refund receipt"]
+    Receipt --> Ledger["Pending lifecycle integration: reconcile net cost, release reservation once"]
+```
+
+Ready, failed, stale and expired responses may be closed. A late response may be
+unusable for planning while its rent is still recoverable. Pending and partial
+pending records cannot be closed, even after their deadline: the native program
+requires a separate top-level Expire first. Close never substitutes a synthetic
+expired record or treats a missed deadline as proof of a refund.
+
+The CPI requests exactly two metas, signs only the bound purse, and sends the
+single Close opcode `4` to the pinned native program. It verifies the PDA seeds
+through the bounded bridge. No registry mutation is authorized. After refresh at
+the original allocation offsets, the purse must remain an empty System account
+with exactly its prior balance plus the observed response balance. The response
+must retain the oracle owner, have zero lamports and zero data length. The pinned
+native implementation leaves ownership until bank reclamation. Bytes beyond the
+new zero length are not treated as data and need not be erased by writeback.
+Instruction bytes and all nonparticipating canonical accounts must remain intact.
+
+The receipt owns the observation metadata and body digest. Its body slice is
+always empty: a caller must parse a decision into owned values before closing
+the account that supplied its bytes. Any parse result, terminal outcome and
+accounting receipt must commit atomically with cleanup. A refund reports the
+actual response balance, including donations; it does not certify that balance
+as revenue or as the expected original rent. Close alone does not prove the
+fee refund from a previous Expire, drain the purse, release Core reservation or
+establish the operation's total net cost.
+
+| Code | Close failure |
+|---:|---|
+| `1000` | Malformed layout or test-adapter envelope |
+| `1001` | Wrong purse, account role or privilege |
+| `1002` | Response is still pending, including overdue pending |
+| `1003` | Exact refund would overflow the purse |
+| `1004` | Protected-state commitment failed before CPI |
+| `1005` | Refund, owner, allocation or protected-state postcondition failed |
+
+Reader errors `960`–`965` and bounded CPI bridge errors propagate unchanged.
+Post-CPI failures must abort the enclosing transaction; the adapter cannot
+perform local rollback. The [ledger's late reconciliation](STATE.md#capital-and-completion)
+can record verified expired-action costs without inventing income, but deriving
+those costs and authorizing that transition remain the durable interpreter's job.
+
 ### Tests and pending integration
 
 [Native tests](../tests/oracle_test.d) perform 21,581 checks. The
@@ -288,10 +355,22 @@ The 124 executions cover both stack fills, exact-cap admission, a registry with
 partial response substituted for a fresh one, and each commitment syscall failure.
 The maximum is 272,606 VM instructions against a 500,000 test ceiling.
 
+The [Close build](research/oracle_close-build.json) and
+[Close execution receipt](research/oracle_close-execution.json) cover 110 executions
+under both stack fills. Cases include each terminal disposition, fresh/partial
+pending at and after expiry, maximum record size, all nine account slots, zero
+refund, donations, exact balance overflow boundaries, malformed roles, invalid
+body hashes, each commitment syscall failure and malicious post-CPI account
+changes. Erasing all old response bytes during the Close hook leaves the owned
+terminal evidence intact. The maximum is 84,420 VM instructions against a 500,000
+test ceiling. Synthetic intent and PDA hooks remain explicit; no test receipt
+claims live refund settlement or bank rollback.
+
 Next integration requires a policy-bound request intent and monotone nonce,
 bounded account-backed question construction, capped oracle-purse funding,
 integration of the Request CPI adapter, durable consumption exactly once, typed
-decision parsing and Close/refund reconciliation. Pending expiry cannot be sent
+decision parsing and integration of Close/refund reconciliation. Pending expiry
+cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be
 accounted separately from earned revenue. Model advice can only propose actions

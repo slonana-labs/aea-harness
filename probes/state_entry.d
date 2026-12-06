@@ -97,6 +97,7 @@ private StateStatus decodeTestCommand(ubyte op, const(ubyte)[] tail, ref Instruc
         instruction.intent = i;
         break;
     case 2:
+    case 9:
         if (tail[48] > 1)
             return StateStatus.invalid;
         Settlement s;
@@ -104,7 +105,7 @@ private StateStatus decodeTestCommand(ubyte op, const(ubyte)[] tail, ref Instruc
         s.spent = read64(tail, 32);
         s.received = read64(tail, 40);
         s.resourcesReleased = tail[48] == 1;
-        instruction.op = Op.complete;
+        instruction.op = op == 2 ? Op.complete : Op.reconcileExpired;
         instruction.settlement = s;
         break;
     case 3:
@@ -158,6 +159,7 @@ private StateStatus testCommandShape(ubyte op, size_t length) @safe pure nothrow
         expected = 112;
         break;
     case 2:
+    case 9:
         expected = 49;
         break;
     case 6:

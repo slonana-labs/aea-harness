@@ -21,10 +21,11 @@ work. No program from this repository is deployed.
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
-| [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Test adapter supplies expectations; durable pending intent, Request integration, Close CPI, decision parsing and accounting pending |
-| [Native oracle Request transport](ORACLE.md#native-request-transport) | Capped purse debit, shared-registry top-up, exact response funding, protected-account preservation and fresh pending-response authentication after CPI | Synthetic permission in tests; durable admission, Core reservation, Close/refund and actual-bank proof pending |
+| [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Test adapter supplies expectations; durable pending intent, Request/Close integration, decision parsing and accounting pending |
+| [Native oracle Request transport](ORACLE.md#native-request-transport) | Capped purse debit, shared-registry top-up, exact response funding, protected-account preservation and fresh pending-response authentication after CPI | Synthetic permission in tests; durable admission, Core reservation and actual-bank proof pending |
+| [Native oracle Close transport](ORACLE.md#native-close-transport) | Authenticated terminal response, exact capital refund, zero response length/balance and preservation of protected accounts; owned evidence survives deallocation | Pending requires external Expire; durable consumption, purse reconciliation and actual-bank proof pending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
-| [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
+| [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, verified late-cost reconciliation, archive transitions, modes and policy windows | Account-bound settlement/cleanup integration pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Used by readonly actions; paid profiles and actual-bank proof pending |
 | [Registry discovery](REGISTRY.md) | Bounded scans and listing reader; funded discovery PDA; public cursor/queue persistence, cadence, replay guards and paused admin source selection | Multi-page coverage pending; no actual-bank proof |
 | [AEA description transport and durable probes](PROBING.md) | Public list/detail preparation, parent-list authentication, exact code pinning, later-slot execution and retained replies/rejections/timeouts; bounded incompatible heads receive authenticated terminal observations without target CPI | External rent payer; oversized accounts and protected-role/address collisions remain unresolved; no actual-bank proof |
@@ -102,15 +103,15 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 127 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 131 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
-| State native tests | 27,354 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
-| Slonad native tests | 70,794 checks covering composition laws, error propagation, all 65,536 effect-count pairs, immutable inputs, authority rejection and unknown commands |
-| Account persistence native tests | 306 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; discovery and controller variants have separate suites |
+| State native tests | 32,491 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
+| Slonad native tests | 70,799 checks covering composition laws, error propagation, all 65,536 effect-count pairs, immutable inputs, authority rejection and unknown commands |
+| Account persistence native tests | 310 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; discovery and controller variants have separate suites |
 | Pure creation tests | 294 checks covering prefunding, five account roles, debit caps, payer remainders, rent arithmetic and reset rejection |
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
 | Registry native tests | 873 envelope cases plus cleared-output checks, including captured shared-index/listing accounts |
@@ -128,8 +129,8 @@ endpoint, but the pinned genesis check remains mandatory.
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
-| State SBF execution | 2,612 runs including independently constructed poststates, serialized reload, completion permissions for all 256 mode bytes and every unknown phase/outcome byte |
-| Account-backed harness SBF execution | 1,224 maintenance runs across wallet and agent selectors against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
+| State SBF execution | 2,626 runs including independently constructed poststates, serialized reload, completion permissions for all 256 mode bytes and every unknown phase/outcome byte |
+| Account-backed harness SBF execution | 1,240 maintenance runs across wallet and agent selectors against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
 | Creation SBF execution | 316 runs across wallet and agent selectors, controller/payer variants, prefunding, all thirteen CPI failure positions, discovery initialization, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,134 VM instructions |
@@ -141,15 +142,16 @@ endpoint, but the pinned genesis check remains mandatory.
 | Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 11,969 VM instructions, excluding host SHA work and actual chain syscall cost |
 | Durable probe and inventory SBF execution | 1,944 full-postimage runs, including 348 capability and 192 incompatible-observation runs, plus 108 list, 144 list-to-detail, 36 detail-to-inventory and 54 incompatible-head-to-next-target restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 223,924 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
 | Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 149,003 VM instructions under a 200,000 ceiling |
-| Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 280,669 VM instructions under a 500,000 ceiling |
+| Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 280,663 VM instructions under a 500,000 ceiling |
 | Oracle response SBF execution | 682 executions with both stack fills, complete output/input checks, exact SHA ABI, timer-compatible writable inputs and a captured chain response; maximum 53,425 VM instructions under a 300,000 ceiling; expected intent is synthetic, with no production consumption or live-bank claim |
 | Native oracle Request SBF execution | 124 executions with both stack fills, exact CPI metas/seeds, complete postimages, exact-cap funding, 1,023 existing registry entries, 10,240-byte response growth and corrupted post-CPI state; maximum 272,606 VM instructions under a 500,000 ceiling; internal synthetic permission, without public admission or actual-bank rollback proof |
+| Native oracle Close SBF execution | 110 executions with both stack fills, complete postimages, all terminal dispositions, pending/overdue refusal, full-size records, exact refund/overflow, erased backing storage, malicious post-CPI mutations and every commitment failure; maximum 84,420 VM instructions under a 500,000 ceiling; synthetic expected intent, without durable lifecycle or actual-bank proof |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 24,975 protocol, 26,612 CPI and 26,694 state VM instructions; not chain CU or cost quotes |
-| Account interpreter execution | Maximum 184,804 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
+| Largest observed executions | 22,705 aggregate, 24,975 protocol, 26,612 CPI and 26,686 state VM instructions; not chain CU or cost quotes |
+| Account interpreter execution | Maximum 184,806 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
 | Creation execution | Maximum 389,581 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and

@@ -211,7 +211,7 @@ checks full account postimages, including exact snapshot retention on expiry and
 archival through all six receipt slots; actual bank execution remains unverified.
 
 The current suite passes 5,905 native checks and 3,872 compiled executions. The
-largest probe execution uses 82,673 D-VM instructions, below its 300,000-instruction
+largest probe execution uses 82,665 D-VM instructions, below its 300,000-instruction
 test ceiling. SHA syscall cost is not modeled, so this is not a chain CU quote.
 
 The next integration is authenticated capability and candidate admission feeding

@@ -520,8 +520,10 @@ Repeated invalid output opens a provider circuit breaker and triggers backoff.
 Selecting another provider requires a preapproved affordable profile and a fresh
 request; it does not reset the total retry budget.
 
-Oracle Close returns remaining rent only after a valid terminal state. Pending
-expired requests require top-level Expire on the documented runtime. The agent
+Oracle Close returns the remaining response balance only after a valid terminal
+state. That balance may include donated capital; a refund is not service revenue.
+For overdue pending requests, the fee refund occurs through top-level Expire before
+Close on the documented runtime. The agent
 records a cleanup obligation, caps stranded capital and pending count, and MAY
 offer a bounded cleanup bounty payable only after on-chain refund verification.
 It MUST NOT require the owner specifically to send that transaction. If no sender

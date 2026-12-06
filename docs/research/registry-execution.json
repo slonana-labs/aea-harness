@@ -1,6 +1,6 @@
 {
-    "artifactSha256": "0fe27789406340c2cc8b7cd0fc2be2d307a230c5e6ebd0abf9683c54b2cd65b6",
-    "capturedAt": "2026-12-06T10:56:09.4214835Z",
+    "artifactSha256": "c3eec94cb15cf98ce64f92c06e02c2f748409555345147c88bc9eb2a6dca6e99",
+    "capturedAt": "2026-12-06T11:14:17.9727985Z",
     "durableCursorImplemented": false,
     "executableControlProven": false,
     "inputReadOnly": true,
@@ -13,7 +13,7 @@
         "dscanner.ini": "97ff56d70fd44341e5baa76feb8dc644330ff69291e9ce1f677050def9ab7434",
         "tests\/registry_test.d": "7f9cbc96cfade17ba39cf73afe26ae3967e0b1b0768d1636be05d2d85753de89",
         "tests\/style_test.d": "3ab617eb5bde3f0849162903d4da40ac8377a279a2b8837a5d027f5c4ea846e4",
-        "tools\/aea.d": "b47ee43bf2a7e199ab243761351915863c14e6383a60ad78a1c1ee52c753d6a3",
+        "tools\/aea.d": "a4171604d4de6d8ee351a6a26884ed6b8a943d83e9cbf5a14c58d593319bcedd",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/registry_checks.d": "96cf2c8ae79adb4769abf33f002d1720a983bbcf90ff372ed016cb3cff69ce45",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",

@@ -108,7 +108,7 @@ released deployment ABI.
 | 176 | 32 | Policy commitment |
 | 208 | 32 | Capability identity commitment |
 | 240 | 32 | Verified completion commitment |
-| 272 | 1 | Outcome: none, success verified, deadline exceeded |
+| 272 | 1 | Outcome: none `0`, success verified `1`, deadline exceeded `2`, deadline reconciled `3` |
 | 273 | 7 | Zero |
 | 280 | 8 | Completion or expiry-observation slot |
 
@@ -132,9 +132,11 @@ stateDiagram-v2
     Idle --> Prepared: Reserve debit plus locked capital and receipt slot
     Prepared --> Verified: Valid effect and postconditions in same transaction
     Prepared --> Expired: Clock strictly beyond deadline
-    Expired --> Recovered: Verify resource recovery
+    Expired --> Recovered: Verify zero-expense resource recovery
+    Expired --> Reconciled: Verify cleanup and actual irreversible costs
     Verified --> Archived: Persist exact terminal receipt atomically
     Recovered --> Archived: Persist exact terminal receipt atomically
+    Reconciled --> Archived: Preserve deadline failure and expense evidence
     Archived --> Idle: Clear journal while preserving counters
 ```
 
@@ -173,6 +175,31 @@ the whole reservation, and records no invented spending, output, error or fraud.
 `recoverExpired` may clear the reservation only after the enclosing program proves
 actual resource recovery. It must not trust a relayer's boolean assertion.
 
+`reconcileExpired` handles an expired action that incurred actual costs before
+cleanup, such as an oracle fee or retained shared-registry rent. Its internal
+instruction requires **both** settlement and recovery verification. It accepts
+only a terminal `deadlineExceeded` journal with a nonzero retained reservation,
+released resources, a nonzero evidence commitment and costs within the original
+debit cap. The reconciliation slot cannot precede the recorded expiry observation.
+It remains available during pause, conservation, hibernation and wind-down,
+including after the mandate ends; it authorizes no new external spending.
+
+The transition charges costs to the window containing the reconciliation slot
+and to cumulative spending, clears the reservation, and records
+`deadlineReconciled`. The completion slot then means the cleanup accounting slot.
+The deadline failure remains explicit; this is not a successful service outcome.
+The durable operation record must retain any earlier expiry observation needed
+for its own audit history. Reconciliation requires `received == 0` and leaves
+earned revenue unchanged: returned rent, unused escrow, donations and purse
+principal cannot be credited as earnings. A separately authorized revenue path
+is required for actual service income.
+
+This transition cannot run twice, follow the existing zero-expense release, or
+erase an expense on archival. Its pure handler emits journal persistence followed
+by core persistence. The public maintenance dispatcher exposes no reconciliation
+instruction or caller-supplied verification flags. An account-bound cleanup
+interpreter still has to establish the evidence before using this internal path.
+
 ## Archival, capacity and bounded lifetime
 
 The archive transition clears the terminal metadata only after all reservations
@@ -210,22 +237,26 @@ loss of scheduling and `ExternalWakeRequired` still need their dedicated state.
 
 ## Evidence and remaining integration
 
-The [native tests](../tests/state_test.d) cover 27,354 cases: independently assembled
+The [native tests](../tests/state_test.d) cover 32,491 cases: independently assembled
 wire vectors, truncations and reserved bytes, rejection without writes, restart
 between phases, replay, deadline boundaries, owner pause, resource recovery,
 receipt exhaustion, counter overflow, all byte-valued mode/phase/outcome tags and
-a grid of cash/locked-capital boundaries. The [Slonad tests](../tests/slonad_test.d)
-add 70,794 checks for composition, default errors, unknown commands, authority
+a grid of cash/locked-capital boundaries. Late-cost reconciliation covers all mode
+bytes, zero/exact/excess costs, inclusive cleanup-slot boundaries, window rollover,
+past-mandate recovery, replay, arithmetic overflow and exclusion of returned capital
+from earnings. The [Slonad tests](../tests/slonad_test.d)
+add 70,799 checks for composition, default errors, unknown commands, authority
 requirements, ordered effects and input preservation.
 
 The [compiled expected-state checks](../tools/host/state_checks.d) independently
 construct expected serialized poststates without importing the production module.
-They execute 2,612 SBF cases across zero and `0xa5` stack fill, including every
+They execute 2,626 SBF cases across zero and `0xa5` stack fill, including every
 unknown mode/phase/outcome byte, and reload returned bytes between lifecycle
-steps. They check exact status, full output and
+steps. The late-cost branch verifies paused cleanup, serialized reload and
+archival without losing the expense or changing earnings. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 26,694 instructions in the D test interpreter, not chain CU.
+The observed maximum is 26,686 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

@@ -262,6 +262,35 @@ JSONValue stateChecks()
         c = loaded[0 .. 352].dup;
         j = loaded[352 .. $].dup;
         check(5, 120, 200, c, j, null, 505, null);
+        // A separate branch proves late paid cleanup while paused, including
+        // window rollover. Returned principal must never become earnings.
+        auto recoveredCore = c.dup;
+        auto recoveredJournal = j.dup;
+        u64(recoveredCore, 20, 9);
+        u64(recoveredCore, 280, 0);
+        u64(recoveredCore, 240, 25);
+        u64(recoveredCore, 248, 120);
+        u64(recoveredCore, 336, 50);
+        u64(recoveredJournal, 20, 7);
+        recoveredJournal[272] = 3;
+        u64(recoveredJournal, 128, 25);
+        recoveredJournal[240 .. 272] = 9;
+        auto paid = settlement();
+        check(9, 120, 200, c, j, paid, 502, null);
+        u64(paid, 40, 0);
+        check(9, 119, 200, c, j, paid, 507, null);
+        check(9, 120, 200, c, j, paid, 0, recoveredCore ~ recoveredJournal);
+        check(0, 120, 200, recoveredCore, recoveredJournal, null, 0, recoveredCore ~ recoveredJournal);
+        check(9, 120, 200, recoveredCore, recoveredJournal, paid, 505, null);
+        check(4, 120, 200, recoveredCore, recoveredJournal, null, 505, null);
+        auto archivedCore = recoveredCore.dup;
+        u64(archivedCore, 20, 10);
+        archivedCore[210] = 0;
+        u64(archivedCore, 288, 0);
+        u64(archivedCore, 296, 2);
+        auto archivedJournal = header(288, 2);
+        u64(archivedJournal, 20, 8);
+        check(5, 120, 200, recoveredCore, recoveredJournal, null, 0, archivedCore ~ archivedJournal);
         desired = c.dup;
         next = j.dup;
         u64(desired, 20, 9);

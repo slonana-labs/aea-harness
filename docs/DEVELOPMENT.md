@@ -45,8 +45,13 @@ postimage before committing headers. Maintenance rejects provisioning effects.
 [Readonly actions](READ_ACTIONS.md) bind an owned `Result!ReadCall`, execute its
 bounded CPI and derive trusted completion observations only after transport,
 source-preservation and exact-result checks. The pure handler then produces the
-completion persistence plan. Paid execution and resource recovery adapters remain
-pending. The separate [state probe](../probes/state_entry.d)
+completion persistence plan. The internal `reconcileExpired` instruction requires
+both verified settlement and recovery observations; its plan records actual costs,
+preserves deadline failure and rejects refund-as-revenue accounting. The
+[oracle Close interpreter](ORACLE.md#native-close-transport) returns owned
+terminal evidence and exact refund facts. Connecting those facts to durable
+intent, complete purse accounting and the reconciliation plan remains pending.
+The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test
 inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or
 `recoveryVerified` as public capabilities. `Result.match` infers its arms'

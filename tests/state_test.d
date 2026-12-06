@@ -174,7 +174,7 @@ private size_t codecChecks()
 
 int main()
 {
-    size_t cases = codecChecks();
+    size_t cases = codecChecks() + recoveryChecks();
     auto c = initial();
     auto j = empty(c);
     auto intent = intention(c);
@@ -470,4 +470,156 @@ private size_t configurationChecks(ref Core c)
         cases++;
     }
     return cases;
+}
+
+private void expiredPair(ref Core core, ref Journal journal)
+{
+    core = initial();
+    core.mode = Mode.active;
+    journal = empty(core);
+    const intent = intention(core);
+    assert(prepare(core, journal, intent, 105, 200) == StateStatus.ok);
+    assert(expire(core, journal, 111) == StateStatus.ok);
+    restart(core, journal);
+}
+
+private size_t recoveryChecks()
+{
+    size_t cases;
+    Settlement settled;
+    settled.commitment[] = 11;
+    settled.resourcesReleased = true;
+    foreach (mode; 0 .. 256)
+        foreach (ulong spent; [0UL, 1UL, 30UL, 31UL])
+            foreach (ulong slot; [110UL, 111UL, 119UL, 120UL, 1101UL])
+            {
+                Core core;
+                Journal journal;
+                expiredPair(core, journal);
+                core.mode = cast(Mode) mode;
+                settled.spent = spent;
+                const before = core;
+                const previous = journal;
+                const allowed = mode < Mode.closed && spent <= 30 && slot >= 111;
+                const result = reconcileExpired(core, journal, settled, slot);
+                assert((result == StateStatus.ok) == allowed);
+                if (!allowed)
+                {
+                    assert(core == before && journal == previous);
+                    ++cases;
+                    continue;
+                }
+                assert(core.mode == mode && core.reserved == 0);
+                assert(core.totalSpent == spent && core.windowSpent == spent);
+                assert(core.totalEarned == 0 && journal.received == 0);
+                assert(core.windowStart == slot - (slot - 100) % 20);
+                assert(journal.outcome == Outcome.deadlineReconciled);
+                assert(journal.spent == spent && journal.completedSlot == slot);
+                assert(journal.completionHash == settled.commitment);
+                restart(core, journal);
+                const reconciled = core;
+                const terminal = journal;
+                unchanged(reconcileExpired(core, journal, settled, slot), StateStatus.phase,
+                        reconciled, terminal, core, journal);
+                unchanged(recoverExpired(core, journal), StateStatus.phase,
+                        reconciled, terminal, core, journal);
+                assert(archive(core, journal) == StateStatus.ok);
+                restart(core, journal);
+                assert(core.totalSpent == spent && core.totalEarned == 0 && core.archivedSequence == 1);
+                ++cases;
+            }
+    return cases + recoveryRejections();
+}
+
+private size_t recoveryRejections()
+{
+    foreach (variant; 0 .. 11)
+    {
+        Core core;
+        Journal journal;
+        expiredPair(core, journal);
+        Settlement settled;
+        settled.commitment[] = 11;
+        settled.spent = 25;
+        settled.resourcesReleased = true;
+        ulong slot = 111;
+        StateStatus wanted = StateStatus.invalid;
+        switch (variant)
+        {
+        case 0:
+            settled.resourcesReleased = false;
+            break;
+        case 1:
+            settled.commitment[] = 0;
+            break;
+        case 2:
+            settled.received = 1;
+            break;
+        case 3:
+            core.reserved = 0;
+            wanted = StateStatus.stale;
+            break;
+        case 4:
+            core.totalSpent = ulong.max;
+            wanted = StateStatus.overflow;
+            break;
+        case 5:
+            core.revision = ulong.max;
+            wanted = StateStatus.overflow;
+            break;
+        case 6:
+            journal.revision = ulong.max;
+            wanted = StateStatus.overflow;
+            break;
+        case 7:
+            core.windowSpent = core.totalSpent = 100;
+            wanted = StateStatus.budget;
+            break;
+        case 8:
+            core.windowStart = 120;
+            wanted = StateStatus.stale;
+            break;
+        case 9:
+            journal.completedSlot = 112;
+            wanted = StateStatus.deadline;
+            break;
+        case 10:
+            core.reserved = 1;
+            break;
+        default:
+            assert(false);
+        }
+        const before = core;
+        const previous = journal;
+        unchanged(reconcileExpired(core, journal, settled, slot), wanted, before, previous, core, journal);
+    }
+    Core core;
+    Journal journal;
+    expiredPair(core, journal);
+    Settlement settled;
+    settled.commitment[] = 11;
+    settled.spent = 30;
+    settled.resourcesReleased = true;
+    core.windowSpent = core.totalSpent = 100;
+    core.totalEarned = 500;
+    assert(reconcileExpired(core, journal, settled, 120) == StateStatus.ok);
+    assert(core.windowSpent == 30 && core.totalSpent == 130 && core.totalEarned == 500);
+    restart(core, journal);
+    const valid = journal;
+    foreach (field; [0, 1, 2, 3])
+    {
+        Journal bad = valid;
+        if (field == 0)
+            bad.received = 1;
+        if (field == 1)
+            bad.completionHash[] = 0;
+        if (field == 2)
+            bad.completedSlot = bad.deadlineSlot;
+        if (field == 3)
+            bad.spent = bad.maximumDebit + 1;
+        assert(validateJournal(bad) == StateStatus.invalid);
+    }
+    core.reserved = 50;
+    assert(validatePair(core, journal) == StateStatus.invalid);
+    return 17;
 }

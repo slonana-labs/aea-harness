@@ -315,6 +315,12 @@ results influence future choices without corrupting authority or accounting.
 - [x] Implement bounded native Request CPI transport with exact purse/registry/
   response funding, protected-account postconditions and refreshed response parsing.
   Its caller still must authenticate durable intent and reserve the Core budget.
+- [x] Implement native Close transport: authenticate terminal response evidence,
+  return exact observed capital, preserve protected accounts and retain owned
+  metadata without borrowing deallocated response bytes.
+- [x] Implement verified late-expense reconciliation in the pure Core handler,
+  preserving the deadline failure and excluding all refunds from earnings.
+  Public account-bound invocation remains part of durable oracle integration.
 - [ ] Supply oracle expectations from authenticated durable pending intent and
   actual Clock; consume exactly once under the committed policy epoch, then
   reconcile Close/refund without treating returned capital as earned revenue.

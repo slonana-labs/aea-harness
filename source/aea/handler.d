@@ -23,6 +23,7 @@ enum Op : ubyte
     setPaused,
     configure,
     coordinate,
+    reconcileExpired,
 }
 
 /// Observations and administrative/settlement proofs come from an authenticated
@@ -75,7 +76,7 @@ private void reject(StateStatus status, ref Result!(Plan!AgentState) output)
 
 private bool authorized(scope ref const Instruction instruction)
 {
-    if (instruction.op > Op.coordinate)
+    if (instruction.op > Op.reconcileExpired)
         return false;
     final switch (instruction.op)
     {
@@ -86,6 +87,8 @@ private bool authorized(scope ref const Instruction instruction)
         return instruction.settlementVerified;
     case Op.recoverExpired:
         return instruction.recoveryVerified;
+    case Op.reconcileExpired:
+        return instruction.recoveryVerified && instruction.settlementVerified;
     case Op.prepare:
     case Op.expire:
     case Op.archive:
@@ -104,7 +107,7 @@ void agentHandler(scope ref const AgentState state, scope ref const Instruction 
         reject(StateStatus.invalid, output);
         return;
     }
-    if (instruction.op > Op.coordinate)
+    if (instruction.op > Op.reconcileExpired)
     {
         fail(ErrKind.badInstruction, 501, output);
         return;
@@ -149,6 +152,10 @@ void agentHandler(scope ref const AgentState state, scope ref const Instruction 
         break;
     case Op.coordinate:
         status = coordinate(next.core, instruction.slot, instruction.cash);
+        break;
+    case Op.reconcileExpired:
+        status = reconcileExpired(next.core, next.journal, instruction.settlement, instruction.slot);
+        changes = Changes.coreAndJournal;
         break;
     }
     if (status != StateStatus.ok)

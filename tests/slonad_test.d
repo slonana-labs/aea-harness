@@ -185,7 +185,7 @@ private size_t lifecycleChecks()
 {
     size_t checks;
     const original = initial();
-    foreach (tag; cast(uint) Op.coordinate + 1 .. 256)
+    foreach (tag; cast(uint) Op.reconcileExpired + 1 .. 256)
     {
         Instruction unknown;
         unknown.op = cast(Op) tag;
@@ -239,6 +239,7 @@ private size_t lifecycleChecks()
     result.match!((SlonError _) { assert(false); }, (ref const Plan!AgentState plan) {
         terminal = plan.state;
     });
+    checks += paidRecoveryChecks(terminal);
     Instruction recovery;
     recovery.op = Op.recoverExpired;
     agentHandler(terminal, recovery, result);
@@ -262,6 +263,46 @@ private size_t lifecycleChecks()
     });
     checks += 7;
     return checks;
+}
+
+private size_t paidRecoveryChecks(ref const AgentState terminal)
+{
+    Instruction instruction;
+    instruction.op = Op.reconcileExpired;
+    instruction.slot = 120;
+    instruction.settlement.resourcesReleased = true;
+    instruction.settlement.commitment[] = 12;
+    instruction.settlement.spent = 25;
+    Result!(Plan!AgentState) result;
+    const before = terminal;
+    foreach (flags; 0 .. 4)
+    {
+        instruction.recoveryVerified = (flags & 1) != 0;
+        instruction.settlementVerified = (flags & 2) != 0;
+        agentHandler(terminal, instruction, result);
+        if (flags != 3)
+        {
+            assert(result.match!((SlonError e) => e.kind == ErrKind.unauthorized,
+                    (ref const Plan!AgentState _) => false));
+            continue;
+        }
+        result.match!((SlonError _) { assert(false); }, (ref const Plan!AgentState plan) {
+            assert(plan.effectCount == 2);
+            assert(plan.effects[0] == Fx(FxTag.persistJournal, terminal.journal.revision + 1,
+                terminal.journal.revision));
+            assert(plan.effects[1] == Fx(FxTag.persistCore, terminal.core.revision + 1,
+                terminal.core.revision));
+            assert(plan.state.journal.outcome == Outcome.deadlineReconciled);
+            assert(plan.state.core.totalSpent == 25 && plan.state.core.totalEarned == 0);
+            assert(plan.state.core.reserved == 0);
+        });
+    }
+    instruction.settlement.received = 1;
+    agentHandler(terminal, instruction, result);
+    assert(result.match!((SlonError e) => e.detail == StateStatus.invalid,
+            (ref const Plan!AgentState _) => false), "failure must replace the successful plan");
+    assert(terminal == before, "reconciliation must preserve its input");
+    return 6;
 }
 
 int main()

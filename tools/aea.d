@@ -22,6 +22,7 @@ import host.tool_checks;
 import host.read_action_checks;
 import host.oracle_checks;
 import host.oracle_request_checks;
+import host.oracle_close_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -180,6 +181,8 @@ private string[] artifactImports(string name)
         return oracleImports.dup;
     case "oracle_request":
         return oracleRequestImports.dup;
+    case "oracle_close":
+        return oracleCloseImports.dup;
     default:
         return ["sol_set_return_data"];
     }
@@ -190,7 +193,7 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor", "executable", "tool", "oracle", "oracle_request"
+        "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -291,17 +294,19 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
             "source/aea/tool_call.d", "source/aea/tool_invoke.d"
         ];
-        if (name == "oracle" || name == "oracle_request")
+        if (name == "oracle" || name == "oracle_request" || name == "oracle_close")
             sources = [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/protocol.d", "source/aea/slonad.d", "source/aea/state.d",
             "source/aea/hashing.d", "source/aea/oracle_response.d"
         ];
-        if (name == "oracle_request")
+        if (name == "oracle_request" || name == "oracle_close")
             sources ~= [
             "source/aea/oracle_request.d", "source/aea/account_layout.d",
             "source/aea/cpi.d", "source/aea/cpi_abi.d"
         ];
+        if (name == "oracle_close")
+            sources ~= "source/aea/oracle_close.d";
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -323,6 +328,9 @@ void buildSbf(Tools t)
         if (name == "oracle_request")
             report["profile"] = "Capped native Request CPI with exact funding postconditions; " ~
                 "synthetic permission, no public admission or durable intent";
+        if (name == "oracle_close")
+            report["profile"] = "Authenticated native Close with exact refund postconditions; " ~
+                "synthetic expected intent, no durable lifecycle or bank rollback proof";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -565,6 +573,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle_request-execution.json", request);
     writeln(toJSON(request, true));
+
+    auto closed = oracleCloseChecks();
+    closed["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    closed["artifactSha256"] = fileDigest("build/sbf/oracle_close_entry.so");
+    closed["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_close_checks.d",
+        "tools/host/oracle_close_fixtures.d", "tools/host/oracle_fixtures.d",
+        "tools/host/executable_fixtures.d"
+    ]);
+    save("build/sbf/oracle_close-execution.json", closed);
+    writeln(toJSON(closed, true));
 }
 
 JSONValue runCorpus(string name)

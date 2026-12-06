@@ -261,7 +261,7 @@ private bool hasPublicHandler(uint opcode)
 
 PersistenceCase[] persistenceCases()
 {
-    PersistenceCase[] cases;
+    PersistenceCase[] cases = paidRecoveryArchiveCases();
     void reject(string name, AccountFixture fixture, ulong status,
             ulong slot = 105, size_t hashFailure = 0, bool clockFailure = false)
     {
@@ -493,6 +493,43 @@ PersistenceCase[] persistenceCases()
         bad.bytes = full.bytes.dup;
         bad.bytes[bad.offsets[0] + cast(size_t) offset] ^= 1;
         reject("metrics do not reconcile to receipts", bad, 502, 211);
+    }
+    return cases;
+}
+
+private PersistenceCase[] paidRecoveryArchiveCases()
+{
+    auto fixture = accountFixture(4, 0x0f, null, false);
+    const c = fixture.offsets[0], j = fixture.offsets[1] + 64;
+    writeLE(fixture.bytes, c + 240, 25, 8);
+    writeLE(fixture.bytes, c + 248, 120, 8);
+    writeLE(fixture.bytes, c + 336, 25, 8);
+    writeLE(fixture.bytes, j + 128, 25, 8);
+    writeLE(fixture.bytes, j + 280, 120, 8);
+    fixture.bytes[j + 240 .. j + 272] = 11;
+    fixture.bytes[j + 272] = 3;
+    auto archived = fixture;
+    archived.bytes = fixture.bytes.dup;
+    archiveExpected(archived);
+    PersistenceCase[] cases;
+    cases ~= PersistenceCase("archive reconciled deadline costs without earnings",
+            fixture.bytes, archived.bytes, 0, 120);
+    // A fresh instruction loads the complete stored receipt after journal reuse.
+    auto restarted = archived;
+    restarted.bytes = archived.bytes.dup;
+    const ix = restarted.instructionOffset;
+    restarted.bytes[ix] = 2;
+    writeLE(restarted.bytes, ix + 4, 6, 8);
+    writeLE(restarted.bytes, ix + 12, 5, 8);
+    auto expected = restarted.bytes.dup;
+    writeLE(expected, c + 20, 7, 8);
+    cases ~= PersistenceCase("reload reconciled receipt totals", restarted.bytes, expected, 0, 120);
+    foreach (size_t field; [336, 344])
+    {
+        auto corrupt = restarted.bytes.dup;
+        corrupt[c + field] ^= 1;
+        cases ~= PersistenceCase("archival cannot erase costs or invent earnings",
+                corrupt, corrupt.dup, 502, 120);
     }
     return cases;
 }

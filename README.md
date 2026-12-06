@@ -65,8 +65,12 @@ and separates pending, failed, expired and stale replies from usable planning
 input. Native and compiled D tests include captured chain data. Durable request
 admission remains pending. The [native Request adapter](docs/ORACLE.md#native-request-transport)
 caps purse funding, verifies the registry append and authenticates the fresh response
-after CPI. It still needs committed question storage, Core budget reservation,
-decision parsing and refund accounting before it can power an autonomous planning loop.
+after CPI. The [Close adapter](docs/ORACLE.md#native-close-transport) authenticates
+terminal evidence and returns the exact response balance without exposing bytes
+from released storage. The Core ledger can reconcile verified costs after a
+deadline while keeping refunds out of earnings. These boundaries still need
+committed question storage, budget integration, decision parsing and complete
+purse accounting before they can power an autonomous planning loop.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.

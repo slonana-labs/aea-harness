@@ -181,7 +181,8 @@ has no codec here. The [response reader](ORACLE.md) implements exact record pars
 owner/address/request binding, complete-body hash verification and observation
 classification. The [native Request adapter](ORACLE.md#native-request-transport)
 implements capped funding and exact post-CPI verification from an internal
-permission. Durable request/consume/close integration, expiry cleanup and
+permission. The [Close adapter](ORACLE.md#native-close-transport) authenticates
+terminal response evidence and verifies exact refund and deallocation. Durable request/consume/close integration, expiry cleanup and
 fee/refund accounting remain unimplemented.
 
 ## Memory and failure contracts

@@ -2,17 +2,17 @@
   "observedOn": "2026-12-06",
   "network": "slonana",
   "genesisHash": "91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n",
-  "artifactSha256": "506d180bf4486af770fa56ca3d4f2b1a532e6842fd7e18e618c11152b57508f4",
-  "artifactBytes": 2304848,
+  "artifactSha256": "9cf3796c720ff0e01e34e75f1f00e374f37868a604a3c4c20cf8d983ea15f66b",
+  "artifactBytes": 2322576,
   "configuredSigner": "7UxuQ3YDkuPZRTcEZzkZXbDGCnVgNCMtDUZ995QgTt52",
-  "balanceObservationSlot": 117995907,
+  "balanceObservationSlot": 118079428,
   "balanceLamports": 0,
   "rentQuotes": [
-    {"role": "uploadBuffer", "bytes": 2304885, "lamports": 161350910},
-    {"role": "programDataWithDoubleCapacity", "bytes": 4609741, "lamports": 322690830},
+    {"role": "uploadBuffer", "bytes": 2322613, "lamports": 162591870},
+    {"role": "programDataWithDoubleCapacity", "bytes": 4645197, "lamports": 325172750},
     {"role": "program", "bytes": 36, "lamports": 11480}
   ],
-  "quotedRentSubtotalLamports": 484053220,
+  "quotedRentSubtotalLamports": 487776100,
   "subtotalExcludes": ["transaction fees", "AEA registration costs"],
   "proposedFundingLamports": 500000000,
   "fundingConfirmed": false,
@@ -21,6 +21,6 @@
   "observationsAtomic": false,
   "sources": [
     "aeX402 solana_rpc getGenesisHash and getBalance, network slonana",
-    "aeX402 solana_rpc getMinimumBalanceForRentExemption for 2304885, 4609741 and 36 bytes, finalized, network slonana"
+    "aeX402 solana_rpc getMinimumBalanceForRentExemption for 2322613, 4645197 and 36 bytes, finalized, network slonana"
   ]
 }

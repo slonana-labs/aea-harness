@@ -42,7 +42,8 @@ enum Outcome : ubyte
 {
     none,
     successVerified,
-    deadlineExceeded
+    deadlineExceeded,
+    deadlineReconciled,
 }
 
 struct Core
@@ -273,7 +274,7 @@ private bool emptyResult(ref const Journal journal)
 
 private StateStatus validateTerminalOutcome(ref const Journal journal)
 {
-    if (journal.outcome > Outcome.deadlineExceeded)
+    if (journal.outcome > Outcome.deadlineReconciled)
         return StateStatus.invalid;
     if (journal.completedSlot < journal.preparedSlot)
         return StateStatus.invalid;
@@ -291,6 +292,10 @@ private StateStatus validateTerminalOutcome(ref const Journal journal)
         if (!emptyResult(journal))
             return StateStatus.invalid;
         return journal.completedSlot > journal.deadlineSlot ? StateStatus.ok : StateStatus.invalid;
+    case Outcome.deadlineReconciled:
+        if (allZero(journal.completionHash[]) || journal.received != 0)
+            return StateStatus.invalid;
+        return journal.completedSlot > journal.deadlineSlot ? StateStatus.ok : StateStatus.invalid;
     }
 }
 
@@ -299,7 +304,7 @@ StateStatus validateJournal(ref const Journal journal)
 {
     if (journal.revision == 0 || allZero(journal.agent[]))
         return StateStatus.invalid;
-    if (journal.phase > Phase.terminal || journal.outcome > Outcome.deadlineExceeded)
+    if (journal.phase > Phase.terminal || journal.outcome > Outcome.deadlineReconciled)
         return StateStatus.invalid;
     final switch (journal.phase)
     {
@@ -331,7 +336,7 @@ private bool boundAction(ref const Core core, ref const Journal journal)
 
 private StateStatus validateReservation(ref const Core core, ref const Journal journal, ulong exposure)
 {
-    if (core.phase > Phase.terminal || journal.outcome > Outcome.deadlineExceeded)
+    if (core.phase > Phase.terminal || journal.outcome > Outcome.deadlineReconciled)
         return StateStatus.invalid;
     final switch (core.phase)
     {
@@ -347,6 +352,7 @@ private StateStatus validateReservation(ref const Core core, ref const Journal j
         case Outcome.none:
             return StateStatus.invalid;
         case Outcome.successVerified:
+        case Outcome.deadlineReconciled:
             return core.reserved == 0 ? StateStatus.ok : StateStatus.invalid;
         case Outcome.deadlineExceeded:
             if (core.reserved == 0 || core.reserved == exposure)
@@ -760,6 +766,47 @@ package(aea) StateStatus recoverExpired(ref Core core, ref Journal journal)
     if (!advance(c, j))
         return StateStatus.overflow;
     c.reserved = 0;
+    core = c;
+    journal = j;
+    return StateStatus.ok;
+}
+
+/// Reconcile authenticated irreversible expenses after deadline cleanup. The
+/// caller must prove closed resources and net costs in the SAME transaction.
+/// Returned principal, escrow refunds and donations are never earned revenue.
+/// This is separate from the existing zero-expense maintenance recovery.
+package(aea) StateStatus reconcileExpired(ref Core core, ref Journal journal,
+        ref const Settlement settled, ulong slot)
+{
+    if (validatePair(core, journal) != StateStatus.ok)
+        return StateStatus.invalid;
+    if (core.phase != Phase.terminal || journal.outcome != Outcome.deadlineExceeded)
+        return StateStatus.phase;
+    if (core.reserved == 0)
+        return StateStatus.stale;
+    if (slot < journal.completedSlot)
+        return StateStatus.deadline;
+    if (!settled.resourcesReleased || allZero(settled.commitment[]))
+        return StateStatus.invalid;
+    if (settled.received != 0 || settled.spent > journal.maximumDebit)
+        return StateStatus.invalid;
+    Core c = core;
+    Journal j = journal;
+    const status = rollWindow(c, slot);
+    if (status != StateStatus.ok)
+        return status;
+    if (settled.spent > c.windowCap - c.windowSpent)
+        return StateStatus.budget;
+    if (!add(c.totalSpent, settled.spent, c.totalSpent))
+        return StateStatus.overflow;
+    if (!advance(c, j))
+        return StateStatus.overflow;
+    c.windowSpent += settled.spent;
+    c.reserved = 0;
+    j.outcome = Outcome.deadlineReconciled;
+    j.spent = settled.spent;
+    j.completionHash = settled.commitment;
+    j.completedSlot = slot;
     core = c;
     journal = j;
     return StateStatus.ok;
