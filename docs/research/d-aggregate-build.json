@@ -23,10 +23,10 @@
     },
     "profile": "aggregate probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
-        "probes\/aggregate_entry.d": "8baec5bd108de4525edd04aaf3a4a759d568e86107a948f8ca40e3cfb3634b55",
-        "source\/aea\/aggregate.d": "cbe9a50fe1f9861b69260691a198d7ddb1ea6f0d2f403053b655fcd0931dbd7a",
-        "tools\/aea.d": "334fee1eaadd19a4c51c2a2d4129e48876bfea84739519f4d8d20b7f99dd81fc",
-        "tools\/host\/elf.d": "ab88abdd903cdbf01cb9019ced6e9ca8cf758ab79da602e86bddf9737cf1c4b8",
+        "probes\/aggregate_entry.d": "3bde72b3e85726054d97f90ec4ec60e6cf8c01383a7589786c6aeffe126b63cb",
+        "source\/aea\/aggregate.d": "da8cd2022d4f905fc957ccd0b2dfa5a282437fd51a4f8c383314cdd781e28455",
+        "tools\/aea.d": "bdbad230c91b4405d81a46a26dbd50272deb445e28c21b1d0698f2c026bfcb4d",
+        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

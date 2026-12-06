@@ -37,15 +37,17 @@ private ulong read64(const(ubyte)[] bytes)
 private void write64(ulong value, ubyte[] bytes)
 {
     foreach (size_t i; 0 .. 8)
-        bytes[i] = cast(ubyte) (value >> (8 * i));
+        bytes[i] = cast(ubyte)(value >> (8 * i));
 }
 
 private int compareId(ref const Record a, ref const Record b)
 {
     foreach (size_t i; 0 .. 32)
     {
-        if (a.id[i] < b.id[i]) return -1;
-        if (a.id[i] > b.id[i]) return 1;
+        if (a.id[i] < b.id[i])
+            return -1;
+        if (a.id[i] > b.id[i])
+            return 1;
     }
     return 0;
 }
@@ -56,12 +58,17 @@ private int compareId(ref const Record a, ref const Record b)
 Status aggregate(const(ubyte)[] input, ubyte[] output, ref size_t written)
 {
     written = 0;
-    if (input.length < 3) return Status.badLength;
-    if (input[0] != 1) return Status.badVersion;
-    if (input[1] > 1) return Status.badUnit;
+    if (input.length < 3)
+        return Status.badLength;
+    if (input[0] != 1)
+        return Status.badVersion;
+    if (input[1] > 1)
+        return Status.badUnit;
     const size_t count = input[2];
-    if (count == 0 || count > maxRecords) return Status.badCount;
-    if (input.length != 3 + count * recordBytes) return Status.badLength;
+    if (count == 0 || count > maxRecords)
+        return Status.badCount;
+    if (input.length != 3 + count * recordBytes)
+        return Status.badLength;
 
     Record[maxRecords] records;
     ulong sum;
@@ -70,13 +77,17 @@ Status aggregate(const(ubyte)[] input, ubyte[] output, ref size_t written)
     foreach (size_t i; 0 .. count)
     {
         const size_t offset = 3 + i * recordBytes;
-        foreach (size_t j; 0 .. 32) records[i].id[j] = input[offset + j];
+        foreach (size_t j; 0 .. 32)
+            records[i].id[j] = input[offset + j];
         const ulong value = read64(input[offset + 32 .. offset + 40]);
         records[i].value = value;
-        if (value > ulong.max - sum) return Status.sumOverflow;
+        if (value > ulong.max - sum)
+            return Status.sumOverflow;
         sum += value;
-        if (value < minimum) minimum = value;
-        if (value > maximum) maximum = value;
+        if (value < minimum)
+            minimum = value;
+        if (value > maximum)
+            maximum = value;
     }
 
     // Insertion sort: at most 28 swaps of fixed-size records; no recursion.
@@ -96,7 +107,8 @@ Status aggregate(const(ubyte)[] input, ubyte[] output, ref size_t written)
             return Status.duplicateId;
 
     const size_t required = input.length + 24;
-    if (output.length < required) return Status.shortOutput;
+    if (output.length < required)
+        return Status.shortOutput;
     // Cache the unit before writing: output may alias input at any offset.
     const ubyte unit = input[1];
     output[0] = 1;
@@ -105,7 +117,8 @@ Status aggregate(const(ubyte)[] input, ubyte[] output, ref size_t written)
     foreach (size_t i; 0 .. count)
     {
         const size_t offset = 3 + i * recordBytes;
-        foreach (size_t j; 0 .. 32) output[offset + j] = records[i].id[j];
+        foreach (size_t j; 0 .. 32)
+            output[offset + j] = records[i].id[j];
         write64(records[i].value, output[offset + 32 .. offset + 40]);
     }
     const size_t tail = 3 + count * recordBytes;
@@ -122,9 +135,12 @@ bool accepts(const(ubyte)[] input, const(ubyte)[] candidate)
 {
     ubyte[maxOutputBytes] expected;
     size_t written;
-    if (aggregate(input, expected[], written) != Status.ok) return false;
-    if (candidate.length != written) return false;
+    if (aggregate(input, expected[], written) != Status.ok)
+        return false;
+    if (candidate.length != written)
+        return false;
     foreach (size_t i; 0 .. written)
-        if (candidate[i] != expected[i]) return false;
+        if (candidate[i] != expected[i])
+            return false;
     return true;
 }

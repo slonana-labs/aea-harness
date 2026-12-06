@@ -133,9 +133,12 @@ flowchart TB
     Relay <--> People["People and off-chain agents"]
 ```
 
-The D implementation follows the book's useful separation: decode inputs,
-construct a verified context, run a pure state transition, interpret bounded
-effects, encode the next state. The production interpreter uses documented timer
+The D implementation follows Slonad: decode inputs, construct a verified context,
+apply a pure handler to const state, match its `Result!(Plan!State)`, and interpret
+the ordered effects and next state atomically. Errors expose no partial plan.
+The [development guide](DEVELOPMENT.md) explains the bounded algebra, composition,
+exhaustive variant handling and current integration boundary. The planned production
+interpreter uses documented timer
 and oracle program CPIs. It does not use the book's disabled watcher, direct
 timer, or ring-buffer syscalls. [D book](https://slonana.com/book),
 [current runtime constraints](https://slonana.com/docs/onchain-agents)

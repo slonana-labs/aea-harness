@@ -7,15 +7,25 @@ import aea.bytes;
 enum size_t maxAccounts = 9; // eight timer accounts plus runtime context
 enum size_t maxAccountData = 1024 * 1024;
 enum size_t maxInstruction = 8192;
-enum size_t reallocBytes = 10240;
+enum size_t reallocBytes = 10_240;
 enum ulong inputVmBase = 0x400000000UL;
 
 enum DecodeStatus : ulong
 {
-    ok = 0, truncated = 200, limit = 201, malformed = 202, trailing = 203,
-    binding = 204, aliasing = 205,
+    ok = 0,
+    truncated = 200,
+    limit = 201,
+    malformed = 202,
+    trailing = 203,
+    binding = 204,
+    aliasing = 205,
 }
-enum EnvelopeProfile : ubyte { standard = 0, slonanaPointers = 1 }
+
+enum EnvelopeProfile : ubyte
+{
+    standard = 0,
+    slonanaPointers = 1
+}
 
 struct AccountView
 {
@@ -31,6 +41,7 @@ struct AccountView
     bool writable;
     bool executable;
 }
+
 struct Frame
 {
     AccountView[maxAccounts] accounts;
@@ -40,6 +51,7 @@ struct Frame
     size_t programOffset;
     size_t baseEnd;
 }
+
 struct Binding
 {
     ubyte index;
@@ -54,15 +66,20 @@ private bool available(const(ubyte)[] b, size_t at, size_t n)
 {
     return at <= b.length && n <= b.length - at;
 }
+
 private ulong read64(const(ubyte)[] b, size_t at)
 {
     ulong value;
-    foreach (size_t i; 0 .. 8) value |= cast(ulong) b[at + i] << (8 * i);
+    foreach (size_t i; 0 .. 8)
+        value |= cast(ulong) b[at + i] << (8 * i);
     return value;
 }
+
 private bool zero(const(ubyte)[] b, size_t at, size_t n)
 {
-    foreach (size_t i; 0 .. n) if (b[at + i] != 0) return false;
+    foreach (size_t i; 0 .. n)
+        if (b[at + i] != 0)
+            return false;
     return true;
 }
 
@@ -73,31 +90,38 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
     output = Frame.init;
     if (profile != EnvelopeProfile.standard && profile != EnvelopeProfile.slonanaPointers)
         return DecodeStatus.malformed;
-    if (!available(bytes, 0, 8)) return DecodeStatus.truncated;
+    if (!available(bytes, 0, 8))
+        return DecodeStatus.truncated;
     const ulong count = read64(bytes, 0);
-    if (count > maxAccounts) return DecodeStatus.limit;
+    if (count > maxAccounts)
+        return DecodeStatus.limit;
     Frame frame;
     frame.count = cast(size_t) count;
     size_t at = 8;
     foreach (size_t i; 0 .. frame.count)
     {
-        if (!available(bytes, at, 8)) return DecodeStatus.truncated;
+        if (!available(bytes, at, 8))
+            return DecodeStatus.truncated;
         const ubyte marker = bytes[at];
         if (marker != 255)
         {
-            if (marker >= i || !zero(bytes, at + 1, 7)) return DecodeStatus.malformed;
+            if (marker >= i || !zero(bytes, at + 1, 7))
+                return DecodeStatus.malformed;
             frame.accounts[i] = frame.accounts[marker];
             at += 8;
             continue;
         }
-        if (!available(bytes, at, 88)) return DecodeStatus.truncated;
+        if (!available(bytes, at, 88))
+            return DecodeStatus.truncated;
         if (bytes[at + 1] > 1 || bytes[at + 2] > 1 || bytes[at + 3] > 1 || !zero(bytes, at + 4, 4))
             return DecodeStatus.malformed;
         const ulong length = read64(bytes, at + 80);
-        if (length > maxAccountData) return DecodeStatus.limit;
+        if (length > maxAccountData)
+            return DecodeStatus.limit;
         const size_t padding = (8 - cast(size_t) length % 8) % 8;
         const size_t recordSize = 96 + cast(size_t) length + reallocBytes + padding;
-        if (!available(bytes, at, recordSize)) return DecodeStatus.truncated;
+        if (!available(bytes, at, recordSize))
+            return DecodeStatus.truncated;
         ref AccountView account = frame.accounts[i];
         account.recordOffset = at;
         account.keyOffset = at + 8;
@@ -110,7 +134,8 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
         account.signer = bytes[at + 1] == 1;
         account.writable = bytes[at + 2] == 1;
         account.executable = bytes[at + 3] == 1;
-        if (!zero(bytes, account.rentOffset - padding, padding)) return DecodeStatus.malformed;
+        if (!zero(bytes, account.rentOffset - padding, padding))
+            return DecodeStatus.malformed;
         // A repeated key must use a duplicate marker, never a second authority view.
         foreach (size_t j; 0 .. i)
         {
@@ -120,11 +145,14 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
         }
         at += recordSize;
     }
-    if (!available(bytes, at, 8)) return DecodeStatus.truncated;
+    if (!available(bytes, at, 8))
+        return DecodeStatus.truncated;
     const ulong instructionLength = read64(bytes, at);
-    if (instructionLength > maxInstruction) return DecodeStatus.limit;
+    if (instructionLength > maxInstruction)
+        return DecodeStatus.limit;
     at += 8;
-    if (!available(bytes, at, cast(size_t) instructionLength + 32)) return DecodeStatus.truncated;
+    if (!available(bytes, at, cast(size_t) instructionLength + 32))
+        return DecodeStatus.truncated;
     frame.instructionOffset = at;
     frame.instructionLength = cast(size_t) instructionLength;
     frame.programOffset = at + frame.instructionLength;
@@ -133,8 +161,10 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
     if (profile == EnvelopeProfile.slonanaPointers)
     {
         const size_t padding = (8 - at % 8) % 8;
-        if (!available(bytes, at, padding + frame.count * 8)) return DecodeStatus.truncated;
-        if (!zero(bytes, at, padding)) return DecodeStatus.malformed;
+        if (!available(bytes, at, padding + frame.count * 8))
+            return DecodeStatus.truncated;
+        if (!zero(bytes, at, padding))
+            return DecodeStatus.malformed;
         at += padding;
         foreach (size_t i; 0 .. frame.count)
         {
@@ -143,7 +173,8 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
             at += 8;
         }
     }
-    if (at != bytes.length) return DecodeStatus.trailing;
+    if (at != bytes.length)
+        return DecodeStatus.trailing;
     output = frame;
     return DecodeStatus.ok;
 }
@@ -153,23 +184,32 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
 /// original allocation offsets rather than walking changed data-length fields.
 DecodeStatus checkBinding(const(ubyte)[] bytes, ref const Frame frame, ref const Binding binding)
 {
-    if (frame.count > maxAccounts || binding.index >= frame.count) return DecodeStatus.binding;
+    if (frame.count > maxAccounts || binding.index >= frame.count)
+        return DecodeStatus.binding;
     ref const AccountView account = frame.accounts[binding.index];
     if (!available(bytes, account.keyOffset, 32) || !available(bytes, account.ownerOffset, 32))
         return DecodeStatus.binding;
-    if (!equalBytes(bytes[account.keyOffset .. account.keyOffset + 32], binding.key[]) ||
-        !equalBytes(bytes[account.ownerOffset .. account.ownerOffset + 32], binding.owner[]) ||
-        (binding.signer && !account.signer) || (binding.writable && !account.writable) ||
-        account.executable != binding.executable) return DecodeStatus.binding;
+    if (!equalBytes(bytes[account.keyOffset .. account.keyOffset + 32], binding.key[]))
+        return DecodeStatus.binding;
+    if (!equalBytes(bytes[account.ownerOffset .. account.ownerOffset + 32], binding.owner[]))
+        return DecodeStatus.binding;
+    if (binding.signer && !account.signer)
+        return DecodeStatus.binding;
+    if (binding.writable && !account.writable)
+        return DecodeStatus.binding;
+    if (account.executable != binding.executable)
+        return DecodeStatus.binding;
     return DecodeStatus.ok;
 }
 
 DecodeStatus distinctAccounts(ref const Frame frame, const(ubyte)[] roles)
 {
-    if (frame.count > maxAccounts || roles.length > maxAccounts) return DecodeStatus.limit;
+    if (frame.count > maxAccounts || roles.length > maxAccounts)
+        return DecodeStatus.limit;
     foreach (size_t i; 0 .. roles.length)
     {
-        if (roles[i] >= frame.count) return DecodeStatus.binding;
+        if (roles[i] >= frame.count)
+            return DecodeStatus.binding;
         foreach (size_t j; 0 .. i)
             if (frame.accounts[roles[i]].canonicalIndex == frame.accounts[roles[j]].canonicalIndex)
                 return DecodeStatus.aliasing;

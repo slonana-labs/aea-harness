@@ -7,7 +7,8 @@ import std.stdio : writeln;
 
 ubyte[] unhex(string text)
 {
-    if (text == "-") return [];
+    if (text == "-")
+        return [];
     assert(text.length % 2 == 0);
     auto result = new ubyte[text.length / 2];
     foreach (size_t i; 0 .. result.length)
@@ -37,7 +38,8 @@ void main(string[] args)
         {
             assert(written == expected.length, fields[0]);
             assert(storage[1 .. 1 + written] == expected, fields[0]);
-            foreach (b; storage[1 + written .. $]) assert(b == 0xa5);
+            foreach (b; storage[1 + written .. $])
+                assert(b == 0xa5);
             assert(accepts(input, expected), fields[0]);
             assert(!accepts(input, expected[0 .. $ - 1]));
             assert(!accepts(input, expected ~ cast(ubyte) 0));
@@ -49,7 +51,8 @@ void main(string[] args)
                 const size_t targetOffset = offset == 1 ? 1 : 0;
                 overlap[sourceOffset .. sourceOffset + input.length] = input[];
                 size_t size;
-                assert(aggregate(overlap[sourceOffset .. sourceOffset + input.length], overlap[targetOffset .. targetOffset + maxOutputBytes], size) == Status.ok);
+                assert(aggregate(overlap[sourceOffset .. sourceOffset + input.length],
+                        overlap[targetOffset .. targetOffset + maxOutputBytes], size) == Status.ok);
                 assert(overlap[targetOffset .. targetOffset + size] == expected);
             }
             foreach (size_t length; 0 .. expected.length)
@@ -58,7 +61,8 @@ void main(string[] args)
                 written = 999;
                 assert(aggregate(input, storage[0 .. length], written) == Status.shortOutput);
                 assert(written == 0);
-                foreach (b; storage[]) assert(b == 0xa5);
+                foreach (b; storage[])
+                    assert(b == 0xa5);
             }
             if (fields[0] == "reference" || fields[0] == "maximum-payload")
             {
@@ -74,7 +78,8 @@ void main(string[] args)
         else
         {
             assert(written == 0);
-            foreach (b; storage[]) assert(b == 0xa5, "failure changed output");
+            foreach (b; storage[])
+                assert(b == 0xa5, "failure changed output");
             assert(!accepts(input, expected));
         }
         ++cases;

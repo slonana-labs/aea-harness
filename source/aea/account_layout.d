@@ -13,14 +13,17 @@ struct AccountLayout
     EnvelopeProfile profile;
     size_t extent;
 }
+
 private bool fits(const(ubyte)[] bytes, size_t at, size_t n)
 {
     return at <= bytes.length && n <= bytes.length - at;
 }
+
 private ulong read64(const(ubyte)[] bytes, size_t at)
 {
     ulong value;
-    foreach(size_t i;0..8)value |= cast(ulong)bytes[at+i] << (8*i);
+    foreach (size_t i; 0 .. 8)
+        value |= cast(ulong) bytes[at + i] << (8 * i);
     return value;
 }
 
@@ -30,14 +33,15 @@ DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref Ac
 {
     output = AccountLayout.init;
     Frame frame;
-    const status = decodeFrame(bytes,profile,frame);
-    if(status != DecodeStatus.ok)return status;
+    const status = decodeFrame(bytes, profile, frame);
+    if (status != DecodeStatus.ok)
+        return status;
     output.original = frame;
     output.profile = profile;
     output.extent = bytes.length;
-    copyBytes(bytes[frame.programOffset..frame.programOffset+32],output.program[]);
-    foreach(size_t i;0..frame.count)
-        copyBytes(bytes[frame.accounts[i].keyOffset..frame.accounts[i].keyOffset+32],output.keys[i][]);
+    copyBytes(bytes[frame.programOffset .. frame.programOffset + 32], output.program[]);
+    foreach (size_t i; 0 .. frame.count)
+        copyBytes(bytes[frame.accounts[i].keyOffset .. frame.accounts[i].keyOffset + 32], output.keys[i][]);
     return DecodeStatus.ok;
 }
 
@@ -49,69 +53,93 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
 {
     output = Frame.init;
     ref const Frame original = layout.original;
-    if(original.count > maxAccounts || original.instructionLength > maxInstruction)
+    if (original.count > maxAccounts || original.instructionLength > maxInstruction)
         return DecodeStatus.limit;
-    if(bytes.length != layout.extent || !fits(bytes,0,8) ||
-        !fits(bytes,original.programOffset,32) || original.instructionOffset < 8 ||
-        !fits(bytes,original.instructionOffset-8,8)) return DecodeStatus.truncated;
-    if(read64(bytes,0) != original.count ||
-        read64(bytes,original.instructionOffset-8) != original.instructionLength ||
-        !equalBytes(bytes[original.programOffset..original.programOffset+32],layout.program[]))
+    if (bytes.length != layout.extent || !fits(bytes, 0, 8))
+        return DecodeStatus.truncated;
+    if (!fits(bytes, original.programOffset, 32) || original.instructionOffset < 8)
+        return DecodeStatus.truncated;
+    if (!fits(bytes, original.instructionOffset - 8, 8))
+        return DecodeStatus.truncated;
+    if (read64(bytes, 0) != original.count || read64(bytes,
+            original.instructionOffset - 8) != original.instructionLength || !equalBytes(
+            bytes[original.programOffset .. original.programOffset + 32], layout.program[]))
         return DecodeStatus.binding;
-    if(original.programOffset != original.instructionOffset + original.instructionLength ||
-        original.baseEnd != original.programOffset + 32) return DecodeStatus.malformed;
+    if (original.programOffset != original.instructionOffset + original.instructionLength
+            || original.baseEnd != original.programOffset + 32)
+        return DecodeStatus.malformed;
     Frame frame = original;
     size_t at = 8;
-    foreach(size_t i;0..original.count)
+    foreach (size_t i; 0 .. original.count)
     {
         ref const AccountView old = original.accounts[i];
-        if(!fits(bytes,at,8))return DecodeStatus.truncated;
-        if(old.canonicalIndex != i)
+        if (!fits(bytes, at, 8))
+            return DecodeStatus.truncated;
+        if (old.canonicalIndex != i)
         {
-            if(old.canonicalIndex >= i || bytes[at] >= i ||
-                original.accounts[bytes[at]].canonicalIndex != old.canonicalIndex)
+            if (old.canonicalIndex >= i || bytes[at] >= i
+                    || original.accounts[bytes[at]].canonicalIndex != old.canonicalIndex)
                 return DecodeStatus.aliasing;
-            foreach(size_t j;1..8)if(bytes[at+j] != 0)return DecodeStatus.malformed;
+            foreach (size_t j; 1 .. 8)
+                if (bytes[at + j] != 0)
+                    return DecodeStatus.malformed;
             frame.accounts[i] = frame.accounts[old.canonicalIndex];
             at += 8;
             continue;
         }
-        if(old.dataLength > maxAccountData || old.recordOffset != at ||
-            !fits(bytes,at,88))return DecodeStatus.malformed;
-        const size_t padding = (8-old.dataLength%8)%8;
+        if (old.dataLength > maxAccountData || old.recordOffset != at || !fits(bytes, at, 88))
+            return DecodeStatus.malformed;
+        const size_t padding = (8 - old.dataLength % 8) % 8;
         const size_t allocated = old.dataLength + reallocBytes;
-        if(old.keyOffset != at+8 || old.ownerOffset != at+40 ||
-            old.lamportsOffset != at+72 || old.dataOffset != at+88 ||
-            old.rentOffset != old.dataOffset+allocated+padding ||
-            !fits(bytes,old.rentOffset,8))return DecodeStatus.malformed;
-        if(bytes[at] != 255 || bytes[at+1] != cast(ubyte)old.signer ||
-            bytes[at+2] != cast(ubyte)old.writable || bytes[at+3] != cast(ubyte)old.executable ||
-            !equalBytes(bytes[old.keyOffset..old.keyOffset+32],layout.keys[i][]))
+        if (old.keyOffset != at + 8 || old.ownerOffset != at + 40 || old.lamportsOffset != at + 72)
+            return DecodeStatus.malformed;
+        if (old.dataOffset != at + 88 || old.rentOffset != old.dataOffset + allocated + padding)
+            return DecodeStatus.malformed;
+        if (!fits(bytes, old.rentOffset, 8))
+            return DecodeStatus.malformed;
+        if (bytes[at] != 255 || bytes[at + 1] != cast(ubyte) old.signer)
             return DecodeStatus.binding;
-        foreach(size_t j;4..8)if(bytes[at+j] != 0)return DecodeStatus.malformed;
-        foreach(size_t j;0..padding)if(bytes[old.rentOffset-padding+j] != 0)return DecodeStatus.malformed;
-        const ulong length = read64(bytes,at+80);
-        if(length > maxAccountData || length > allocated)return DecodeStatus.limit;
-        if(!old.writable && length != old.dataLength)return DecodeStatus.binding;
-        frame.accounts[i].dataLength = cast(size_t)length;
-        at = old.rentOffset+8;
+        if (bytes[at + 2] != cast(ubyte) old.writable || bytes[at + 3] != cast(ubyte) old.executable)
+            return DecodeStatus.binding;
+        if (!equalBytes(bytes[old.keyOffset .. old.keyOffset + 32], layout.keys[i][]))
+            return DecodeStatus.binding;
+        foreach (size_t j; 4 .. 8)
+            if (bytes[at + j] != 0)
+                return DecodeStatus.malformed;
+        foreach (size_t j; 0 .. padding)
+            if (bytes[old.rentOffset - padding + j] != 0)
+                return DecodeStatus.malformed;
+        const ulong length = read64(bytes, at + 80);
+        if (length > maxAccountData || length > allocated)
+            return DecodeStatus.limit;
+        if (!old.writable && length != old.dataLength)
+            return DecodeStatus.binding;
+        frame.accounts[i].dataLength = cast(size_t) length;
+        at = old.rentOffset + 8;
     }
-    if(at != original.instructionOffset-8)return DecodeStatus.malformed;
+    if (at != original.instructionOffset - 8)
+        return DecodeStatus.malformed;
     at = original.baseEnd;
-    if(layout.profile == EnvelopeProfile.slonanaPointers)
+    if (layout.profile == EnvelopeProfile.slonanaPointers)
     {
-        const size_t padding = (8-at%8)%8;
-        if(!fits(bytes,at,padding+original.count*8))return DecodeStatus.truncated;
-        foreach(size_t i;0..padding)if(bytes[at+i] != 0)return DecodeStatus.malformed;
+        const size_t padding = (8 - at % 8) % 8;
+        if (!fits(bytes, at, padding + original.count * 8))
+            return DecodeStatus.truncated;
+        foreach (size_t i; 0 .. padding)
+            if (bytes[at + i] != 0)
+                return DecodeStatus.malformed;
         at += padding;
-        foreach(size_t i;0..original.count)
+        foreach (size_t i; 0 .. original.count)
         {
-            if(read64(bytes,at) != inputVmBase+original.accounts[i].recordOffset)return DecodeStatus.malformed;
+            if (read64(bytes, at) != inputVmBase + original.accounts[i].recordOffset)
+                return DecodeStatus.malformed;
             at += 8;
         }
     }
-    else if(layout.profile != EnvelopeProfile.standard)return DecodeStatus.malformed;
-    if(at != bytes.length)return DecodeStatus.trailing;
+    else if (layout.profile != EnvelopeProfile.standard)
+        return DecodeStatus.malformed;
+    if (at != bytes.length)
+        return DecodeStatus.trailing;
     output = frame;
     return DecodeStatus.ok;
 }

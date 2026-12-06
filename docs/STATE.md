@@ -2,8 +2,10 @@
 
 The D [state module](../source/aea/state.d) implements explicit core/action-metadata
 codecs and pure lifecycle, reservation, completion, expiry and archive transitions.
+The public [Slonad handler](../source/aea/handler.d) accepts const state and returns
+an error or a bounded plan containing owned next state and ordered effect data.
 It has no heap, clock syscall, signature verification, transfers or CPI. Its caller
-must authenticate inputs and atomically persist the resulting records and effects.
+must authenticate inputs and atomically interpret the resulting effects.
 
 This is part of the eventual harness core. The [executable probe](../probes/state_entry.d)
 uses a test ABI and returns new serialized records; it does not create or modify
@@ -17,8 +19,10 @@ The metadata commitment alone is deliberately insufficient to execute a tool.
 flowchart TB
     Accounts["Authenticated accounts and runtime clock<br/>Integration pending"] --> Decode["Decode core and journal metadata"]
     Decode --> Check["Validate pair, phase, sequence and policy"]
-    Check --> Transition["Pure bounded transition"]
-    Transition --> Encode["Serialize next records"]
+    Check --> Transition["Pure Slonad handler"]
+    Transition --> Match{"Result.match"}
+    Match -- Error --> Reject["No state or effect writes"]
+    Match -- Plan --> Encode["Owned next state and ordered effects"]
     Encode --> Commit["Atomic account writes and verified effects<br/>Integration pending"]
     Commit --> Reload["Later invocation reloads persisted bytes"]
     Reload --> Decode
@@ -30,7 +34,11 @@ The eventual instruction handler must bind those observations to exact accounts,
 program identities, runtime time and controller signatures. The pure functions
 must never be exposed as permissionless mutation endpoints without those checks.
 
-Every rejected transition leaves both input records unchanged. Codec errors clear
+The handler preserves both input records on success and failure. Its package-private
+transition helpers mutate only a local next-state copy. Phase, outcome and command
+handling uses exhaustive matching after rejecting unknown tags; shared invariants
+are named checks. [Development rules](DEVELOPMENT.md) describe the composition and
+effect boundary. Codec errors clear
 the decoded output to its type's initial value. Encoders require an exact output
 length, validate before writing and stage the result so a failed encoding cannot
 partially overwrite caller storage. Wire fields are little endian, with explicit
@@ -157,9 +165,10 @@ actual resource recovery. It must not trust a relayer's boolean assertion.
 ## Archival, capacity and bounded lifetime
 
 The archive transition clears the terminal metadata only after all reservations
-are released. The caller must atomically append the exact terminal record to
-receipt storage before accepting that transition. Calling the pure archive
-function is not itself archival evidence.
+are released. Its plan orders `appendReceipt` before `persistJournal` and
+`persistCore`. The interpreter must atomically append the exact prestate terminal
+record and persist the new records. Constructing this plan is not itself archival
+evidence; the account interpreter and receipt storage remain pending.
 
 Each preparation consumes a receipt slot. Neither expiry nor successful archival
 replenishes it. The current profile stops after sixteen admitted actions until a
@@ -185,18 +194,22 @@ loss of scheduling and `ExternalWakeRequired` still need their dedicated state.
 
 ## Evidence and remaining integration
 
-The [native tests](../tests/state_test.d) cover 26,074 cases: independently assembled
+The [native tests](../tests/state_test.d) cover 27,354 cases: independently assembled
 wire vectors, truncations and reserved bytes, rejection without writes, restart
 between phases, replay, deadline boundaries, owner pause, resource recovery,
-receipt exhaustion, counter overflow and a grid of cash/locked-capital boundaries.
+receipt exhaustion, counter overflow, all byte-valued mode/phase/outcome tags and
+a grid of cash/locked-capital boundaries. The [Slonad tests](../tests/slonad_test.d)
+add 5,258 checks for composition, default errors, unknown commands, authority
+requirements, ordered effects and input preservation.
 
 The [compiled expected-state checks](../tools/host/state_checks.d) independently
 construct expected serialized poststates without importing the production module.
-They execute 82 SBF cases across zero and `0xa5` stack fill and reload the returned
-bytes into subsequent invocations. They check exact status, full output and
+They execute 2,100 SBF cases across zero and `0xa5` stack fill, including every
+unknown mode/phase/outcome byte, and reload returned bytes between lifecycle
+steps. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 32,893 instructions in the D test interpreter, not chain CU.
+The observed maximum is 41,997 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

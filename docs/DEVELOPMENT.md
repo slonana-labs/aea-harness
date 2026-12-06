@@ -1,0 +1,141 @@
+# D development and Slonad structure
+
+Business handlers take a read-only state and a typed instruction and produce
+`Result!(Plan!State)`. A successful plan owns its proposed next state and an
+ordered, bounded list of effects. Constructing a plan performs no account writes,
+CPI, clock reads or other external work. Errors expose no partially built plan.
+
+This follows the handler, `Result`, `Plan`, effect-data and Kleisli composition
+pattern in the [Slonana D book](https://slonana.com/book), especially chapters 1,
+3 and 5. The [book text](https://slonana.com/d-book.md) is identified by the
+[research source manifest](research/source-manifest.json). Its allocating examples
+and historical syscall examples are not the deployment ABI for this repository.
+
+## Pure decisions and effect interpretation
+
+```mermaid
+flowchart TB
+    Input["Instruction bytes and account snapshot"] --> Boundary["Decode and authenticate<br/>Production integration pending"]
+    Boundary --> Typed["Const AgentState and typed Instruction"]
+    Typed --> Handler["Pure handler: validate, match command, construct plan"]
+    Handler --> Result{"Result.match"}
+    Result -- Error --> Reject["Return error; expose no plan"]
+    Result -- Success --> Plan["Owned next state and ordered Fx values"]
+    Plan --> Audit["Check effect authority and expected revisions"]
+    Audit --> Interpreter["Runtime interpreter<br/>Production integration pending"]
+    Interpreter --> Commit["Atomic effects and account persistence"]
+    Interpreter -- Abort --> Rollback["Runtime rolls back transaction"]
+```
+
+[slonad.d](../source/aea/slonad.d) implements total error/value matching, `bind`,
+`fmap`, `pure_`, `emit`, ordered concatenation, plan binding and Kleisli composition.
+[handler.d](../source/aea/handler.d) implements lifecycle command handling without
+mutating the caller's state. All business code is `pure @safe nothrow @nogc`.
+[state.d](../source/aea/state.d) retains package-private transition primitives for
+constructing the local next state. The public handler is the business interface;
+direct primitive calls are reserved for internal construction and regression tests.
+
+The runtime interpreter is still pending. The [state probe](../probes/state_entry.d)
+matches the handler result and encodes its proposed state for testing. It does not
+interpret effects, authenticate a controller, settle money or append a receipt.
+Its trusted observation flags are test inputs. A production decoder must derive
+those facts from authenticated accounts and runtime observations; clients cannot
+submit `adminAuthorized`, `settlementVerified` or `recoveryVerified` as capabilities.
+
+| Value | Meaning | Enforced boundary |
+|---|---|---|
+| `Result!T` | Error or value, with a private active tag | Callers must supply both match arms; default initialization is an error |
+| `Plan!S` | Owned next state plus at most four effect descriptions | Composition fails on capacity overflow |
+| `Fx` | An inert tag, revision/sequence and expected predecessor | No borrowed byte pointers, closures or ambient authority |
+| `Instruction` | Internal command plus verified observations | Authentication precedes handler invocation |
+| `Handler` | Const state and instruction to an explicit result destination | No syscall or account mutation |
+
+Effects preserve their original order. Archive emits `appendReceipt`, then
+`persistJournal`, then `persistCore`. The append references the exact terminal
+journal in the authenticated prestate, before the journal is cleared in the new
+state. The interpreter must atomically append that record and persist both new
+records, rejecting mismatched revisions or duplicate sequences. A pure plan alone
+does not establish atomicity: that property depends on runtime rollback and the
+interpreter's complete account and postcondition checks.
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant F as Handler f
+    participant G as Handler g
+    participant R as Result
+    C->>F: Const state, instruction
+    alt f fails
+        F->>R: Error; g is not evaluated
+    else f produces a plan
+        F->>G: Proposed state, same instruction
+        alt g fails or effects exceed capacity
+            G->>R: Error; no partial plan
+        else both succeed
+            G->>R: g state, f effects followed by g effects
+        end
+    end
+```
+
+Composition obeys the tested identity and associativity laws when the combined
+effect sequence fits the fixed capacity. Overflow is a total error; this bounded
+implementation does not claim an unrestricted allocating free monad. `pure` permits
+local construction and output destinations. Loops over bounded bytes and local
+copies remain appropriate; external mutation belongs exclusively to the interpreter.
+
+## Matching and validation rules
+
+- Match known command, phase, outcome and effect variants explicitly. Use
+  `final switch` for closed enums so adding a variant requires handling it.
+- Reject arbitrary wire tags before a closed match. Each matching helper checks
+  its own tag bounds; its callers' checks are insufficient for separate compilation.
+  Raw wire opcodes use `switch` with an error-producing `default`.
+- Give shared invariants meaningful names. Validate identity, counters, policy,
+  budgets and phase-specific shape separately. Keep arithmetic and access bounds
+  before subtraction, indexing or slicing; splitting a guard must preserve that order.
+- Keep predicates short. Do not hide a large mixed `&&`/`||` expression behind a
+  new function name. Prefer separate rejection rules and exhaustive variant matches.
+- Errors must preserve input state. A default result must fail closed, and no
+  error arm may expose an inactive value or a partially constructed effect list.
+- Keep unsafe pointer operations inside reviewed loader/CPI boundaries. Host
+  tools may allocate; on-chain modules must remain bounded and independent of Phobos.
+
+The pinned SBF backend requires explicit result destinations for aggregate values.
+An attempted `std.sumtype` implementation reached unsupported aggregate-return
+helpers and stack limits with the tested flags. This repository therefore uses a
+private stack-backed tagged result and compile-time composition. This is a measured
+constraint of this implementation/toolchain, not a claim that every use of
+`std.sumtype` is impossible. Do not increase the 4,096-byte frame limit to conceal
+an oversized handler; split phases or reduce owned data.
+
+## Formatting and lint
+
+Install the pinned D tools once:
+
+```sh
+dub run --compiler=ldc2 --build=release dfmt@0.15.2 -- --version
+dub run --compiler=ldc2 --build=release dscanner@0.15.2 -- --version
+make format
+make lint
+make check
+make check-docs
+```
+
+[`tools/host/style.d`](../tools/host/style.d) discovers tools through `DFMT` and
+`DSCANNER`, then `PATH`, then their DUB package cache. Both versions must be
+`0.15.2`. The [EditorConfig](../.editorconfig) specifies four spaces, Allman braces,
+LF endings and a 100-column formatting target. The [D-Scanner configuration](../dscanner.ini)
+sets a 120-column hard limit. All files under `source`, `probes`, `tests` and
+`tools` participate. `make lint` checks without editing; `make format` applies
+formatting and then runs lint. `make check` requires both before testing.
+
+Two noisy lint heuristics are disabled explicitly: undocumented declarations
+(field contracts are documented with their schemas) and could-be-immutable
+(values populated through `ref` output parameters are misclassified). Logical
+precedence, unused results and the remaining enabled checks stay active.
+
+Tests cover malformed tags in native and compiled code, financial and lifecycle
+boundaries, result laws, effect ordering, short-circuit errors, overflow and input
+preservation. Compiled fixtures use independently assembled expected bytes.
+[Implementation evidence](IMPLEMENTATION.md) distinguishes this D test model from
+actual Slonana execution, authentication, custody and autonomous economic behavior.

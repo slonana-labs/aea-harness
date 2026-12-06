@@ -6,7 +6,8 @@ Make only invokes the D compiler and command runner. No JavaScript, Node, Rust o
 Cargo dependency is required by the current build or tests.
 
 The bounded service core, account decoder, timer/oracle wire codecs, CPI adapter
-and serialized lifecycle/action transitions execute in local tests.
+and serialized lifecycle/action transitions execute in local tests. Business
+handlers use const state, total result matching and bounded Slonad effect plans.
 The autonomous harness is not complete. Custody, actual CPI integration, scheduling,
 inference, registry admission, paid settlement and disputes remain implementation
 work. No program from this repository is deployed.
@@ -19,6 +20,7 @@ work. No program from this repository is deployed.
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Pure transitions; account authorization and persistence integration pending |
+| [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Runtime effect interpreter and authenticated observations pending |
 | [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
 | [Protocol probe](../probes/protocol_entry.d) | Account descriptors and owned scratch-buffer encoding | No CPI or lamport writes |
 | [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
@@ -40,14 +42,17 @@ flowchart TB
 
 ## Build and run
 
-Requirements: GNU Make, LDC 1.41.0 and the Solana platform-tools v1.52 linker.
+Requirements: GNU Make, LDC 1.41.0, the Solana platform-tools v1.52 linker, and
+dfmt/D-Scanner 0.15.2. See [style-tool installation](DEVELOPMENT.md#formatting-and-lint).
 The read-only network command uses D's `std.net.curl`, which requires a usable
 system libcurl. Native tooling uses D's standard library; on-chain artifacts do
 not link the D runtime. The pinned tool executables currently target Linux x86-64.
 
 ```sh
-make check            # native tests, SBF build, D VM checks and fixture execution
-make test             # native aggregate, protocol, layout, CPI and state checks
+make format           # apply dfmt, then run D-Scanner
+make lint             # check formatting and lint without edits
+make check            # style, native tests, SBF build, D VM and fixture execution
+make test             # native aggregate, protocol, layout, CPI, state and Slonad checks
 make build-sbf        # aggregate, protocol, CPI and state probes
 make test-sbf         # D VM controls, byte corpora, CPI and state checks
 make test-protocol    # complete current check suite
@@ -80,20 +85,22 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
+| Formatting and lint | All 30 D files pass pinned dfmt and D-Scanner checks |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
-| State native tests | 26,074 cases covering wire layouts, restart, lifecycle, reservation and counter boundaries |
+| State native tests | 27,354 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
+| Slonad native tests | 5,258 checks covering composition laws, error propagation, bounded effects, immutable inputs, authority rejection and unknown commands |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
-| State SBF execution | 82 runs with independently constructed poststates and serialized reload between phases |
+| State SBF execution | 2,100 runs including independently constructed poststates, serialized reload and every unknown mode/phase/outcome byte |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 47,182 protocol, 28,744 CPI and 32,893 state VM instructions; not chain CU or cost quotes |
+| Largest observed executions | 22,705 aggregate, 47,240 protocol, 28,744 CPI and 41,997 state VM instructions; not chain CU or cost quotes |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D
@@ -128,9 +135,10 @@ receipts remain evidence for the artifacts and sources identified there, includi
 2,148 and 972 interpreter/JIT runs. Source paths in those historical JSON receipts
 refer to that Git revision. Current commands do not rerun that JIT proof.
 
-The D build produces the same aggregate and protocol ELF digests as those receipts.
-Changing future artifacts requires new runtime evidence; an old green receipt
-cannot establish their compatibility. Both the historical runner and current D
+The current aggregate artifact retains its historical ELF digest. The protocol
+artifact differs after validator restructuring; its current evidence is the D
+test-model receipt. An old green receipt cannot establish compatibility of a
+different artifact. Both the historical runner and current D
 interpreter remain separate from Slonana's actual loader and bank.
 
 The earlier Agave ledger CLI experiment produced inconsistent access violations.

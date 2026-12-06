@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "59b9af1e75beab1c6771083b29977f4863aa8dd3ed7e410ed481842e8d80ecad",
+    "artifactSha256": "88da00ada78cf1271a6b8b8bb7764cfd754a8e36318d01cd434f209fd63dca8c",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,23 +13,23 @@
         "probes\/protocol_entry.d"
     ],
     "inspection": {
-        "bytes": 49376,
+        "bytes": 50040,
         "imports": [
             "sol_set_return_data"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 43520
+        "textBytes": 43800
     },
     "profile": "protocol probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
-        "probes\/protocol_entry.d": "fc54817daecbf94f2cf64bcee12a39859f8617946a3899174afd7a503910aaea",
-        "source\/aea\/bytes.d": "9d6c1720fe813b7226c81be082014476b0abfaf768de72995efe4d4ced13f190",
-        "source\/aea\/loader.d": "e0fa8e047e27133f1fd8ab8a2fea0a4eb2557b2049b6583e3943f61b0ab7b8c7",
-        "source\/aea\/protocol.d": "de8d903715b2e8c3dc857e8185118e84f508a7c8588c0039e99b603e901a790c",
-        "source\/aea\/runtime_input.d": "c21419b210b45f10f2c8c6116a19a1ea9ddda5f85bdd1ed65434c840f657e96b",
-        "tools\/aea.d": "334fee1eaadd19a4c51c2a2d4129e48876bfea84739519f4d8d20b7f99dd81fc",
-        "tools\/host\/elf.d": "ab88abdd903cdbf01cb9019ced6e9ca8cf758ab79da602e86bddf9737cf1c4b8",
+        "probes\/protocol_entry.d": "5f5f2722638f964a25cab61bc51f553e2d326b3bcfe95b6c2791f7f7be1329b5",
+        "source\/aea\/bytes.d": "96737f5a2e1d461ec352fe7587a3395535e2bb3628c1f06f83a976f8f2ecd0c6",
+        "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
+        "source\/aea\/protocol.d": "fda209fc4bf5c5a287cae4a73be22882286731362fcd8d5a84b41d6d0c73f131",
+        "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
+        "tools\/aea.d": "bdbad230c91b4405d81a46a26dbd50272deb445e28c21b1d0698f2c026bfcb4d",
+        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

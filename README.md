@@ -9,16 +9,20 @@ without exhausting the capital that keeps those obligations enforceable.
 **Implementation started; repository code is D throughout.** The bounded service core, native tests and executable
 SBF probes are present, including bounded account decoding and timer/oracle wire
 codecs, a bounded CPI adapter, account refresh after resizing, and serialized
-core/action transitions. Account integration, the autonomous loop and custody kernel
+core/action transitions through pure Slonad handlers and bounded effect plans.
+Account integration, the autonomous loop and custody kernel
 remain incomplete; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
 ```sh
-make check            # native D tests, SBF build and D interpreter execution
+make format           # apply the pinned D formatter and run lint
+make check            # formatting, lint, native D tests, SBF build and execution
 make inspect-network  # read-only genesis, feature-account and rent checks
 ```
 
 See [build requirements](docs/IMPLEMENTATION.md#build-and-run) for the pinned tools.
+The [development guide](docs/DEVELOPMENT.md) defines Slonad composition, exhaustive
+matching, effect boundaries and the formatter/linter installation.
 Build orchestration, fixtures, ELF checks and the RPC inspector are D too; no
 Node, JavaScript, Rust or Cargo dependency is required.
 
@@ -126,6 +130,7 @@ whether the service is useful and economically viable.
 | Question | Document |
 |---|---|
 | What code exists, and how do I build and verify it? | [Implementation and evidence](docs/IMPLEMENTATION.md) |
+| How is functional D structured, formatted and linted? | [Slonad and development rules](docs/DEVELOPMENT.md) |
 | How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
 | How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
@@ -143,6 +148,7 @@ whether the service is useful and economically viable.
 
 | Topic | Visual explanation |
 |---|---|
+| Pure decisions and external effects | [Slonad handler and composition](docs/DEVELOPMENT.md#pure-decisions-and-effect-interpretation) |
 | Account bytes and authority | [Decoder, bindings and protocol boundary](docs/PROTOCOL.md#from-bytes-to-authority) |
 | External invocation | [CPI checks and refreshed account views](docs/CPI.md#invocation-sequence) |
 | Reservations and restart | [State persistence and action lifecycle](docs/STATE.md#the-transaction-boundary) |

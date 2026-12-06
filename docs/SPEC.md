@@ -41,7 +41,12 @@ execution context to check these facts.
 
 ### D requirements
 
-- Pure transition functions SHOULD be `pure @safe nothrow @nogc`.
+- Business handlers MUST be `pure @safe nothrow @nogc`, accept const state and
+  return `Result!(Plan!State)` through an explicit output destination. Plans own
+  bounded next state and inert effects; the runtime interpreter alone performs IO.
+- Known phases, outcomes and commands MUST be matched exhaustively. Reject
+  arbitrary wire tags before closed enum matches; split shared invariants into
+  named short checks with bounds established before arithmetic and byte access.
 - All unsafe account decoding and syscalls MUST remain in a small reviewed boundary.
 - Use LDC targeting SBF and a pinned compatible linker/SDK; native D compilation
   alone MUST NOT count as a successful on-chain build.
@@ -50,9 +55,10 @@ execution context to check these facts.
 - Use explicit LE codecs, checked arithmetic, bounded buffers, and tagged errors.
 - Schema strings MUST be fixed immutable arrays; each discovery return MUST fit
   1,024 bytes. Do not rely on D string-slice relocation behavior.
-- Use book-compatible pure `Result`/`Plan` concepts where the target supports them;
-  a fixed-capacity implementation may replace allocating examples. The public
-  SDK types MUST be audited before selecting or recreating their implementation.
+- Use the bounded [Slonad implementation](DEVELOPMENT.md): total error/value
+  matching, ordered effect composition and failure without a partial plan.
+  Effect interpretation MUST authenticate observations and verify revisions;
+  passing the pure handler does not establish account authority or rollback.
 - `sol_timer_create`, `sol_watcher_create`, and ring-buffer syscalls MUST NOT be
   emitted under the currently documented runtime profile.
 

@@ -1,0 +1,222 @@
+module slonad_test;
+
+import aea.slonad;
+import aea.handler;
+import aea.state;
+import std.stdio : writeln;
+
+struct Counter
+{
+    ulong value;
+}
+
+void tick(scope ref const Counter state, scope ref const ubyte instruction, ref Result!(Plan!Counter) output)
+@safe pure nothrow @nogc
+{
+    if (state.value == ulong.max)
+    {
+        fail(ErrKind.overflow, 503, output);
+        return;
+    }
+    const next = Counter(state.value + 1);
+    Plan!Counter plan;
+    pure_(next, plan);
+    const effect = Fx(FxTag.persistCore, next.value, state.value);
+    emit(plan, effect, output);
+}
+
+void receipt(scope ref const Counter state, scope ref const ubyte instruction, ref Result!(Plan!Counter) output)
+@safe pure nothrow @nogc
+{
+    Plan!Counter plan;
+    pure_(state, plan);
+    const effect = Fx(FxTag.appendReceipt, state.value, 0);
+    emit(plan, effect, output);
+}
+
+void identity(scope ref const Counter state, scope ref const ubyte instruction, ref Result!(Plan!Counter) output)
+@safe pure nothrow @nogc
+{
+    identityHandler!(Counter, ubyte)(state, instruction, output);
+}
+
+void tickReceipt(scope ref const Counter state, scope ref const ubyte instruction, ref Result!(Plan!Counter) output)
+@safe pure nothrow @nogc
+{
+    kleisli!(tick, receipt)(state, instruction, output);
+}
+
+void receiptTick(scope ref const Counter state, scope ref const ubyte instruction, ref Result!(Plan!Counter) output)
+@safe pure nothrow @nogc
+{
+    kleisli!(receipt, tick)(state, instruction, output);
+}
+
+bool same(scope ref const Result!(Plan!Counter) firstResult, scope ref const Result!(Plan!Counter) secondResult)
+@safe pure nothrow @nogc
+{
+    return firstResult.match!((SlonError first) => secondResult.match!(
+            (SlonError second) => first == second,
+            (ref const Plan!Counter _) => false), (ref const Plan!Counter first) => secondResult.match!(
+            (SlonError _) => false, (ref const Plan!Counter second) => first == second));
+}
+
+void plusOne(scope ref const ulong value, ref Result!ulong output) @safe pure nothrow @nogc
+{
+    if (value == ulong.max)
+        fail(ErrKind.overflow, 503, output);
+    else
+    {
+        const next = value + 1;
+        ok(next, output);
+    }
+}
+
+void doubleValue(scope ref const ulong value, ref ulong output) @safe pure nothrow @nogc
+{
+    output = value * 2;
+}
+
+AgentState initial()
+{
+    AgentState state;
+    state.core.agent[] = 1;
+    state.core.admin[] = 2;
+    state.core.treasury[] = 3;
+    state.core.journal[] = 4;
+    state.core.receipts[] = 5;
+    state.core.policyHash[] = 6;
+    state.core.reserveFloor = 100;
+    state.core.actionCap = 80;
+    state.core.windowCap = 120;
+    state.core.windowStart = 100;
+    state.core.windowSlots = 20;
+    state.core.lastAdmission = 1_000;
+    state.core.mandateEnd = 1_100;
+    state.journal.agent = state.core.agent;
+    return state;
+}
+
+int main()
+{
+    size_t checks;
+    Result!ulong uninitialized;
+    assert(uninitialized.match!((SlonError e) => e.detail != 0,
+            (ref const ulong _) => false), "default result must fail closed");
+    checks++;
+    const ubyte instruction = 0;
+    foreach (ulong value; 0 .. 1_000)
+    {
+        const state = Counter(value);
+        Result!(Plan!Counter) expected, left, right;
+        tick(state, instruction, expected);
+        kleisli!(identity, tick)(state, instruction, left);
+        kleisli!(tick, identity)(state, instruction, right);
+        assert(same(expected, left) && same(expected, right), "handler identities");
+        kleisli!(tickReceipt, tick)(state, instruction, left);
+        kleisli!(tick, receiptTick)(state, instruction, right);
+        assert(same(left, right), "ordered effect associativity");
+        assert(state.value == value, "handlers changed immutable input");
+        Result!ulong result, mapped;
+        ok(value, result);
+        bind!plusOne(result, mapped);
+        assert(mapped.match!((SlonError _) => false, (ref const ulong n) => n == value + 1), "Result bind");
+        fmap!doubleValue(result, mapped);
+        assert(mapped.match!((SlonError _) => false, (ref const ulong n) => n == value * 2), "Result fmap");
+        checks += 5;
+    }
+    const exhausted = Counter(ulong.max);
+    Result!(Plan!Counter) failed;
+    kleisli!(tick, receipt)(exhausted, instruction, failed);
+    assert(failed.match!((SlonError e) => e.kind == ErrKind.overflow,
+            (ref const Plan!Counter _) => false), "failure must short-circuit effects");
+    Plan!Counter full;
+    full.effectCount = 4;
+    Result!(Plan!Counter) overflow;
+    planBind!receipt(full, instruction, overflow);
+    assert(overflow.match!((SlonError e) => e.kind == ErrKind.capacity,
+            (ref const Plan!Counter _) => false), "bounded effect overflow");
+    checks += 2;
+
+    const original = initial();
+    foreach (tag; cast(uint) Op.coordinate + 1 .. 256)
+    {
+        Instruction unknown;
+        unknown.op = cast(Op) tag;
+        Result!(Plan!AgentState) rejected;
+        agentHandler(original, unknown, rejected);
+        assert(rejected.match!((SlonError e) => e.kind == ErrKind.badInstruction,
+                (ref const Plan!AgentState _) => false), "unknown command must be a total error");
+        checks++;
+    }
+    Instruction resume;
+    resume.op = Op.setPaused;
+    Result!(Plan!AgentState) result;
+    agentHandler(original, resume, result);
+    assert(result.match!((SlonError e) => e.kind == ErrKind.unauthorized,
+            (ref const Plan!AgentState _) => false), "missing authority proof");
+    resume.adminAuthorized = true;
+    agentHandler(original, resume, result);
+    AgentState active;
+    result.match!((SlonError _) { assert(false, "authorized resume failed"); }, (ref const Plan!AgentState plan) {
+        assert(plan.effectCount == 1 && plan.effects[0].tag == FxTag.persistCore);
+        active = plan.state;
+    });
+    assert(original.core.mode == Mode.paused, "plan construction changed caller state");
+    Instruction prepareInstruction;
+    prepareInstruction.op = Op.prepare;
+    prepareInstruction.slot = 105;
+    prepareInstruction.cash = 200;
+    prepareInstruction.intent.policyEpoch = 1;
+    prepareInstruction.intent.sequence = 1;
+    prepareInstruction.intent.earliestSlot = 105;
+    prepareInstruction.intent.deadlineSlot = 110;
+    prepareInstruction.intent.maximumDebit = 30;
+    prepareInstruction.intent.maximumLocked = 20;
+    prepareInstruction.intent.commitment[] = 7;
+    prepareInstruction.intent.capability[] = 8;
+    const before = active;
+    agentHandler(before, prepareInstruction, result);
+    AgentState prepared;
+    result.match!((SlonError _) { assert(false, "prepare failed"); }, (ref const Plan!AgentState plan) {
+        assert(plan.state.core.reserved == 50 && plan.effectCount == 2);
+        assert(plan.effects[0].tag == FxTag.persistJournal);
+        assert(plan.effects[1].tag == FxTag.persistCore);
+        prepared = plan.state;
+    });
+    assert(before == active, "preparation must preserve input");
+    Instruction expired;
+    expired.op = Op.expire;
+    expired.slot = 111;
+    agentHandler(prepared, expired, result);
+    AgentState terminal;
+    result.match!((SlonError _) { assert(false); }, (ref const Plan!AgentState plan) {
+        terminal = plan.state;
+    });
+    Instruction recovery;
+    recovery.op = Op.recoverExpired;
+    agentHandler(terminal, recovery, result);
+    assert(result.match!((SlonError e) => e.kind == ErrKind.unauthorized,
+            (ref const Plan!AgentState _) => false), "cleanup needs account evidence");
+    recovery.recoveryVerified = true;
+    agentHandler(terminal, recovery, result);
+    AgentState recovered;
+    result.match!((SlonError _) { assert(false); }, (ref const Plan!AgentState plan) {
+        recovered = plan.state;
+    });
+    Instruction archiveInstruction;
+    archiveInstruction.op = Op.archive;
+    agentHandler(recovered, archiveInstruction, result);
+    result.match!((SlonError _) { assert(false, "archive failed"); }, (ref const Plan!AgentState plan) {
+        assert(plan.effectCount == 3);
+        assert(plan.effects[0].tag == FxTag.appendReceipt && plan.effects[0].a == 1);
+        assert(plan.effects[1].tag == FxTag.persistJournal);
+        assert(plan.effects[2].tag == FxTag.persistCore);
+        assert(plan.state.journal.phase == Phase.idle);
+    });
+    checks += 7;
+    writeln("PASS ", checks,
+            " Slonad checks: identities, associativity, total errors, " ~
+            "bounded effects and immutable state");
+    return 0;
+}

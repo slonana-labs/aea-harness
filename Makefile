@@ -1,5 +1,5 @@
 .NOTPARALLEL:
-.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs
+.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs format lint
 LDC ?= ldc2
 
 build/aea-tool: tools/aea.d $(wildcard tools/host/*.d)
@@ -28,3 +28,9 @@ inspect-network: build/aea-tool
 
 check-docs: build/aea-tool
 	build/aea-tool check-docs
+
+format: build/aea-tool
+	build/aea-tool format
+
+lint: build/aea-tool
+	build/aea-tool lint

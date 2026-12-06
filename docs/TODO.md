@@ -164,8 +164,11 @@ reserves obligations, and survives interruptions before touching unknown tools.
   withdrawals, initial activation, and wind-down rules.
 - [x] Implement pure single-action reservation, completion, deadline, cleanup and
   archive transitions, pause/economic modes and fixed expense windows.
-- [ ] Bind transition inputs to authenticated state and implement fixed-capacity
-  effect plans, atomic receipt append and actual-runtime restart/rollback tests.
+- [x] Implement const-input Slonad handlers, total result matching, bounded ordered
+  effect plans and composition laws; match phase/outcome/command variants explicitly.
+- [x] Enforce pinned D formatting and lint across source, probes, tests and tooling.
+- [ ] Bind handler inputs to authenticated state and implement the effect
+  interpreter, atomic receipt append and actual-runtime restart/rollback tests.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
   phase authorization, durable terminal receipt, and archive-before-reuse.
 - [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,
