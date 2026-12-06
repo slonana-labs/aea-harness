@@ -227,7 +227,8 @@ void buildSbf(Tools t)
             "source/aea/json_unicode.d", "source/aea/probe_hash.d", "source/aea/capability.d",
             "source/aea/capability_hash.d", "source/aea/capability_record.d",
             "source/aea/capability_input.d", "source/aea/tool_call.d", "source/aea/tool_invoke.d",
-            "source/aea/read_action.d", "source/aea/read_action_input.d"
+            "source/aea/read_action.d", "source/aea/read_action_input.d",
+            "source/aea/executable_rejection.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -270,7 +271,7 @@ void buildSbf(Tools t)
             "source/aea/slonad.d", "source/aea/state.d", "source/aea/hashing.d",
             "source/aea/executable.d", "source/aea/snapshot.d", "source/aea/descriptor.d",
             "source/aea/json.d", "source/aea/json_unicode.d", "source/aea/probe_state.d",
-            "source/aea/discovery.d", "source/aea/registry.d",
+            "source/aea/discovery.d", "source/aea/registry.d", "source/aea/executable_rejection.d",
             "source/aea/capability.d", "source/aea/capability_hash.d",
             "source/aea/capability_record.d",
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
@@ -324,7 +325,7 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability", "tool_call"
+        "capability", "tool_call", "executable_rejection"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -479,7 +480,8 @@ void vmChecks(Tools t)
         "tools/host/executable_fixtures.d",
         "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json", "docs/research/detail-pda.json",
         "tools/host/capability_fixtures.d", "tests/capability_test.d",
-        "docs/research/capability-pda.json"
+        "docs/research/capability-pda.json", "tools/host/rejection_fixtures.d",
+        "tests/executable_rejection_test.d", "docs/research/probe-next-pda.json"
     ]);
     save("build/sbf/probe-lifecycle-execution.json", lifecycle);
     writeln(toJSON(lifecycle, true));

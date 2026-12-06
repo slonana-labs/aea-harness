@@ -103,6 +103,10 @@ Probe aliases select the exact operation and role count for the generic `04`
 [durable lifecycle](PROBING.md#public-lifecycle). They expose list observation and
 timeout, not paid tool execution. The payer cap covers preparation's rent deficit;
 no payer or treasury authority reaches the probed executable.
+List preparation can instead persist an [incompatible-head observation](PROBING.md#incompatible-queue-heads)
+and advance the queue without target CPI. `probe_prep_raw` covers observations
+without ProgramData, including missing targets and self-discovery. Supported
+upgradeable targets still require their exact ProgramData account.
 Detail aliases use a retained list account and ordinal to select their opcode.
 They verify the parent response hash and preserve both records; a successful
 description fetch confers no capability or spending authority.

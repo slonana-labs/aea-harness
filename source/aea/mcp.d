@@ -216,7 +216,8 @@ private template description(ubyte opcode)
                     "v=1, payload_length=25, parent_revision=2, operation=5.";
             case 0x32:
             case 0x35:
-                return "Fund and commit a list probe of the queued executable; raw variant uses a legacy loader. " ~
+                return "Fund a list probe or retain proven incompatibility and advance the queue. " ~
+                    "Raw omits ProgramData. " ~
                     "v=1, payload_length=33, attempt_revision=0, operation=0. Payer caps rent debit.";
             case 0x33:
             case 0x36:

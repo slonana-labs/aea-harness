@@ -78,7 +78,7 @@ private:
         return true;
     }
 
-    private LoaderKind loaderKind(const(ubyte)[] owner)
+    package(aea) LoaderKind loaderKind(const(ubyte)[] owner)
     {
         if (ownerIs!legacy1(owner))
             return LoaderKind.legacy1;
@@ -115,7 +115,7 @@ private:
 
     /// This only separates an ELF-shaped payload from loader headers/empty storage.
     /// Full ELF validation and actual code dispatch remain the runtime's obligation.
-    private bool elfPrefix(const(ubyte)[] code)
+    package(aea) bool elfPrefix(const(ubyte)[] code)
     {
         if (code.length < 64)
             return false;

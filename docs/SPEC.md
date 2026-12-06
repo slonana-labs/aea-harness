@@ -408,6 +408,12 @@ same policy and executable commitment. Terminal persistence consumes the queue
 head; failed transactions leave the earlier attempt pending. Detail attempts are
 immutable children of an authenticated observed list: they bind its digest,
 ordinal/opcode and code identity, run in a later slot, and retain their own outcome.
+For list preparation, [account-bound incompatibility](PROBING.md#incompatible-queue-heads)
+can produce a terminal observation and consume the head without target CPI. A caller
+cannot choose the reason or skip a valid target by withholding/substituting its
+ProgramData. Hash failures never become terminal evidence. Oversized accounts
+beyond the current loader-envelope bound, and queue keys colliding with protected
+roles or the fresh attempt address, still require separate handling paths.
 The implemented `3c` [inventory admission](CAPABILITIES.md) authenticates both
 records, matches the selected name/opcode, and retains a canonical typed claim
 in a fresh 1,536-byte PDA. It binds observed code identity, policy epoch, source

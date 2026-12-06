@@ -51,6 +51,11 @@ void beginDetail(ref const Core core, ref const ProbeAttempt parent,
         fail(ErrKind.badState, status, result);
         return;
     }
+    if (observed.funding.rejection != 0)
+    {
+        fail(ErrKind.badState, AttemptStatus.observation, result);
+        return;
+    }
     if (!currentPolicy(core, parent) || !equalCode(parent.code, observed.funding.code))
     {
         fail(ErrKind.badState, AttemptStatus.stale, result);

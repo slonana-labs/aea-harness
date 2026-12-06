@@ -5,6 +5,7 @@ import host.creation_checks : harnessImports;
 import host.creation_fixtures : address, seeds, bumps;
 import host.probe_lifecycle_fixtures;
 import host.capability_fixtures;
+import host.rejection_fixtures;
 import host.mcp_fixtures : agentEnvelope;
 import host.elf;
 import host.vm;
@@ -61,7 +62,7 @@ private class Machine
         enforce(readLE(descriptors, 8, 8) == 4, "signer seed count");
         const list = memory(readLE(descriptors, 0, 8), 64, false);
         const expected = test.input.capability ? capabilitySeeds(true) : test.input.detail ? detailSeeds(
-                true) : attemptSeeds(true);
+                true) : attemptSeeds(true, test.input.nonce);
         foreach (i; 0 .. expected.length)
         {
             enforce(readLE(list, i * 16 + 8, 8) == expected[i].length, "seed length");
@@ -117,6 +118,8 @@ private class Machine
             bytes[target - 48 .. target - 16] = data[4 .. 36];
             if (test.input.capability && test.fault == Fault.changeCore)
                 bytes[test.input.offsets[0] + 216] ^= 1;
+            if (test.input.rejection && test.fault == Fault.changeCode)
+                bytes[test.input.offsets[3] + 64] ^= 1;
             break;
         default:
             assert(false);
@@ -199,7 +202,7 @@ private class Machine
         const child = (test.input.detail || test.input.capability) && domain == detailSeeds(false)[0];
         const capability = test.input.capability && domain == capabilitySeeds(false)[0];
         const expected = discovery ? seeds(4, false) : capability ? capabilitySeeds(!find) : child ? detailSeeds(
-                !find) : attemptSeeds(!find);
+                !find) : attemptSeeds(!find, test.input.nonce);
         enforce(args[1] == expected.length, "PDA seed count");
         const descriptors = memory(args[0], expected.length * 16, false);
         foreach (i; 0 .. expected.length)
@@ -209,9 +212,10 @@ private class Machine
         }
         enforce(memory(args[2], 32, false) == test.input.bytes[$ - 32 .. $], "PDA program");
         memory(args[3], 32, true)[] = discovery ? address(4) : capability ? capabilityAddress()
-            : child ? detailAddress() : attemptAddress();
+            : child ? detailAddress() : attemptAddress(test.input.nonce);
         if (find)
-            memory(args[4], 1, true)[0] = discovery ? bumps[4] : child || capability ? 255 : 249;
+            memory(args[4], 1, true)[0] = discovery ? bumps[4] : child || capability ? 255 : test
+                .input.nonce == 1 ? 249 : 254;
         return test.fault == (find ? Fault.find : Fault.derive) ? 7 : 0;
     }
 
@@ -303,11 +307,11 @@ private ProbeCase form(ProbeCase original, uint variant)
 JSONValue probeLifecycleChecks()
 {
     auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);
-    size_t runs, capabilityRuns, capabilityRestartRuns;
+    size_t runs, capabilityRuns, capabilityRestartRuns, rejectionRuns;
     ulong maximum, capabilityMaximum;
     foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
         foreach (variant; 0 .. 3)
-            foreach (original; probeLifecycleCases() ~ capabilityCases())
+            foreach (original; probeLifecycleCases() ~ capabilityCases() ~ rejectionCases())
             {
                 auto test = form(original, variant);
                 auto machine = new Machine(test);
@@ -328,6 +332,12 @@ JSONValue probeLifecycleChecks()
                     ++capabilityRuns;
                     capabilityMaximum = max(capabilityMaximum, result.instructions);
                 }
+                if (test.input.rejection)
+                {
+                    enforce(machine.targets == 0 && machine.clears == 0 && machine.reads == 0,
+                            "incompatible observation never invokes the target");
+                    ++rejectionRuns;
+                }
                 maximum = max(maximum, result.instructions);
                 ++runs;
             }
@@ -342,9 +352,11 @@ JSONValue probeLifecycleChecks()
     report["liveSlonanaExecution"] = false;
     report["actualBankRollbackProven"] = false;
     report["restartRuns"] = restartChecks(image, maximum);
+    report["rejectionRestartRuns"] = rejectionRestarts(image, maximum);
     report["detailRestartRuns"] = detailRestarts(image, maximum, capabilityRestartRuns, capabilityMaximum);
     maximum = max(maximum, capabilityMaximum);
     report["capabilityRuns"] = capabilityRuns;
+    report["rejectionRuns"] = rejectionRuns;
     report["capabilityRestartRuns"] = capabilityRestartRuns;
     report["capabilityMaximumVmInstructions"] = capabilityMaximum;
     report["probeInstructionCeiling"] = 250_000;
@@ -431,6 +443,9 @@ private VmResult checked(ref ElfImage image, ProbeCase test, ubyte fill, ref ulo
     if (test.input.capability)
         enforce(machine.targets == 0 && machine.clears == 0 && machine.reads == 0,
                 "inventory restart never invokes advertised tools");
+    if (test.input.rejection)
+        enforce(machine.targets == 0 && machine.clears == 0 && machine.reads == 0,
+                "incompatible restart never invokes advertised tools");
     maximum = max(maximum, result.instructions);
     return result;
 }
@@ -444,6 +459,34 @@ private void reload(ref ProbeFixture destination, ref const ProbeFixture prior, 
         enforce(readLE(destination.bytes, at - 8, 8) == length, "restart allocation shape");
         destination.bytes[at - 88 .. at + length] = committed[old - 88 .. old + length];
     }
+}
+
+private size_t rejectionRestarts(ref ElfImage image, ref ulong maximum)
+{
+    size_t runs;
+    foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
+        foreach (variant; 0 .. 3)
+            foreach (kind; [cast(ubyte) 1, cast(ubyte) 2, cast(ubyte) 3])
+            {
+                auto first = rejectionCases()[0];
+                const rejected = checked(image, form(first, variant), fill, maximum);
+                auto next = afterRejection(first.input, rejected.input, kind);
+                auto expected = nextProbeExpected(next);
+                auto nextCase = ProbeCase("next queued target after incompatibility", next, expected, 0, 107);
+                const prepared = checked(image, form(nextCase, variant), fill, maximum);
+                auto run = probeFixture(1, kind);
+                run.nonce = 2;
+                reload(run, next, prepared.input);
+                run.bytes[run.offsets[3] - 80 .. run.offsets[3] - 48] =
+                    next.bytes[next.offsets[3] - 80 .. next.offsets[3] - 48];
+                writeLE(run.bytes, run.instruction + 12, 4, 8);
+                auto reply = indexReply();
+                auto terminal = terminalExpected(run, reply, 108);
+                auto execute = ProbeCase("run next queued target", run, terminal, 0, 108, reply);
+                checked(image, form(execute, variant), fill, maximum);
+                runs += 3;
+            }
+    return runs;
 }
 
 private size_t restartChecks(ref ElfImage image, ref ulong maximum)

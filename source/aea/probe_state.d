@@ -4,6 +4,7 @@ module aea.probe_state;
 import aea.bytes;
 import aea.discovery;
 import aea.executable;
+import aea.executable_rejection : validRejection;
 import aea.slonad;
 import aea.state;
 
@@ -34,7 +35,8 @@ enum AttemptPhase : ubyte
     prepared,
     observed,
     rejected,
-    unresolved
+    unresolved,
+    incompatible
 }
 
 struct ProbeAttempt
@@ -56,6 +58,7 @@ struct BeginProbe
     CodeIdentity code;
     ubyte[32] payer;
     ulong slot, rent, balance, payerBalance, maximumDebit;
+    ulong rejection;
 }
 
 struct ProbeObservation
@@ -96,12 +99,14 @@ private bool validCode(ref const CodeIdentity code)
 
 private bool validOutcome(ref const ProbeAttempt state)
 {
-    if (state.phase < AttemptPhase.prepared || state.phase > AttemptPhase.unresolved)
+    if (state.phase < AttemptPhase.prepared || state.phase > AttemptPhase.incompatible)
         return false;
     final switch (state.phase)
     {
     case AttemptPhase.invalid:
         return false;
+    case AttemptPhase.incompatible:
+        return incompatibleOutcome(state);
     case AttemptPhase.prepared:
         return preparedOutcome(state);
     case AttemptPhase.observed:
@@ -117,6 +122,18 @@ private bool validOutcome(ref const ProbeAttempt state)
             return false;
         return state.responseLength == 0 && blank(state.responseHash[]);
     }
+}
+
+private bool incompatibleOutcome(ref const ProbeAttempt state)
+{
+    if (state.method != 0 || state.revision != 1 || state.finishedSlot != state.preparedSlot)
+        return false;
+    return state.responseLength == 0 && blank(state.responseHash[]);
+}
+
+private bool initialDisposition(AttemptPhase phase)
+{
+    return phase == AttemptPhase.prepared || phase == AttemptPhase.incompatible;
 }
 
 private bool preparedOutcome(ref const ProbeAttempt state)
@@ -136,20 +153,27 @@ AttemptStatus validateAttempt(ref const ProbeAttempt state)
         return AttemptStatus.shape;
     if (blank(state.agent[]) || blank(state.page[]) || blank(state.payer[]))
         return AttemptStatus.shape;
-    if (!validCode(state.code) || !validOutcome(state))
+    const codeValid = state.phase == AttemptPhase.incompatible
+        ? validRejection(state.code, state.transportCode) : validCode(state.code);
+    if (!codeValid || !validOutcome(state))
         return AttemptStatus.shape;
     if (state.deadline <= state.preparedSlot)
         return AttemptStatus.shape;
     if (state.deadline - state.preparedSlot > probeLifetimeSlots)
         return AttemptStatus.shape;
-    if (state.phase != AttemptPhase.prepared)
+    return validFinishedSlot(state) ? AttemptStatus.ok : AttemptStatus.shape;
+}
+
+private bool validFinishedSlot(ref const ProbeAttempt state)
+{
+    if (!initialDisposition(state.phase))
     {
         if (state.revision != 2 || state.finishedSlot <= state.preparedSlot)
-            return AttemptStatus.shape;
+            return false;
         if (state.phase != AttemptPhase.unresolved && state.finishedSlot > state.deadline)
-            return AttemptStatus.shape;
+            return false;
     }
-    return AttemptStatus.ok;
+    return true;
 }
 
 private bool validMethod(ref const ProbeAttempt state)
@@ -221,7 +245,9 @@ void beginProbe(ref const Core core, ref const DiscoveryState discovery,
         reject(AttemptStatus.busy, result);
         return;
     }
-    if (!validCode(observed.code) || !equalBytes(observed.code.program[], discovery.candidates[0]
+    const codeValid = observed.rejection ? validRejection(observed.code, observed.rejection) : validCode(
+            observed.code);
+    if (!codeValid || !equalBytes(observed.code.program[], discovery.candidates[0]
             .program[]))
     {
         reject(AttemptStatus.binding, result);
@@ -257,6 +283,12 @@ void beginProbe(ref const Core core, ref const DiscoveryState discovery,
     next.debit = debit;
     next.position = discovery.candidates[0].position;
     next.phase = AttemptPhase.prepared;
+    if (observed.rejection)
+    {
+        next.phase = AttemptPhase.incompatible;
+        next.finishedSlot = observed.slot;
+        next.transportCode = observed.rejection;
+    }
     status = validateAttempt(next);
     if (status != AttemptStatus.ok)
     {
@@ -362,26 +394,34 @@ AttemptStatus probeDiscovery(ref const DiscoveryState before, ref const ProbeAtt
         return AttemptStatus.binding;
     DiscoveryState next = before;
     ++next.revision;
-    if (attempt.phase == AttemptPhase.prepared)
+    if (initialDisposition(attempt.phase))
     {
         if (before.activeProbe != 0 || attempt.nonce != before.probeSequence + 1)
             return AttemptStatus.stale;
         if (before.revision != attempt.discoveryRevision)
             return AttemptStatus.stale;
         next.probeSequence = attempt.nonce;
-        next.activeProbe = attempt.nonce;
+        if (attempt.phase == AttemptPhase.incompatible)
+            consumeHead(next);
+        else
+            next.activeProbe = attempt.nonce;
     }
     else
     {
         if (before.activeProbe != attempt.nonce || before.revision != attempt.discoveryRevision + 1)
             return AttemptStatus.stale;
-        next.activeProbe = 0;
-        foreach (i; 1 .. next.queued)
-            next.candidates[i - 1] = next.candidates[i];
-        next.candidates[--next.queued] = Candidate.init;
+        consumeHead(next);
     }
     if (validateDiscovery(next) != DiscoveryStatus.ok)
         return AttemptStatus.shape;
     output = next;
     return AttemptStatus.ok;
+}
+
+private void consumeHead(ref DiscoveryState next)
+{
+    next.activeProbe = 0;
+    foreach (i; 1 .. next.queued)
+        next.candidates[i - 1] = next.candidates[i];
+    next.candidates[--next.queued] = Candidate.init;
 }

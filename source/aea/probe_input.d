@@ -10,6 +10,7 @@ import aea.discovery;
 import aea.detail_state;
 import aea.descriptor;
 import aea.executable;
+import aea.executable_rejection;
 import aea.probe_hash;
 import aea.loader;
 import aea.json;
@@ -245,10 +246,13 @@ private ulong roles(const(ubyte)[] bytes, ref Context context) @safe pure nothro
         return AttemptStatus.binding;
     context.dataIndex = frame.count == minimum + 1 ? cast(ubyte) minimum : 255;
     ref const AccountView target = frame.accounts[3];
-    if (!target.executable || target.signer || target.writable)
+    if (target.signer || target.writable)
         return AttemptStatus.binding;
-    if (equalBytes(context.layout.keys[3][], context.layout.program[]))
-        return AttemptStatus.binding;
+    if (context.op != ProbeOp.prepare)
+    {
+        if (!target.executable || equalBytes(context.layout.keys[3][], context.layout.program[]))
+            return AttemptStatus.binding;
+    }
     if (!prepare)
         return owned(bytes, context, 2) ? 0 : AttemptStatus.binding;
     ref const AccountView attempt = frame.accounts[2], payer = frame.accounts[4];
@@ -465,7 +469,7 @@ private bool effectsMatch(ref const Context context, ref const Plan!ProbeAttempt
 private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
 {
     BeginProbe observed;
-    auto status = fingerprint(bytes, context, observed.code);
+    auto status = observeTarget(bytes, context, observed);
     if (status != 0)
         return status;
     ubyte[24] rent;
@@ -500,8 +504,43 @@ private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
         const status = fundProbe(bytes, context.layout, funding);
         if (status != 0)
             return status;
+        if (observed.rejection && !unchangedRejection(bytes, context, observed))
+            return cast(ulong) AttemptStatus.postcondition;
         Reply empty;
         return commit(bytes, context, plan, empty);
+    });
+}
+
+private ulong observeTarget(const(ubyte)[] bytes, ref const Context context, ref BeginProbe observed)
+@system nothrow @nogc
+{
+    const status = fingerprint(bytes, context, observed.code);
+    const self = equalBytes(context.layout.keys[3][], context.layout.program[]);
+    if (status == 0 && !self)
+        return 0;
+    if (context.op != ProbeOp.prepare || status == ExecutableStatus.hash)
+        return status;
+    Result!RejectedExecutable rejected;
+    const roles = RejectionRoles(context.layout.program, 3, context.dataIndex);
+    observeRejectedExecutable(bytes, context.layout.original, roles, rejected);
+    return rejected.match!((SlonError e) => e.detail, (ref const RejectedExecutable value) {
+        observed.code = value.code;
+        observed.rejection = value.reason;
+        return 0UL;
+    });
+}
+
+private bool unchangedRejection(const(ubyte)[] bytes, ref const Context context, ref const BeginProbe observed)
+@system nothrow @nogc
+{
+    Frame frame;
+    if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
+        return false;
+    Result!RejectedExecutable rejected;
+    const roles = RejectionRoles(context.layout.program, 3, context.dataIndex);
+    observeRejectedExecutable(bytes, frame, roles, rejected);
+    return rejected.match!((SlonError _) => false, (ref const RejectedExecutable value) {
+        return value.reason == observed.rejection && value.code == observed.code;
     });
 }
 

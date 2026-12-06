@@ -25,7 +25,7 @@ work. No program from this repository is deployed.
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Used by readonly actions; paid profiles and actual-bank proof pending |
 | [Registry discovery](REGISTRY.md) | Bounded scans and listing reader; funded discovery PDA; public cursor/queue persistence, cadence, replay guards and paused admin source selection | Multi-page coverage pending; no actual-bank proof |
-| [AEA description transport and durable probes](PROBING.md) | Public list/detail preparation, parent-list authentication, exact code pinning, later-slot execution and retained replies/rejections/timeouts; terminal list probes consume the queue head | External rent payer; unsupported-head disposition pending; no actual-bank proof |
+| [AEA description transport and durable probes](PROBING.md) | Public list/detail preparation, parent-list authentication, exact code pinning, later-slot execution and retained replies/rejections/timeouts; bounded incompatible heads receive authenticated terminal observations without target CPI | External rent payer; oversized accounts and protected-role/address collisions remain unresolved; no actual-bank proof |
 | [Typed capability inventory](CAPABILITIES.md) | Authenticated list/detail consumption, exact name/opcode matching, canonical typed claims, content commitments and immutable externally funded records | Inventory alone confers no execution authority |
 | [Typed readonly calls](TOOL_CALLS.md) | Owned fixed-width call compilation, snapshot role resolution, minimum CPI infos, pre/post code pins, preserved readonly inputs and typed return checks | Transport checks are separate from semantic and economic admission |
 | [Durable readonly actions](READ_ACTIONS.md) | Controller-authorized preparation, canonical inventory authentication, later permissionless execution, protected-state checks, exact-result completion and archival | Zero debit; autonomous selection, general verifiers and paid settlement pending |
@@ -100,7 +100,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 115 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 118 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -119,6 +119,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Descriptor native tests | 727 checks covering owned-buffer lifetime, cleared failure results, golden layouts, all opcode bytes, escaped identifiers, truncation, fee boundaries, conflicting declarations and all twenty-two harness tools |
 | Executable identity native tests | 2,136 checks covering loader/ProgramData roles, malformed states/options, same-slot content mutation, maximum account sizes, exact independent commitments and failed-result replacement |
 | Durable probe native tests | 4,647 state/record checks across all supported loaders, canonical record truncation/padding and execution/timeout slot boundaries |
+| Incompatible executable native tests | 37,107 checks for account-bound observations, independent commitment bytes, immutable plans, canonical terminal records, queue advancement, replay prevention and exclusion from capability detail |
 | Capability native tests | 2,943 checks covering canonical claim round trips, legacy unnamed account roles, record truncation/corruption, independent schema/identity hashes and pure admission plans |
 | Typed call native tests | 617 checks covering readonly policy binding, both selectors, all fixed-width types, all boolean input/output bytes, literal/dynamic schemas, owned lifetimes and failure replacement |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
@@ -135,7 +136,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | JSON SBF execution | 1,932 runs with readonly input and both stack fills; maximum 158,316 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
 | Descriptor SBF execution | 1,476 executions including 44 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 134,850 VM instructions under the unchanged 200,000 ceiling |
 | Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 11,969 VM instructions, excluding host SHA work and actual chain syscall cost |
-| Durable probe and inventory SBF execution | 1,734 full-postimage runs, including 348 capability runs, plus 108 list, 144 list-to-detail and 36 detail-to-inventory restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 223,872 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
+| Durable probe and inventory SBF execution | 1,944 full-postimage runs, including 348 capability and 192 incompatible-observation runs, plus 108 list, 144 list-to-detail, 36 detail-to-inventory and 54 incompatible-head-to-next-target restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 223,924 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
 | Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 149,003 VM instructions under a 200,000 ceiling |
 | Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 280,669 VM instructions under a 500,000 ceiling |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
@@ -173,7 +174,12 @@ in the harness artifact and binds its [offline PDA vector](research/discovery-pd
 [description execution](research/description-execution.json) cover the
 [accountless adapter](PROBING.md) using fixed synthetic target bindings and ABI
 hooks. [Durable probe execution](research/probe-lifecycle-execution.json) checks
-the public lifecycle in the harness artifact, with an [independent PDA vector](research/probe-pda.json).
+the public lifecycle in the harness artifact, with independent PDA vectors for
+the [first attempt](research/probe-pda.json) and [next nonce](research/probe-next-pda.json).
+The incompatibility corpus verifies complete retained records and queue postimages,
+zero target calls, capped funding, failed-hash preservation, canonical ProgramData
+binding and reobservation after funding. Restart cases load the committed queue,
+prepare its next target at a fresh PDA and execute the resulting probe.
 Detail observations use authenticated retained-list parents and independently
 derived child PDAs, checked against the [detail CLI vector](research/detail-pda.json).
 The same receipt covers [capability admission](CAPABILITIES.md), including

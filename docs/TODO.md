@@ -252,8 +252,13 @@ them without exposing reserves or assuming every registered tool is honest.
   exact-result verification, atomic completion and archival through the public harness.
 - [ ] Add autonomous economic candidate admission, additional semantic verifier
   profiles and bounded raw-result retention where required by the service contract.
-- [ ] Record authenticated disposition for unsupported/missing/malformed executable
-  queue heads so they cannot stall discovery indefinitely; never add unchecked skip.
+- [x] Record authenticated disposition for missing, unsupported and malformed
+  executable queue heads within the bounded account envelope; never add unchecked skip.
+- [ ] Handle oversized executable/ProgramData accounts beyond the current 1 MiB
+  parser bound without an unverifiable skip or unbounded hashing cost.
+- [ ] Retain authenticated dispositions for queue keys colliding with protected
+  preparation roles or the fresh attempt address, without weakening role
+  separation or allowing the evidence account to change during its own funding.
 - [ ] Add autonomous rent sponsorship, policy exploration budgets, retention
   funding and bounded retry policy; the current payer explicitly funds each attempt.
 - [x] Implement the [accountless description transport](PROBING.md): pure call

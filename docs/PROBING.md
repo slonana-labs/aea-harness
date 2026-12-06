@@ -28,6 +28,8 @@ retained; no close, refund or overwrite instruction exists.
 stateDiagram-v2
     [*] --> Queued: Registry scan commits candidate
     Queued --> Prepared: Payer funds PDA; pin code and policy
+    Queued --> Incompatible: Prove current account incompatibility; fund retained record
+    Incompatible --> Retained: Recheck source; consume queue head without target CPI
     Prepared --> Prepared: Failed transaction; earlier commitment survives
     Prepared --> Observed: Later slot; successful CPI and valid transport
     Prepared --> Rejected: Successful CPI; empty, oversized or foreign reply
@@ -61,7 +63,7 @@ No path records a number of failed transactions as a durable retry count.
 
 | Operation | Generic opcode/subcommand | Payload bytes after four-byte header | Account roles in order |
 |---|---|---:|---|
-| Prepare | `04 / 0` | 33 | Core readonly, discovery writable, fresh attempt writable, target executable readonly, payer signer/writable, optional ProgramData readonly |
+| Prepare | `04 / 0` | 33 | Core readonly, discovery writable, fresh attempt writable, target readonly, payer signer/writable, optional ProgramData readonly |
 | Run | `04 / 1` | 25 | Core readonly, discovery writable, prepared attempt writable, target executable readonly, optional ProgramData readonly |
 | Expire | `04 / 2` | 25 | Core readonly, discovery writable, prepared attempt writable |
 
@@ -70,7 +72,10 @@ discovery revision (at 12), attempt revision (at 20), and operation (byte 28).
 Prepare requires attempt revision zero and appends maximum debit (LE64 at 29).
 Run/expire require the prepared revision `1`. Accounts must be distinct canonical
 roles, with exact owners, flags and PDA bindings. The [MCP interface](MCP.md)
-publishes separate fixed-role aliases for legacy and upgradeable executables.
+publishes separate fixed-role aliases for records with and without ProgramData.
+Preparation also accepts a nonexecutable target for a retained incompatibility
+observation; run still requires an executable. All target roles remain readonly
+nonsigners.
 
 ```mermaid
 flowchart TD
@@ -89,12 +94,14 @@ flowchart TD
 
 The canonical codec is [probe_record.d](../source/aea/probe_record.d). Kind `7`
 uses a 512-byte header and 1,024-byte reply area. Unknown/reserved bytes and unused
-reply tail must be zero. Preparation is revision `1`; terminal state is revision `2`.
+reply tail must be zero. Preparation is revision `1`; run/timeout terminal state
+is revision `2`. An incompatible observation is terminal at creation, with revision
+`1`, phase `5` and equal preparation/finished slots.
 
 | Offset | Bytes | Content |
 |---:|---:|---|
 | 0 | 64 | `AEAHARN2`, schema 1, kind 7, payload 1472, revision, agent key |
-| 64 | 160 | Program, loader, ProgramData, observed authority and executable digest |
+| 64 | 160 | Program, loader, ProgramData, observed authority and executable digest; phase 5 instead stores the incompatibility commitment defined below |
 | 224 | 96 | Policy hash, registry page and response digest |
 | 320 | 32 | Parent list response digest for detail; zero for list |
 | 352 | 72 | Nine LE64 values: nonce, policy epoch, Core revision, discovery predecessor revision, generation, prepared slot, deadline, finished slot, payer debit |
@@ -102,7 +109,7 @@ reply tail must be zero. Preparation is revision `1`; terminal state is revision
 | 432 | 12 | LE32 program length, ProgramData length, registry position |
 | 444 | 5 | LE16 response length; loader kind, authority-present boolean, attempt phase |
 | 449 | 7 | Reserved zero bytes |
-| 456 | 8 | Transport reason: zero or 722–724 |
+| 456 | 8 | Transport reason: zero or 722–724; phase 5 incompatibility reason: 900–905 |
 | 464 | 32 | Preparation payer |
 | 496 | 3 | Method (`0` list, `1` detail), detail opcode and parent-list ordinal; last two zero for list |
 | 499 | 13 | Reserved zero bytes |
@@ -123,12 +130,71 @@ loaders. Fault postimages describe the VM buffer **before bank rollback**, not
 committed chain state. The D VM uses a 250,000-instruction ceiling; syscall charging,
 real compute limits and actual bank rollback still require live runtime proof.
 
-An unsupported loader, missing executable or malformed program at the queue head
-currently prevents preparation. The queue deliberately has no unchecked skip.
-A bounded rejection record authenticated to the observed candidate is required
-before discovery can safely advance past such a head. Permanent record retention
-also grows storage with attempts; the current explicit payer bears that cost.
-Autonomous policy budgets and retention financing are still required for survival.
+## Incompatible queue heads
+
+List preparation derives incompatibility from the actual queued account, persists
+a terminal record, and consumes exactly that head. There is no caller-selected
+skip reason. Core/discovery authority, canonical attempt PDA, revisions, policy,
+Clock, idle pipeline and explicit payer/rent limits are checked before funding.
+The target is never invoked on this path. Detail preparation cannot use it.
+
+| Reason | Observation |
+|---:|---|
+| 900 | Target is not executable, including an absent System-owned empty account |
+| 901 | Target is this harness program; recursive self-discovery is excluded |
+| 902 | Executable owner is outside the supported loader set |
+| 903 | Upgradeable program header or ProgramData pointer is malformed |
+| 904 | Correctly linked ProgramData has invalid owner, flags, size or state header |
+| 905 | Supported program or linked ProgramData lacks the required ELF prefix |
+
+A well-formed upgradeable program requires its exact referenced ProgramData.
+Omitting it, substituting another key, or adding writable/signer privileges is an
+instruction error and cannot advance the queue. An invalid header, zero/self
+ProgramData pointer, unsupported owner or nonexecutable target uses the five-role
+`probe_prep_raw` form. Self-discovery can also use that form: the target's equality
+to the executing program is sufficient and does not require loading its ProgramData.
+Ordinary supported targets still prepare a later executable probe.
+
+Phase 5 records use loader-kind `0`, zero authority/upgrade-slot fields, zero
+response length/hash and an empty reply area. The program/loader/ProgramData keys
+and observed lengths remain available as evidence. Their commitment is
+`SHA256(prefix176 || complete_target_data || complete_linked_ProgramData)`:
+
+| Prefix offset | Content |
+|---:|---|
+| 0 | `AEA-H2-REJECT1` padded to 16 bytes |
+| 16, 48, 80 | Target key, target owner, ProgramData key; 32 bytes each |
+| 112 | ProgramData owner, or zero if no ProgramData was observed |
+| 144, 152 | Target and ProgramData lengths, LE64 |
+| 160, 161 | Their executable flags, each canonical boolean |
+| 162–167 | Zero padding |
+| 168 | Reason code, LE64 |
+
+After System funding/allocation, the interpreter refreshes the original account
+layout and repeats classification and hashing. Changed source bytes, ownership,
+identity or flags abort before queue/record persistence. A SHA failure never becomes
+an incompatibility record. Retained digests bind observations; they do not preserve
+the full program bytes or prove fraud, malice or permanent incompatibility. A
+later registry rescan may encounter a repaired executable again.
+
+The pure plan creates three effects: provision the attempt, persist its revision-1
+terminal record, then persist the next discovery revision. The probe nonce advances,
+the head is removed, and `activeProbe` stays zero. Subsequent preparation uses a new
+PDA; [the nonce-2 CLI vector](research/probe-next-pda.json) checks that derivation.
+Compiled restart tests reload the actual disposition, prepare the next queued
+target, then invoke that target successfully under all three supported loaders.
+
+The loader envelope still caps each supplied account at 1 MiB. An oversized account
+can fail before classification and remains an unresolved discovery blocker. This
+path does not claim to handle every possible chain account. A queued key that
+collides with a protected preparation role or the fresh attempt address also
+remains unresolved: role separation and post-funding observation checks must
+still pass. Such collisions need a separately authenticated disposition path;
+relaxing those checks would allow caller-controlled skips or evidence changed by
+its own funding. Permanent record retention also grows storage with attempts;
+the explicit payer bears that cost. Autonomous budgets, oversized-account and
+role-collision handling, and retention financing remain required for sustained
+operation.
 
 ## Detail observations
 

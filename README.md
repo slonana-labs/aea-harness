@@ -39,6 +39,10 @@ Expired attempts become unresolved records. Detail attempts authenticate a retai
 list, select one advertised opcode, pin the same code version and retain their own
 reply or timeout. [Capability inventory admission](docs/CAPABILITIES.md) authenticates
 both records, matches the selected name/opcode and persists an immutable typed claim.
+Within the bounded account envelope, missing or incompatible queue heads receive
+[retained observations](docs/PROBING.md#incompatible-queue-heads) and discovery
+continues without invoking them. Oversized accounts and collisions with protected
+account roles or the fresh attempt address remain separate handling gaps.
 
 The [bounded JSON parser](docs/JSON.md) validates description syntax, Unicode,
 decoded-key uniqueness and exact integers without allocation. The

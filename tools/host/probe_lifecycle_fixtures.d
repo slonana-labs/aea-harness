@@ -41,6 +41,8 @@ struct ProbeFixture
     ulong prefunding;
     bool detail;
     bool capability;
+    bool rejection;
+    ulong nonce = 1;
 }
 
 struct ProbeCase
@@ -55,9 +57,11 @@ struct ProbeCase
     size_t failAt;
 }
 
-ubyte[] attemptAddress()
+ubyte[] attemptAddress(ulong nonce = 1)
 {
-    enum text = "65ccc7461be48999c3ead7d242584557bbb5bd98dbf8a5e2a8831ce0fb7c1f05";
+    assert(nonce == 1 || nonce == 2);
+    const text = nonce == 1 ? "65ccc7461be48999c3ead7d242584557bbb5bd98dbf8a5e2a8831ce0fb7c1f05"
+        : "9bcde58e46e2cc1c1d65add2ddd6a010abc74f0617e9d784579462336c1495a0";
     ubyte[] bytes = new ubyte[32];
     foreach (i; 0 .. 32)
     {
@@ -67,13 +71,13 @@ ubyte[] attemptAddress()
     return bytes;
 }
 
-ubyte[][] attemptSeeds(bool bump)
+ubyte[][] attemptSeeds(bool bump, ulong nonce = 1)
 {
     auto domain = new ubyte[16];
     domain[0 .. 12] = cast(const(ubyte)[]) "aea-h2-probe";
-    auto seeds = [domain, address(0), little(1)];
+    auto seeds = [domain, address(0), little(nonce)];
     if (bump)
-        seeds ~= [cast(ubyte) 249];
+        seeds ~= [cast(ubyte)(nonce == 1 ? 249 : 254)];
     return seeds;
 }
 
@@ -307,7 +311,7 @@ ubyte[] terminalExpected(ref const ProbeFixture f, const(ubyte)[] reply, ulong s
         auto prefix = new ubyte[128];
         prefix[0 .. 13] = cast(const(ubyte)[]) "AEA-H2-PROBE1";
         prefix[16 .. 48] = address(0);
-        writeLE(prefix, 48, 1, 8);
+        writeLE(prefix, 48, f.nonce, 8);
         if (f.detail)
         {
             prefix[56] = 1;
@@ -321,7 +325,7 @@ ubyte[] terminalExpected(ref const ProbeFixture f, const(ubyte)[] reply, ulong s
     if (f.detail)
         return bytes;
     const at = f.offsets[1];
-    writeLE(bytes, at + 20, 4, 8);
+    writeLE(bytes, at + 20, readLE(bytes, at + 20, 8) + 1, 8);
     writeLE(bytes, at + 504, 0, 8);
     const count = bytes[at + 144];
     foreach (i; 1 .. count)

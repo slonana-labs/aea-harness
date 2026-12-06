@@ -1,8 +1,8 @@
 {
-    "artifactSha256": "237111afc9f467164de494c25a0b949f133747c5b64f3cd8ac74c28bb47a4eff",
+    "artifactSha256": "506d180bf4486af770fa56ca3d4f2b1a532e6842fd7e18e618c11152b57508f4",
     "candidateCapacity": 8,
     "capabilityAdmissionImplemented": false,
-    "capturedAt": "2026-12-06T09:46:08.6273462Z",
+    "capturedAt": "2026-12-06T10:11:03.6028707Z",
     "clockAndPdaAbiHooks": true,
     "durableCursorImplemented": true,
     "fullPostimagesChecked": true,
@@ -12,7 +12,7 @@
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/discovery_test.d": "7c6e31af1e9fb1a4283fb8f84b5dd4cd5579632c334ab828e0b61a670329aed8",
-        "tools\/aea.d": "765cfc2b7c516813fbbe8def4489720c625519a5375ea8891edf66b2dc41e307",
+        "tools\/aea.d": "1f3024a6618d1206adf9f3667ae8e17439e0759fc7ceefea498ab0a5678eda2a",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/discovery_checks.d": "25125a6117a97dcf185105e82c578840ac6f2328f709cafdeaba8d2b59565c31",
