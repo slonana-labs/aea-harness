@@ -1,7 +1,7 @@
 {
-    "artifactSha256": "5a4514ff9c027ecb5d58970b0c1aa87cbd90077416b047b3e3edf1c29714cdb5",
+    "artifactSha256": "1b2d1bb63b6c5b728e8134d41d8472fa39c28f6910da7a9b4adc9d99e9af2085",
     "canonicalAdviceBytes": 672,
-    "capturedAt": "2026-12-06T14:25:52.900073Z",
+    "capturedAt": "2026-12-06T14:59:53.3223075Z",
     "inputReadOnly": true,
     "instructionCeiling": 500000,
     "liveSlonanaExecution": false,
@@ -14,12 +14,12 @@
     "runs": 4728,
     "sourceDigests": {
         "tests\/decision_test.d": "14297bfc4a96b2adfd486e3a79a6b7760da86999ae959d8989b1011cd5700d0d",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/decision_checks.d": "d9e9b633f30bce4098234f3c0ce2e6fe54dae429bbb2f08e6841eb86878a93c5",
         "tools\/host\/decision_fixtures.d": "2dc18ca1d87e6ef67b1c28e14b87ddb0d824bbd7aa4a51a80001bcf46287d0a4",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
-        "tools\/host\/mcp_fixtures.d": "64bda94d55eb4e1a59f35018209937a65bfb5c9a88307818132a5252d617790e",
+        "tools\/host\/mcp_fixtures.d": "94755006f68e2cc8d375fe4430911b288fdc9a9b0af13bccf79e6793e0253563",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
     "stackFill": [

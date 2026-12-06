@@ -1,0 +1,37 @@
+{
+    "cliSha256": "5d6a29bb3d7ab2ab80474419532e9b16b7c3bae3a6b903fcd9c0b86c6c294119",
+    "cliVersion": "slonana-cli v0.1.9305-slon\nbuild: dev (the release key will not sign this binary)",
+    "networkUsed": false,
+    "profile": "Independent offline decision PDA vectors; not bank execution evidence",
+    "vectors": [
+        {
+            "address": "3C93AzhykeMbHxZWP5mAhdASt3vkq1iDcnDN1fe5cQro",
+            "bump": 255,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-decision",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+                "hex:0100000000000000"
+            ],
+            "hex": "2091d9c97b9e0baa461be94f3b132c4822a3cb3297ddaa8120115b1fa88827dc",
+            "sequence": 1
+        },
+        {
+            "address": "41qqaVvEwcQViiRQ1moeW24K2g3iN7F12wETPY2kxVcn",
+            "bump": 253,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-decision",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+                "hex:0600000000000000"
+            ],
+            "hex": "2cca4814ba90dbdb059d3dda02d65aa20b22290c9388ec47b438a5519562d2b3",
+            "sequence": 6
+        }
+    ],
+    "walletUsed": false
+}

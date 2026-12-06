@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "ce7d549c0a355f47a9ad151518e0fd4f1cd5c4186f2cabc7f5e8aaae5221f5f2",
+    "artifactSha256": "480557822e774f245947815e8bc259d7bc1f625182f12c25ea51c15bb51893e9",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_intent_entry.d"
     ],
     "inspection": {
-        "bytes": 1140504,
+        "bytes": 1145656,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -22,33 +22,34 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 1053600
+        "textBytes": 1058728
     },
     "profile": "Retained question codecs, authenticated reload and pure Core-bound plans; synthetic account context, no public admission or funding",
     "sourceDigests": {
         "probes\/oracle_intent_entry.d": "321af321f630914f1f695bceee99c8c72cb0d543c5ad93d4bc3557688dde62f9",
         "source\/aea\/account_layout.d": "e9c9a434112ab7f08cd79cc020379bbbd5563854d5bf27aa856e0164ec5859ef",
-        "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
+        "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
+        "source\/aea\/decision_format.d": "cbc994ba3d48565e562b4fd2b4f3a1fbbb9eef252e85292f3dfc27ace7a52ebf",
         "source\/aea\/handler.d": "e50a085cb66ed357b69a1bd015d943fa69c0e024a28c6cfc0c71a1c777fff7ce",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/oracle_action.d": "a91afaf41ae923cecd8384131a62d44b9a4d1c3fa02ab2fa6bf37ada559d6200",
+        "source\/aea\/oracle_action.d": "b2c985dbe83d873015a3bff4a37a1a802d12dbfdf75f0c42582e54c43ba92ab1",
         "source\/aea\/oracle_close.d": "aea6c6d3c320c84ea5da9706fccbcfb93e05dd8afc5e8fb3a0a93977770bd40a",
-        "source\/aea\/oracle_intent.d": "06495f428a6ba685f3c844cd055b8f45289dc0e2468f39f6dcac38d719bc010e",
-        "source\/aea\/oracle_intent_hash.d": "e129f13d7912635faabc4d83ec2f4ed2f51940da52f24328b3387d3a8587b655",
-        "source\/aea\/oracle_intent_record.d": "7a63a6ea10855108f7f3cfc5c839e0042e9f87863297c1a1632740c06242a0e0",
+        "source\/aea\/oracle_intent.d": "e3c96265a0e59399a20cf1811908211850dd621b47f19173252879daf6423592",
+        "source\/aea\/oracle_intent_hash.d": "0c79c524888dd8dcfd4fdaeaccfed96a748a2656c4f3715fa776d79984444f48",
+        "source\/aea\/oracle_intent_record.d": "2420f2dfe06b56098423846da1ffca38548500081639731accbab29a18cd98c6",
         "source\/aea\/oracle_keys.d": "a7841665fc948b95bd87a1e5f80ed5ca0f252d4bc9ce11d59890ed16bad22d5c",
         "source\/aea\/oracle_request.d": "2a3b9f01e8169aed72c3aec02baf57f85ec25338fc8d20da6be52b268b9cd92f",
         "source\/aea\/oracle_response.d": "5fea21089ddb7e389b01ae74d6462b3dd4ff67fd5f39503751ce5efb29510502",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
-        "source\/aea\/snapshot.d": "081f965bb12f1c8db81162d85f60436d3843d057ad256c7bf65d82bf8cad3d18",
+        "source\/aea\/snapshot.d": "01ef60bdbba2e875f653faa14005ec3acb2d64ed3df73fae37988bfa5669ebf6",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

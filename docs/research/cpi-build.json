@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "2bebb3789b3fe7958a640a211fe6b4301854c0d5a07ae42a47523511ad181466",
+    "artifactSha256": "4ee058ab04d9c5b6fd96f7cdac8bb8a321027c99b9823d398cd1153fa2beffb4",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/cpi_entry.d"
     ],
     "inspection": {
-        "bytes": 151264,
+        "bytes": 151296,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -21,19 +21,19 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 142560
+        "textBytes": 142592
     },
     "profile": "C ABI probe; no custody or live-runtime attestation",
     "sourceDigests": {
         "probes\/cpi_entry.d": "2075c73d9ab756c23699f98e5504989f15c5a4f58d911ed69d0f5e4f1c634b53",
         "source\/aea\/account_layout.d": "e9c9a434112ab7f08cd79cc020379bbbd5563854d5bf27aa856e0164ec5859ef",
-        "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
+        "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

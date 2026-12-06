@@ -245,7 +245,7 @@ every decoded field, binding failures and role aliases. The historical
 across interpreter/JIT for the byte-identical artifact at commit `3feabac`.
 
 The [D build receipt](research/d-protocol-build.json) identifies the 52,208-byte ELF.
-The observed maximum was 24,975 VM instructions, with zero heap. This is a corpus
+The observed maximum was 24,978 VM instructions, with zero heap. This is a corpus
 measurement, not a worst-case proof, chain CU estimate or fee quote. The 1 MiB
 account and 8,192-byte instruction cap fixture is tested natively; its maximum
 resource use has not been measured on Slonana.

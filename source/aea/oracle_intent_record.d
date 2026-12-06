@@ -5,6 +5,7 @@ import aea.bytes;
 import aea.oracle_intent;
 import aea.oracle_response : OracleDisposition;
 import aea.state : allZero;
+import aea.decision_format;
 
 @safe pure nothrow @nogc:
 
@@ -38,7 +39,7 @@ package(aea) void oracleIntentHeaderBytes(ref const OracleIntent state, ref ubyt
     output[] = 0;
     static foreach (i, ch; "AEAHARN2")
         output[i] = ch;
-    output[8] = 1;
+    output[8] = 2;
     output[10] = 9;
     output[12] = 64;
     put!4(output[], 16, oracleIntentBytes - 64);
@@ -51,10 +52,12 @@ package(aea) void oracleIntentHeaderBytes(ref const OracleIntent state, ref ubyt
     output[544] = state.phase;
     output[545] = state.disposition;
     output[546] = state.outcome;
+    output[547] = state.decisionFormat;
     put!2(output[], 548, state.httpStatus);
     put!2(output[], 550, state.requestLength);
     put!4(output[], 552, state.received);
     put!4(output[], 556, state.total);
+    put!8(output[], 560, state.maximumDecisionDebit);
 }
 
 private bool overlaps(const(ubyte)[] a, const(ubyte)[] b) @trusted
@@ -108,10 +111,12 @@ OracleIntentStatus decodeOracleIntent(const(ubyte)[] bytes, ref OracleIntentView
     state.phase = cast(OracleIntentPhase) bytes[544];
     state.disposition = cast(OracleDisposition) bytes[545];
     state.outcome = bytes[546];
+    state.decisionFormat = cast(DecisionFormat) bytes[547];
     state.httpStatus = cast(ushort) get!2(bytes, 548);
     state.requestLength = cast(ushort) get!2(bytes, 550);
     state.received = cast(uint) get!4(bytes, 552);
     state.total = cast(uint) get!4(bytes, 556);
+    state.maximumDecisionDebit = get!8(bytes, 560);
     if (state.requestLength > oracleWireLimit)
         return OracleIntentStatus.shape;
     const wire = bytes[oracleIntentHeader .. oracleIntentHeader + state.requestLength];
@@ -148,6 +153,8 @@ private bool legalTransition(ref const OracleIntent before, ref const OracleInte
 
 private bool immutableHeader(const(ubyte)[] before, const(ubyte)[] next)
 {
+    if (before[547] != next[547] || !equalBytes(before[560 .. 568], next[560 .. 568]))
+        return false;
     if (!equalBytes(before[28 .. 352], next[28 .. 352]))
         return false;
     if (!equalBytes(before[416 .. 456], next[416 .. 456]))

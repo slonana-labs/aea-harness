@@ -8,10 +8,12 @@ to spend, sign, invoke a program or establish a claim about the world.
 The [canonical advice codec](../source/aea/decision_codec.d) and
 [retained record codec](../source/aea/decision_record.d) preserve those values
 independently of response storage. Invalid answers can instead produce immutable
-rejection evidence with no accessible advice. These codecs execute in native and
-compiled SBF tests. **Public consumption, funded decision-account creation,
-profile authentication and subsequent policy admission are not integrated yet.**
-The harness still refuses cleanup of usable advice before its deadline.
+rejection evidence with no accessible advice. `consume_infer` authenticates a ready
+native response, provisions the canonical decision account, retains the answer or
+its parse rejection, closes the response and settles the exact expenses. The
+controller commits the response format and storage cap when preparing the request.
+**Autonomous profile selection and subsequent policy admission remain separate work.**
+`cleanup_infer` continues to reject ready responses; it cannot discard timely advice.
 
 ```mermaid
 flowchart TD
@@ -23,10 +25,88 @@ flowchart TD
     Result -->|No| Rejected["Rejection code; no advice"]
     Owned --> Record["Canonical retained record with question and response identity"]
     Rejected --> Record
-    Record -. Public integration required .-> Close["Close, reconcile capital and archive atomically"]
+    Record --> Close["Close response, drain purse and settle expenses atomically"]
+    Close --> Archive["Separate permissionless archive"]
     Owned -. Separate admission required .-> Policy["Current capability, goal, economics and authority checks"]
     Policy --> Action["New bounded action plan"]
 ```
+
+## Public consumption and custody
+
+`consume_infer` uses wallet opcode `09` or its eight-byte FNV name selector. The
+wallet wire is 28 bytes: opcode, version `1`, payload length `24`, and three
+little-endian u64 revisions for Core, Action journal and Question. No instruction
+field supplies a parser, response body, timestamp, expense or funding limit.
+
+| Position | Account | Required privilege |
+|---|---|---|
+| 0 | Core | Writable |
+| 1 | Action | Writable |
+| 2 | Question | Writable |
+| 3 | Canonical treasury | Writable, empty System account |
+| 4 | Canonical oracle purse | Writable, empty System account |
+| 5 | Reconciled receipt page | Readonly |
+| 6 | Native response | Writable, native oracle owner |
+| 7 | Fresh decision PDA | Writable, empty System account |
+
+All eight accounts are distinct, nonexecutable and nonsigners. Only the treasury,
+decision and purse PDAs sign their respective internal operations. The decision
+address derives from `aea-h2-decision`, the Core key, the action sequence as eight
+little-endian bytes, and the canonical bump under this harness program.
+
+The interpreter reads Clock and Rent, authenticates the action snapshot and
+question commitments, then verifies the native response identity, request,
+fulfillment and received-body hash. Only a ready response at or before the
+inclusive action deadline can be consumed. Pending, failed, expired and stale
+responses do not become decision records through this endpoint. Failed/expired/
+stale recovery uses `cleanup_infer`; pending expiry needs the native Expire path.
+
+The decision account holds 1,024 bytes. Its treasury debit is the rent-exempt
+minimum minus any existing prefunding, floored at zero. That actual debit must
+fit the controller-committed decision storage cap and preserve the treasury's
+reserve floor. Provisioning uses System Transfer only when needed, then Allocate
+and Assign. Prefunding is donated capital, never revenue. A zero storage cap
+requires sufficient prefunding; a changed rent rate cannot enlarge the cap.
+
+```mermaid
+sequenceDiagram
+    participant R as Any relayer
+    participant H as Harness
+    participant S as System program
+    participant O as Native oracle
+    participant D as Decision PDA
+    R->>H: consume_infer(revisions, eight accounts)
+    H->>H: Authenticate commitments, Clock and native response
+    H->>H: Decode committed format into owned advice or rejection
+    H->>S: Fund shortfall, Allocate 1024, Assign
+    H->>H: Verify funding and protected account postconditions
+    H->>O: Close with purse PDA signer
+    O-->>H: Exact response refund to purse
+    H->>S: Transfer entire purse to treasury
+    H->>H: Verify release, costs and state transition
+    H->>D: Publish immutable advice or rejection record
+    H->>H: Publish Closed question and terminal Core/Action
+```
+
+No decision or terminal account state is published until every fallible operation
+has succeeded. The decision allocation stays zero during CPIs. Failure after a CPI
+returns an error and requires runtime transaction rollback; the local VM tests
+expose intermediate effects and cannot prove bank rollback. Closing can erase the
+response body because the decision has already been copied into owned staging
+storage. The stored body hash remains evidence of the authenticated bytes.
+
+The Action's completion commitment is SHA-256 over three slices: an 80-byte prefix
+(`AEA-H2-CONSUME1` padded to 16 bytes, program key, decision key), the ordinary
+32-byte terminal-question hash, and the exact 1,024-byte decision record. Settlement
+charges question storage, native registry top-up, oracle fee and actual decision
+storage debit. Refunds and purse donations never count as earnings. Paused agents
+can finish this cost-only operation without authorizing a new action.
+
+The decision record is immutable. Repeating consumption fails on the occupied
+record or terminal question, even with refreshed revision arguments. Archiving
+the Action is a separate transaction. Retaining a `call`, `offer` or swarm proposal
+does not execute it: subsequent admission must recheck current policy, executable
+identity, capability membership, economics and authority, and prevent reuse.
 
 ## Request identity without a circular prompt
 
@@ -121,9 +201,8 @@ profile, not a heuristic search.
 The response format must be committed before Request and authenticated during
 consumption. A public caller must not choose a format and thereby force valid
 advice into the rejection path. The codec's format parameter is an internal
-trusted-profile input; it is not a proposed public argument. Profile creation,
-authentication, endpoint entitlement and prompt construction remain integration
-work.
+input loaded from the authenticated question. Autonomous profile creation and
+selection, endpoint entitlement and prompt construction remain integration work.
 
 ## Canonical advice bytes
 
@@ -191,6 +270,10 @@ candidate membership, deadlines, solvency and complete account roles.
 | 1165 | Invalid reason text |
 | 1166 | Unsupported or mismatched response representation |
 | 1167 | Noncanonical advice/retained record or invalid metadata |
+| 1168 | Decision commitment hashing failure |
+| 1169 | Response/question is not eligible for decision consumption |
+| 1170 | Consumption is outside the admitted time or phase |
+| 1171 | Decision funding or settlement exceeds its budget |
 
 The [JSON statuses](JSON.md#evidence-and-admission-work) remain distinct for
 syntax, Unicode, duplicate keys and parser resource limits. Failed decoding
@@ -201,11 +284,31 @@ replaces previous success; no stale proposal remains accessible through a result
 bytes, preserve all input and output guards, and verify owned lifetime after
 overwriting source JSON. The [compiled probe](../probes/decision_entry.d) is a
 test ABI with synthetic expected bindings and metadata. It is not registered as
-a public consumer or an authorization endpoint. Native response authentication,
-live persistence and actual-bank atomicity remain separate evidence requirements.
+a public consumer or an authorization endpoint. The public lifecycle is exercised
+separately through `consume_infer`; live persistence and actual-bank atomicity
+remain separate evidence requirements.
 
 The native suite passes 3,296 checks. Compiled verification passes 4,728 runs with
 both zero and `0xa5` stack fill, complete output/input comparison and no CPI. The
 maximum is 235,309 VM instructions under a 500,000 test ceiling; this is not a
 chain CU or fee quote. [Build](research/decision-build.json) and
 [execution](research/decision-execution.json) receipts bind the source and artifact.
+
+The [public consumption receipt](research/oracle-consume-execution.json) records
+7,888 compiled-harness checks using 20 actual preparation/submission pairs and
+independently modeled native fulfillment. It includes 1,776 archives and rejected
+fresh-revision replays, both selector forms and stack fills, all five modes,
+all five proposal kinds, malformed answers, prefunding, exact and insufficient
+storage caps, reserve-floor boundaries, counter exhaustion and failures at all
+68 observed hash positions and five CPI positions. Every success and failure
+compares the full loader envelope, including intermediate CPI effects on failure.
+
+Sixteen maximum-answer cases combine a full five-receipt history with 1,024
+decoded bytes, sixteen arguments or 224 owned argument bytes, and, for the quoted
+profile, 4,096 outer bytes with extensive Unicode escapes. The observed maximum
+is 1,057,708 VM instructions under a dedicated 1,250,000 test ceiling. Existing
+request-submission and cleanup ceilings remain 500,000 and 750,000 respectively.
+These limits are test interpreter budgets, not actual chain CU measurements.
+[Independent offline PDA vectors](research/decision-pdas.json) bind sequences
+one and six. Native fulfillment, System execution and bank rollback still need
+actual-runtime verification.

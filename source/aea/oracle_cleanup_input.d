@@ -5,7 +5,12 @@ import aea.account_layout;
 import aea.action_record;
 import aea.bytes;
 import aea.cpi;
-import aea.creation : sol_try_find_program_address;
+import aea.creation : sol_try_find_program_address, sol_get_rent_sysvar;
+import aea.creation_policy : creationRent;
+import aea.decision;
+import aea.decision_record;
+import aea.oracle_consumption;
+import aea.oracle_funding;
 import aea.handler;
 import aea.hashing;
 import aea.loader;
@@ -47,10 +52,18 @@ private struct Context
     OracleIntentView question;
     OracleClosePermit permit;
     OracleCloseReceipt predicted;
-    ubyte[32][7] hashes;
+    ubyte[32][8] hashes;
     ubyte[32] instructionHash;
-    ulong[7] rentEpochs;
+    ulong[8] rentEpochs;
     ulong slot, questionRevision, treasuryBalance;
+    Consumption[] consumption;
+    bool funding;
+}
+
+private struct Consumption
+{
+    ubyte[decisionRecordBytes] record;
+    OracleFunding provision;
 }
 
 @safe pure nothrow @nogc
@@ -74,11 +87,11 @@ private void data(const(ubyte)[] bytes, ref const Context context, size_t index,
 private ulong roles(const(ubyte)[] bytes, ref const Context context)
 {
     ref const Frame frame = context.layout.original;
-    if (frame.count != 7)
+    if (frame.count != (context.consumption.length ? 8 : 7))
         return OracleCleanupStatus.binding;
     ubyte[32] native;
     oracleProgramKey(native);
-    foreach (i; 0 .. 7)
+    foreach (i; 0 .. frame.count)
     {
         ref const AccountView account = frame.accounts[i];
         if (account.canonicalIndex != i || account.executable)
@@ -97,6 +110,7 @@ private ulong roles(const(ubyte)[] bytes, ref const Context context)
             break;
         case 3:
         case 4:
+        case 7:
             if (!allZero(owner) || account.dataLength != 0)
                 return OracleCleanupStatus.binding;
             break;
@@ -144,7 +158,7 @@ private ulong load(const(ubyte)[] bytes, ref Context context) @system nothrow @n
     if (receipts != ReceiptStatus.ok)
         return cast(ulong) receipts;
     context.treasuryBalance = number!8(bytes, context.layout.original.accounts[3].lamportsOffset);
-    foreach (i; 0 .. 7)
+    foreach (i; 0 .. context.layout.original.count)
         context.rentEpochs[i] = number!8(bytes, context.layout.original.accounts[i].rentOffset);
     return reconcileReceipts(context.state, head);
 }
@@ -154,7 +168,7 @@ private ulong command(const(ubyte)[] bytes, ref Context context) @system nothrow
     ref const Frame frame = context.layout.original;
     CommandView selected;
     if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], selected) || selected
-            .opcode != 0x3e)
+            .opcode != (context.consumption.length ? 9 : 0x3e))
         return OracleCleanupStatus.shape;
     const wire = selected.wire;
     if (wire.length != 28 || wire[1] != 1 || number!2(wire, 2) != 24)
@@ -212,12 +226,12 @@ private bool protect(const(ubyte)[] bytes, ref Context context, bool compare) @s
     if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
         return false;
     ubyte[32] digest;
-    foreach (i; 0 .. 7)
+    foreach (i; 0 .. frame.count)
     {
         ref const AccountView account = frame.accounts[i];
         if (number!8(bytes, account.rentOffset) != context.rentEpochs[i])
             return false;
-        if (i == 3 || i == 4 || i == 6)
+        if (i == 3 || (context.funding ? i == 7 : (i == 4 || i == 6)))
             continue;
         const input = HashInput(bytes[account.recordOffset .. account.dataOffset],
                 bytes[account.dataOffset .. account.dataOffset + account.dataLength], null);
@@ -300,6 +314,9 @@ private ulong persist(ubyte[] bytes, ref const Context context, ref const Oracle
     // Every proof and encoding passed. No fallible operation follows this write.
     copyBytes(core[], bytes[frame.accounts[0].dataOffset .. frame.accounts[0].dataOffset + coreBytes]);
     copyBytes(action[], bytes[frame.accounts[1].dataOffset .. frame.accounts[1].dataOffset + actionRecordBytes]);
+    if (context.consumption.length)
+        copyBytes(context.consumption[0].record[], bytes[frame.accounts[7].dataOffset .. frame
+                .accounts[7].dataOffset + decisionRecordBytes]);
     return 0;
 }
 
@@ -312,6 +329,15 @@ private ulong finish(ubyte[] bytes, ref const Context context, ref const OracleI
     if (candidate.settlement.received != 0)
         return OracleCleanupStatus.postcondition;
     Instruction verified = candidate;
+    if (context.consumption.length)
+    {
+        const debit = context.consumption[0].provision.debit;
+        if (verified.settlement.spent > context.state.journal.maximumDebit)
+            return DecisionStatus.budget;
+        if (debit > context.state.journal.maximumDebit - verified.settlement.spent)
+            return DecisionStatus.budget;
+        verified.settlement.spent += debit;
+    }
     verified.settlement.resourcesReleased = true;
     verified.settlementVerified = verified.recoveryVerified = true;
     Result!(Plan!AgentState) result;
@@ -328,6 +354,8 @@ private ulong settle(ubyte[] bytes, ref const Context context, ref const Plan!Or
     terminal.state = plan.state;
     ubyte[32] commitment;
     if (!oracleTerminalHash(terminal, context.layout.program, commitment))
+        return OracleCleanupStatus.hash;
+    if (context.consumption.length && !consumeHash(context, commitment))
         return OracleCleanupStatus.hash;
     Result!Instruction result;
     oracleIntentSettlement(context.state.core, context.state.journal, terminal, commitment, result);
@@ -397,6 +425,12 @@ private ulong execute(ubyte[] bytes, ref Context context, ref const Plan!OracleI
 {
     if (plan.effectCount != 1 || plan.effects[0] != Fx(FxTag.persistOracleIntent, 3, 2))
         return OracleCleanupStatus.postcondition;
+    if (context.consumption.length)
+    {
+        const funded = provision(bytes, context);
+        if (funded != 0)
+            return funded;
+    }
     if (!protect(bytes, context, false))
         return OracleCleanupStatus.hash;
     Result!OracleCloseReceipt result;
@@ -428,7 +462,8 @@ pragma(inline, false)
 private ulong preview(ubyte[] bytes, ref Context context, ref const OracleObservation observation)
 @system nothrow @nogc
 {
-    const checked = recoverable(observation.disposition);
+    const checked = context.consumption.length ? retain(bytes, context, observation) : recoverable(
+            observation.disposition);
     if (checked != 0)
         return checked;
     context.predicted = OracleCloseReceipt.init;
@@ -525,8 +560,119 @@ private ulong question(ubyte[] bytes, ref Context context) @system nothrow @nogc
 ulong runOracleCleanupInstruction(ubyte[] bytes) @system nothrow @nogc
 {
     Context context = void;
+    context.consumption = null;
+    context.funding = false;
+    return start(bytes, context);
+}
+
+private ulong start(ubyte[] bytes, ref Context context) @system nothrow @nogc
+{
     auto status = load(bytes, context);
     if (status == 0)
         status = command(bytes, context);
     return status == 0 ? question(bytes, context) : status;
+}
+
+/// Permissionless ready-response consumption using only controller-committed policy.
+ulong runOracleConsumeInstruction(ubyte[] bytes) @system nothrow @nogc
+{
+    Context context = void;
+    context.funding = false;
+    return consumeStart(bytes, context);
+}
+
+pragma(inline, false)
+private ulong consumeStart(ubyte[] bytes, ref Context context) @system nothrow @nogc
+{
+    Consumption[1] consumption = void;
+    consumption[0].provision = OracleFunding.init;
+    context.consumption = consumption[];
+    return start(bytes, context);
+}
+
+private bool consumeHash(ref const Context context, ref ubyte[32] commitment) @system nothrow @nogc
+{
+    ubyte[80] prefix;
+    static foreach (i, ch; "AEA-H2-CONSUME1")
+        prefix[i] = ch;
+    copyBytes(context.layout.program[], prefix[16 .. 48]);
+    copyBytes(context.layout.keys[7][], prefix[48 .. 80]);
+    const terminal = commitment;
+    const input = HashInput(prefix[], terminal[], context.consumption[0].record[]);
+    return hashParts(input, commitment);
+}
+
+private ulong quote(ubyte[] bytes, ref Context context) @system nothrow @nogc
+{
+    ref OracleFunding funding = context.consumption[0].provision;
+    if (!derive!("aea-h2-decision", true)(context, 7, funding.question))
+        return OracleCleanupStatus.address;
+    if (!derive!("aea-h2-vault", false)(context, 3, funding.treasury))
+        return OracleCleanupStatus.address;
+    ubyte[24] rent;
+    if (sol_get_rent_sysvar(rent.ptr) != 0 || number!8(rent[], 8) != 0x4000000000000000UL)
+        return DecisionStatus.budget;
+    ulong minimum;
+    if (!creationRent(decisionRecordBytes, number!8(rent[], 0), minimum))
+        return DecisionStatus.budget;
+    funding.questionBalance = number!8(bytes, context.layout.original.accounts[7].lamportsOffset);
+    funding.treasuryBalance = context.treasuryBalance;
+    funding.questionRentEpoch = context.rentEpochs[7];
+    funding.treasuryRentEpoch = context.rentEpochs[3];
+    funding.debit = minimum > funding.questionBalance ? minimum - funding.questionBalance : 0;
+    if (funding.debit > context.question.state.maximumDecisionDebit || funding.debit > funding
+            .treasuryBalance)
+        return DecisionStatus.budget;
+    if (funding.treasuryBalance - funding.debit < context.state.core.reserveFloor)
+        return DecisionStatus.budget;
+    return 0;
+}
+
+pragma(inline, false)
+private ulong retain(ubyte[] bytes, ref Context context, ref const OracleObservation observation)
+@system nothrow @nogc
+{
+    if (observation.disposition != OracleDisposition.ready)
+        return DecisionStatus.phase;
+    if (context.state.core.phase != Phase.prepared || context.slot > context.question.state
+            .deadlineSlot)
+        return DecisionStatus.temporal;
+    const quoted = quote(bytes, context);
+    if (quoted != 0)
+        return quoted;
+    DecisionMeta meta;
+    ref const OracleIntent question = context.question.state;
+    static foreach (field; ["agent", "journal", "response", "policy", "profile"])
+        __traits(getMember, meta, field) = __traits(getMember, question, field);
+    meta.question = context.layout.keys[2];
+    meta.questionId = question.id;
+    meta.bodyHash = observation.digest;
+    meta.nonce = question.sequence;
+    meta.policyEpoch = question.policyEpoch;
+    meta.retainedSlot = context.slot;
+    meta.fulfilledSlot = observation.fulfilledSlot;
+    meta.storageDebit = context.consumption[0].provision.debit;
+    meta.format = question.decisionFormat;
+    Result!RetainedDecision result;
+    retainOracleAdvice(question, observation, meta, result);
+    return result.match!((ref const SlonError error) => error.detail,
+            (ref const RetainedDecision record) {
+        return cast(ulong) encodeRetainedDecision(record, context.consumption[0].record[]);
+    });
+}
+
+private ulong provision(ubyte[] bytes, ref Context context) @system nothrow @nogc
+{
+    context.funding = true;
+    if (!protect(bytes, context, false))
+        return OracleCleanupStatus.hash;
+    const funded = fundOracleRecord!(7, decisionRecordBytes)(bytes, context.layout, context
+            .consumption[0].provision);
+    if (funded != 0)
+        return funded;
+    if (!protect(bytes, context, true))
+        return OracleCleanupStatus.postcondition;
+    context.treasuryBalance -= context.consumption[0].provision.debit;
+    context.funding = false;
+    return 0;
 }

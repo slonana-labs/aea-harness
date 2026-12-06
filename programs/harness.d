@@ -47,6 +47,15 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
     case 5:
     case 6:
         return runReadActionInstruction(bytes);
+    default:
+        return oracleOrMaintenance(bytes, command.opcode);
+    }
+}
+
+private ulong oracleOrMaintenance(ubyte[] bytes, ubyte opcode) @system nothrow @nogc
+{
+    switch (opcode)
+    {
     case 8:
         return runOraclePrepareInstruction(bytes);
     case 0x0e:
@@ -55,6 +64,8 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runOracleIssueInstruction(bytes);
     case 0x3e:
         return runOracleCleanupInstruction(bytes);
+    case 9:
+        return runOracleConsumeInstruction(bytes);
     default:
         return runPersistedInstruction(bytes);
     }

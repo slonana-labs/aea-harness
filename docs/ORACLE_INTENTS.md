@@ -76,16 +76,17 @@ allocation must fit the native 10,240-byte growth bound.
 
 | Offset | Bytes | Content |
 |---:|---:|---|
-| 0 | 64 | `AEAHARN2`, schema 1, kind 9, header size 64, payload size 6,080, revision at 20, agent at 28 |
+| 0 | 64 | `AEAHARN2`, schema 2, kind 9, header size 64, payload size 6,080, revision at 20, agent at 28 |
 | 64 | 288 | Journal, purse, response, policy, profile, candidates, request hash, action intent hash, question ID |
 | 352 | 64 | Body hash and fulfiller |
 | 416 | 40 | Sequence, policy epoch, prepared slot, earliest slot, deadline slot |
 | 456 | 88 | Request/close/fulfillment slots, storage debit, response rent, registry top-up, Request debit, Close refund, opening/closing purse balances, purse funding |
 | 544 | 3 | Phase, response disposition, transport outcome |
-| 547 | 1 | Reserved zero |
+| 547 | 1 | Committed decision format: object 0, quoted object 1 |
 | 548 | 4 | HTTP status and request length, each u16 |
 | 552 | 8 | Received and total body lengths, each u32 |
-| 560 | 16 | Reserved zero |
+| 560 | 8 | Maximum decision-storage debit, u64 |
+| 568 | 8 | Reserved zero |
 | 576 | Variable | Exact Request wire, followed by zero padding to 6,144 |
 
 The full encoder requires nonoverlapping source and output. Existing accounts
@@ -99,7 +100,7 @@ Three SHA-256 commitments use zero-padded 16-byte ASCII domains:
 | Commitment | Domain | Ordered input after domain |
 |---|---|---|
 | Request hash | `AEA-H2-ORACLE1` | Exact Request wire |
-| Question ID | `AEA-H2-QUESTION1` | Program; agent, journal, purse, response, policy, profile, candidates, request hash, intent hash; sequence, epoch, prepared/earliest/deadline slots, storage debit; Request wire |
+| Question ID | `AEA-H2-QUESTION2` | Program; agent, journal, purse, response, policy, profile, candidates, request hash, intent hash; sequence, epoch, prepared/earliest/deadline slots, storage debit; format u8, maximum decision debit u64; Request wire |
 | Terminal hash | `AEA-H2-ORCDONE1` | Program, canonical 576-byte terminal header, Request wire |
 
 The ID excludes itself and mutable progress, remaining stable through Request
@@ -143,7 +144,7 @@ or arbitrary executable can substitute for the native target.
 | Verifier | Zero-padded `AEA-H2-ORACLE-RESULT1` marker |
 | Output commitment | Domain-separated hash of exact native Request wire |
 | Dependencies | Candidate-set commitment |
-| Arguments | Exactly 40 bytes: storage debit LE64 and expected response key |
+| Arguments | Exactly 49 bytes: storage debit LE64, expected response key, decision format u8 and decision-storage cap LE64 |
 | Return length/minimum output | Zero; Request acceptance is verified from native account postconditions |
 
 The question account cannot alias any protected or callee role. The pure compiler
@@ -195,13 +196,13 @@ performs the three bounded System operations and verifies their postconditions.
 | 6 | Controller | Signer, readonly | Exact Core admin; wallet or program-signing multisig PDA |
 | 7 | Native response | Readonly | System-owned, empty, zero balance; address derived from purse and nonce |
 
-The wallet wire has a 118-byte header followed by the exact native Request:
+The wallet wire has a 127-byte header followed by the exact native Request:
 
 | Offset | Bytes | Field |
 |---:|---:|---|
 | 0 | 1 | Opcode `08` |
-| 1 | 1 | Version `1` |
-| 2 | 2 | Payload length: `114 + request_length` |
+| 1 | 1 | Version `2` |
+| 2 | 2 | Payload length: `123 + request_length` |
 | 4 | 8 | Expected Core revision |
 | 12 | 8 | Expected Journal revision |
 | 20 | 8 | Action deadline slot |
@@ -210,11 +211,19 @@ The wallet wire has a 118-byte header followed by the exact native Request:
 | 44 | 8 | Separate maximum question-storage debit |
 | 52 | 32 | Controller-approved provider/profile commitment |
 | 84 | 32 | Candidate-set commitment |
-| 116 | 2 | Request wire length, at most 4,740 |
-| 118 | Variable | Exact native Request wire; no callback |
+| 116 | 1 | Decision response format: object 0, quoted object 1 |
+| 117 | 8 | Maximum decision-storage debit |
+| 125 | 2 | Request wire length, at most 4,740 |
+| 127 | Variable | Exact native Request wire; no callback |
 
 Integers are little-endian. The agent selector replaces the first byte with eight
 bytes; remaining fields keep their order. Revisions are compare-and-swap guards.
+Question schema 1 and preparation wire version 1 are rejected. These are
+predeployment format changes, not a migration of live accounts. The native-oracle
+snapshot now has 49 argument bytes: storage debit u64, response key32, format u8,
+and decision-storage cap u64. Both commitments bind the format and cap; public
+consumption cannot override them. The maximum irreversible debit reserves room
+for question storage, oracle fee, registry top-up and the decision-storage cap.
 The wire bound is a program input limit, not proof that the largest request fits
 one wallet transaction. Actual transaction and controller-CPI delivery limits
 must be measured before enabling a request size in a deployed profile.
@@ -485,9 +494,9 @@ question and its terminal commitment.
 A failure after either CPI requires bank transaction rollback. The local test
 machine deliberately exposes those intermediate external effects on failure and
 checks that no terminal question/Core/action is published. It does not claim to
-prove bank rollback. Usable-decision consumption and retention remain separate
-work; this cleanup instruction cannot silently discard usable advice before its
-deadline.
+prove bank rollback. Ready decisions use
+[`consume_infer`](DECISIONS.md#public-consumption-and-custody); this cleanup
+instruction cannot silently discard usable advice before its deadline.
 
 | Status | Meaning |
 |---:|---|
@@ -560,17 +569,17 @@ bytes actually written by one invocation into the next. The
 Unexpected CPI or address-derivation syscalls fail. This is local VM evidence,
 not actual-bank execution or public account authorization.
 
-The native suite records 49,608 checks. Compiled coverage records 284 executions,
-including 32 restart steps under both stack fills, with a maximum of 216,699 VM
+The native suite records 49,610 checks. Compiled coverage records 288 executions,
+including 32 restart steps under both stack fills, with a maximum of 218,512 VM
 instructions against a 500,000 ceiling. These are interpreter instruction counts,
 not measured chain CU or fee quotes.
 
 The separate [public preparation receipt](research/oracle-prepare-execution.json)
 covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SHA
-hooks. Its 664 executions include 64 reload/replay checks, both selector forms,
+hooks. Its 672 executions include 64 reload/replay checks, both selector forms,
 wallet and multisig controllers, maximum requests, prefunding, all observed hash
 failure positions, admission failures and corrupted CPI postimages. The maximum
-is 472,003 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+is 475,369 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
 Successful runs compare every serialized account byte with independent expected
 records; failures compare with the exact prepublication CPI effects. These hooks
 do not establish actual bank rollback or native Request execution.
@@ -584,7 +593,7 @@ includes maximum requests, prefunded storage, later donations, cleanup after the
 mandate ends, revision exhaustion, all seven observed hash-failure positions,
 PDA substitution, recomputed hostile question hashes and a canonical Pending
 question. Every failure preserves the complete input; every success matches an
-independently constructed postimage. The maximum is 342,676 VM instructions
+independently constructed postimage. The maximum is 317,837 VM instructions
 under a 500,000 ceiling, with no recovery CPI. Actual bank execution remains
 unverified.
 
@@ -596,7 +605,7 @@ prefunded purses, the exact address-comparison boundary, deadline equality,
 paused modes, all 44 observed hash-failure positions and hostile CPI mutations.
 Failures compare the entire input with the exact intermediate external effects;
 success compares the complete input with an independent Pending postimage.
-The maximum is 499,041 VM instructions under the unchanged 500,000 ceiling.
+The maximum is 474,937 VM instructions under the unchanged 500,000 ceiling.
 System and native-oracle behavior are syscall hooks, not actual-bank execution.
 
 The [issued-request cleanup receipt](research/oracle-cleanup-execution.json)
@@ -610,7 +619,7 @@ last slot; these are not six consecutive public prepare/issue cycles. Terminal
 native fulfillment and expiry are fixture states, not executed native handlers.
 The test machine checks exact Close/System ABI, corrupts account state after
 either CPI, and verifies complete intermediate effects on failure, including
-revision exhaustion after resource release. The maximum is 650,398 VM instructions
+revision exhaustion after resource release. The maximum is 627,508 VM instructions
 and 48 hash calls under a separate 750,000 cleanup ceiling. Preparation and
 submission retain their 500,000 ceilings. Actual syscall CU, bank rollback,
 transaction delivery limits and external native Expire remain live release gates.

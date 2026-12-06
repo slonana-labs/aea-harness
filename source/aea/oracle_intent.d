@@ -9,6 +9,7 @@ import aea.oracle_response;
 import aea.protocol;
 import aea.slonad;
 import aea.state;
+import aea.decision_format;
 
 @safe pure nothrow @nogc:
 
@@ -45,6 +46,8 @@ struct OracleIntent
     ulong requestedSlot, closedSlot, fulfilledSlot, storageDebit;
     ulong responseRent, registryTopup, requestDebit, closeRefund;
     ulong purseOpeningBalance, purseClosingBalance, purseFunding;
+    ulong maximumDecisionDebit;
+    DecisionFormat decisionFormat;
     OracleIntentPhase phase;
     OracleDisposition disposition;
     ubyte outcome;
@@ -245,6 +248,8 @@ private OracleIntentStatus closedShape(ref const OracleIntent state, ref const O
 /// Structural validation only. Request/id/body hashes require authenticated IO.
 OracleIntentStatus validateOracleIntent(ref const OracleIntent state, const(ubyte)[] wire)
 {
+    if (state.decisionFormat > DecisionFormat.quotedObject)
+        return OracleIntentStatus.shape;
     if (wire.length != state.requestLength || wire.length > oracleWireLimit)
         return OracleIntentStatus.shape;
     OracleRequest request;
@@ -298,6 +303,8 @@ private OracleIntentStatus budget(ref const Journal journal, ref const OracleInt
     decodeOracle(view.wire, request);
     const remaining = journal.maximumDebit - state.storageDebit;
     if (request.fee > remaining || state.registryTopup > remaining - request.fee)
+        return OracleIntentStatus.budget;
+    if (state.maximumDecisionDebit > remaining - request.fee - state.registryTopup)
         return OracleIntentStatus.budget;
     if (noFunding(state))
         return OracleIntentStatus.ok;

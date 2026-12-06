@@ -256,7 +256,7 @@ private size_t rejectionChecks()
         assert((decodeOracleIntent(bytes, view) == OracleIntentStatus.ok) == (tag == 1));
         ++checks;
     }
-    foreach (size_t at; [0, 9, 11, 14, 60, 547, 560, 6143])
+    foreach (size_t at; [0, 9, 11, 14, 60, 568, 575, 6143])
     {
         auto bytes = oracleIntentFixture();
         bytes[at] ^= 1;
@@ -265,7 +265,7 @@ private size_t rejectionChecks()
         ++checks;
     }
     foreach (size_t at; [
-        28, 64, 96, 128, 160, 192, 224, 256, 288, 320, 416, 424, 432, 440, 448, 480, 600
+        28, 64, 96, 128, 160, 192, 224, 256, 288, 320, 416, 424, 432, 440, 448, 480, 547, 560, 600
     ])
     {
         auto bytes = oracleIntentFixture();
@@ -453,7 +453,8 @@ private size_t boundQuestionChecks()
         proposal.program = program;
         proposal.question = question;
         static foreach (field; [
-            "purse", "response", "profile", "candidates", "requestHash", "storageDebit"
+            "purse", "response", "profile", "candidates", "requestHash", "storageDebit",
+            "decisionFormat", "maximumDecisionDebit"
         ])
             __traits(getMember, proposal, field) = __traits(getMember, prepared.state, field);
         proposal.slot = 100;

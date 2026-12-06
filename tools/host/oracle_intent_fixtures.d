@@ -25,11 +25,12 @@ ubyte[] questionWireHash(const(ubyte)[] wire)
 
 ubyte[] questionIdentity(const(ubyte)[] record, const(ubyte)[] program = null)
 {
-    auto prefix = domain("AEA-H2-QUESTION1") ~ (program.length ? program : key(42))
+    auto prefix = domain("AEA-H2-QUESTION2") ~ (program.length ? program : key(42))
         ~ record[28 .. 60] ~ record[64 .. 320];
     foreach (size_t at; [416, 424, 432, 440, 448, 480])
         prefix ~= record[at .. at + 8];
-    assert(prefix.length == 384);
+    prefix ~= [record[547]] ~ record[560 .. 568];
+    assert(prefix.length == 393);
     const length = cast(size_t) readLE(record, 550, 2);
     return sha256Of(prefix ~ record[576 .. 576 + length]).dup;
 }
@@ -47,7 +48,7 @@ ubyte[] oracleIntentFixture(ubyte phase = 1, bool maximum = false)
     const wire = oracleIntentWire(maximum);
     auto record = new ubyte[6144];
     record[0 .. 8] = cast(const(ubyte)[]) "AEAHARN2";
-    record[8] = 1;
+    record[8] = 2;
     record[10] = 9;
     record[12] = 64;
     writeLE(record, 16, 6080, 4);
@@ -258,7 +259,7 @@ OracleIntentCase[] oracleIntentCases()
         reject(unavailable, 1022);
         cases ~= unavailable;
     }
-    foreach (size_t at; [0, 9, 11, 14, 60, 547, 560, 6143])
+    foreach (size_t at; [0, 9, 11, 14, 60, 568, 575, 6143])
     {
         auto corrupt = oracleIntentFixture();
         corrupt[at] ^= 1;
@@ -266,7 +267,7 @@ OracleIntentCase[] oracleIntentCases()
         reject(test, 1020);
         cases ~= test;
     }
-    foreach (size_t at; [28, 64, 96, 128, 160, 192, 224, 256, 288, 320, 480, 600])
+    foreach (size_t at; [28, 64, 96, 128, 160, 192, 224, 256, 288, 320, 480, 547, 560, 600])
     {
         auto corrupt = oracleIntentFixture();
         corrupt[at] ^= 1;
@@ -312,7 +313,7 @@ ubyte[] oracleActionFixture(bool maximum = false)
     bytes[8] = 1;
     bytes[10] = 2;
     bytes[11] = 3;
-    bytes[12] = 40;
+    bytes[12] = 49;
     bytes[16 .. 48] = key(42);
     bytes[48 .. 80] = key(1);
     bytes[80 .. 112] = key(4);

@@ -228,6 +228,8 @@ void archiveExpected(ref AccountFixture fixture, ulong sequence = 1)
 
 private bool hasPublicHandler(uint opcode)
 {
+    if (opcode >= 0x30 && opcode <= 0x3e)
+        return true;
     switch (opcode)
     {
     case 0x00:
@@ -237,24 +239,10 @@ private bool hasPublicHandler(uint opcode)
     case 0x04:
     case 0x07:
     case 0x08:
+    case 0x09:
     case 0x0b:
     case 0x0e:
-    case 0x3d:
-    case 0x3e:
     case 0x0f:
-    case 0x30:
-    case 0x31:
-    case 0x32:
-    case 0x33:
-    case 0x34:
-    case 0x35:
-    case 0x36:
-    case 0x37:
-    case 0x38:
-    case 0x39:
-    case 0x3a:
-    case 0x3b:
-    case 0x3c:
     case 5:
     case 6:
         return true;

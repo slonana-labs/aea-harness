@@ -89,9 +89,10 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `detail_run_raw` | `3b` | Detail run roles without ProgramData, for legacy loaders | `1 / 25`, operation `4` |
 | `cap_admit` | `3c` | Core/parent list readonly; fresh capability writable; detail readonly; payer signer/writable | `1 / 32` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
-| `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `1 / 114 + request_length` |
+| `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `2 / 123 + request_length` |
 | `issue_infer` | `3d` | Core/action readonly; question/treasury/purse writable; receipts readonly; native registry/response writable; no signer | `1 / 24` |
 | `cleanup_infer` | `3e` | Core/action/question/treasury/purse/response writable; receipts readonly; no signer | `1 / 24` |
+| `consume_infer` | `09` | Core/action/question/treasury/purse/response/decision writable; receipts readonly; no signer | `1 / 24` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `abandon_infer` | `0e` | Core/action/question writable; receipts/treasury readonly; no signer | `1 / 24` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
@@ -138,6 +139,10 @@ cancel a Pending request. [`cleanup_infer`](ORACLE_INTENTS.md#issued-request-cle
 handles failed, native-expired or stale issued requests: authenticate terminal
 evidence, Close, drain the purse to the treasury and settle expenses. It preserves
 usable advice and requires external native Expire for overdue pending responses.
+[`consume_infer`](DECISIONS.md#public-consumption-and-custody) retains a ready
+response as owned advice or parse-rejection evidence before Close. Preparation
+commits its response format and storage cap. Consumption provisions the decision
+PDA, drains the purse and settles exact costs; it does not execute model proposals.
 
 No descriptor advertises paid tool execution,
 disputes or swarms before those instructions exist. `coordinate` currently performs maintenance;

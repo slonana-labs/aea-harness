@@ -28,6 +28,7 @@ import host.oracle_prepare_checks;
 import host.oracle_abandon_checks;
 import host.oracle_issue_checks;
 import host.oracle_cleanup_checks;
+import host.oracle_consume_checks;
 import host.decision_checks;
 import host.style;
 import std.stdio : writeln, stderr;
@@ -283,6 +284,8 @@ void buildSbf(Tools t)
             "source/aea/oracle_abandon_input.d",
             "source/aea/oracle_issue_input.d",
             "source/aea/oracle_cleanup_input.d",
+            "source/aea/oracle_consumption.d", "source/aea/decision.d", "source/aea/decision_values.d",
+            "source/aea/decision_codec.d", "source/aea/decision_record.d",
             "source/aea/oracle_funding.d", "source/aea/oracle_action.d",
             "source/aea/oracle_intent.d", "source/aea/oracle_intent_hash.d",
             "source/aea/oracle_intent_record.d", "source/aea/oracle_response.d",
@@ -345,6 +348,8 @@ void buildSbf(Tools t)
         ];
         if (name.startsWith("oracle"))
             sources = oracleSources(name);
+        if (sources.canFind("source/aea/decision.d") || sources.canFind("source/aea/oracle_intent.d"))
+            sources ~= "source/aea/decision_format.d";
         if (sources.canFind("source/aea/snapshot.d") || sources.canFind("source/aea/oracle_request.d"))
             sources ~= "source/aea/oracle_keys.d";
         sources ~= [
@@ -701,6 +706,8 @@ void vmChecks(Tools t)
     cleanup["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_cleanup_checks.d",
         "tools/host/oracle_cleanup_fixtures.d", "tools/host/oracle_abandon_fixtures.d",
+        "tools/host/oracle_consume_fixtures.d", "tools/host/decision_fixtures.d",
+        "docs/research/decision-pdas.json",
         "tools/host/oracle_issue_checks.d", "tools/host/oracle_issue_fixtures.d",
         "tools/host/oracle_prepare_checks.d", "tools/host/oracle_prepare_fixtures.d",
         "tools/host/oracle_intent_fixtures.d", "tools/host/oracle_fixtures.d",
@@ -711,6 +718,18 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle-cleanup-execution.json", cleanup);
     writeln(toJSON(cleanup, true));
+    auto consumed = oracleConsumeChecks();
+    consumed["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    consumed["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    auto consumeSources = cleanup["sourceDigests"].object;
+    foreach (file, hash; digests([
+        "tools/host/oracle_consume_checks.d", "tools/host/oracle_consume_fixtures.d",
+        "tools/host/decision_fixtures.d", "docs/research/decision-pdas.json"
+    ]).object)
+        consumeSources[file] = hash;
+    consumed["sourceDigests"] = JSONValue(consumeSources);
+    save("build/sbf/oracle-consume-execution.json", consumed);
+    writeln(toJSON(consumed, true));
 }
 
 JSONValue runCorpus(string name)

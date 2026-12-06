@@ -334,7 +334,7 @@ those costs and authorizing that transition remain the durable interpreter's job
 
 [Native tests](../tests/oracle_test.d) perform 21,581 checks. The
 [compiled test receipt](research/oracle-execution.json) records 682 executions
-under both stack fills, with a maximum of 53,425 VM instructions against the
+under both stack fills, with a maximum of 53,729 VM instructions against the
 300,000 ceiling. Together they exercise independent layouts, all state bytes,
 exact boundaries, every truncation
 of the maximum record, role and request substitution, partial replies, HTTP 402,
@@ -367,7 +367,7 @@ canonical harness purse derivation, public admission or durable question storage
 The 124 executions cover both stack fills, exact-cap admission, a registry with
 1,023 existing entries, the full 10,240-byte fresh response allocation, a valid
 partial response substituted for a fresh one, and each commitment syscall failure.
-The maximum is 97,736 VM instructions against a 500,000 test ceiling.
+The maximum is 98,163 VM instructions against a 500,000 test ceiling.
 
 The [Close build](research/oracle_close-build.json) and
 [Close execution receipt](research/oracle_close-execution.json) cover 110 executions
@@ -376,7 +376,7 @@ pending at and after expiry, maximum record size, all nine account slots, zero
 refund, donations, exact balance overflow boundaries, malformed roles, invalid
 body hashes, each commitment syscall failure and malicious post-CPI account
 changes. Erasing all old response bytes during the Close hook leaves the owned
-terminal evidence intact. The maximum is 84,420 VM instructions against a 500,000
+terminal evidence intact. The maximum is 84,799 VM instructions against a 500,000
 test ceiling. Synthetic intent and PDA hooks remain explicit; no test receipt
 claims live refund settlement or bank rollback.
 
@@ -388,8 +388,10 @@ Public submission funds the exact canonical purse shortfall and verifies Request
 CPI before publishing Pending. Public cleanup closes failed, native-expired or
 stale responses, verifies the entire purse transfer to the fixed treasury and
 settles costs without crediting returned capital as revenue. Usable advice is
-preserved. Autonomous admission, durable consumption exactly once and typed
-decision retention through the [owned advice codecs](DECISIONS.md) remain required.
+preserved. Public [`consume_infer`](DECISIONS.md#public-consumption-and-custody)
+retains ready advice or parse-rejection evidence, funds its canonical record and
+settles costs with Close. Repeated consumption is rejected. Autonomous admission
+of the resulting proposal remains required.
 Pending expiry cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be

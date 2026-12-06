@@ -24,6 +24,7 @@ import aea.slonad;
 import aea.snapshot;
 import aea.snapshot_hash;
 import aea.state;
+import aea.decision_format;
 
 enum OraclePrepareStatus : ulong
 {
@@ -156,10 +157,10 @@ private ulong command(const(ubyte)[] bytes, ref Context context)
             .opcode != 8)
         return OraclePrepareStatus.shape;
     const wire = selected.wire;
-    if (wire.length < 118 || wire[1] != 1 || number!2(wire, 2) + 4 != wire.length)
+    if (wire.length < 127 || wire[1] != 2 || number!2(wire, 2) + 4 != wire.length)
         return OraclePrepareStatus.shape;
-    const length = number!2(wire, 116);
-    if (length > oracleWireLimit || length + 118 != wire.length)
+    const length = number!2(wire, 125);
+    if (length > oracleWireLimit || length + 127 != wire.length)
         return OraclePrepareStatus.shape;
     if (number!8(wire, 4) != context.before.core.revision || number!8(wire, 12) != context.before
             .journal.revision)
@@ -175,7 +176,9 @@ private ulong command(const(ubyte)[] bytes, ref Context context)
     proposal.maximumLocked = number!8(wire, 36);
     copyBytes(wire[52 .. 84], proposal.profile[]);
     copyBytes(wire[84 .. 116], proposal.candidates[]);
-    proposal.wire = wire[118 .. $];
+    proposal.decisionFormat = cast(DecisionFormat) wire[116];
+    proposal.maximumDecisionDebit = number!8(wire, 117);
+    proposal.wire = wire[127 .. $];
     context.funding = OracleFunding.init;
     context.funding.questionBalance = number!8(bytes, frame.accounts[2].lamportsOffset);
     context.funding.treasuryBalance = number!8(bytes, frame.accounts[3].lamportsOffset);

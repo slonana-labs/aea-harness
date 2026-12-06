@@ -21,6 +21,7 @@ string parameterType(string name)
     switch (name)
     {
     case "version":
+    case "response_format":
     case "operation":
     case "ordinal":
     case "account_count":
@@ -67,6 +68,9 @@ string[] parameterNames(size_t i)
 
 private string[] instructionParameters(ubyte opcode)
 {
+    auto oracle = oracleParameters(opcode);
+    if (oracle.length)
+        return oracle;
     string[] policy = [
         "reserve_floor", "action_cap", "window_cap", "window_slots",
         "last_admission", "mandate_end"
@@ -75,28 +79,6 @@ private string[] instructionParameters(ubyte opcode)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcode)
     {
-    case 0x3e:
-        return [
-            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
-            "response_w"
-        ] ~ revisions ~ ["question_revision"];
-    case 0x3d:
-        return [
-            "core_r", "action_r", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
-            "oracle_registry_w", "response_w"
-        ] ~ revisions ~ ["question_revision"];
-    case 0x0e:
-        return ["core_w", "action_w", "question_w", "receipts_r", "treasury_r"]
-            ~ revisions ~ ["question_revision"];
-    case 8:
-        return [
-            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_r", "receipts_r",
-            "admin_s", "response_r"
-        ] ~
-            revisions ~ [
-                "deadline", "maximum_debit", "maximum_locked", "storage_cap", "profile_hash",
-                "candidates_hash", "request_length", "request"
-        ];
     case 5:
         return [
             "core_w", "action_w", "receipts_r", "treasury_r", "capability_r", "target_r",
@@ -136,6 +118,43 @@ private string[] instructionParameters(ubyte opcode)
                     opcode == 0x31 ? ["interval"] : []);
     default:
         return accounts ~ revisions;
+    }
+}
+
+private string[] oracleParameters(ubyte opcode)
+{
+    string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
+    switch (opcode)
+    {
+    case 9:
+        return [
+            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
+            "response_w", "decision_w"
+        ] ~ revisions ~ ["question_revision"];
+    case 0x3e:
+        return [
+            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
+            "response_w"
+        ] ~ revisions ~ ["question_revision"];
+    case 0x3d:
+        return [
+            "core_r", "action_r", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
+            "oracle_registry_w", "response_w"
+        ] ~ revisions ~ ["question_revision"];
+    case 0x0e:
+        return ["core_w", "action_w", "question_w", "receipts_r", "treasury_r"] ~ revisions ~ [
+            "question_revision"
+        ];
+    case 8:
+        return [
+            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_r", "receipts_r",
+            "admin_s", "response_r"
+        ] ~ revisions ~ [
+            "deadline", "maximum_debit", "maximum_locked", "storage_cap", "profile_hash",
+            "candidates_hash", "response_format", "decision_storage_cap", "request_length", "request"
+        ];
+    default:
+        return null;
     }
 }
 

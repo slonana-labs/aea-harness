@@ -145,7 +145,7 @@ implementation; the VM inspects all three syscall slices and preserves the entir
 input envelope under zero and `0xa5` stack fills.
 
 The native suite passes 2,136 checks; compiled execution passes 4,266 cases.
-The maximum is 11,969 VM instructions under the unchanged 200,000 ceiling.
+The maximum is 11,987 VM instructions under the unchanged 200,000 ceiling.
 Host SHA work is outside that instruction count, so it is not a chain compute-unit
 quote. [Build](research/executable-build.json) and
 [execution](research/executable-execution.json) receipts bind these results to

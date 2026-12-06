@@ -354,7 +354,9 @@ private SnapshotStatus nativeOracleAccount(ref const SnapshotView view, size_t i
     case 2:
         const(ubyte)[] arguments;
         view.arguments(arguments);
-        if (arguments.length != 40 || !equalBytes(key, arguments[8 .. 40]) || !allZero(owner))
+        if (arguments.length != 49 || !equalBytes(key, arguments[8 .. 40]) || !allZero(owner))
+            return SnapshotStatus.permissions;
+        if (arguments[40] > 1)
             return SnapshotStatus.permissions;
         break;
     default:

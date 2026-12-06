@@ -8,6 +8,7 @@ import aea.json;
 import aea.json_unicode;
 import aea.slonad;
 import aea.state : allZero;
+public import aea.decision_format;
 
 @safe pure nothrow @nogc:
 
@@ -36,13 +37,6 @@ enum DecisionKind : ubyte
     inspect,
     offer,
     proposeSwarm,
-}
-
-/// A profile selects one exact representation; no heuristic content search.
-enum DecisionFormat : ubyte
-{
-    object,
-    quotedObject,
 }
 
 struct DecisionBinding

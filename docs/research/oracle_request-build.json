@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "d724c5b55ec3d8d50dc7491390074b77a1d77d172e82d1924243b2a6e3d4dabf",
+    "artifactSha256": "7c4aaf849750e92cc5dcb7fe177c6865b7dd441d7a3715c7f69a435667821a97",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_request_entry.d"
     ],
     "inspection": {
-        "bytes": 446624,
+        "bytes": 446656,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -22,13 +22,13 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 408032
+        "textBytes": 408064
     },
     "profile": "Capped native Request CPI with exact funding postconditions; synthetic permission, no public admission or durable intent",
     "sourceDigests": {
         "probes\/oracle_request_entry.d": "082c190a96379fa896bf48598c98077f81a831adea41009ddb4ca4103d88e0e8",
         "source\/aea\/account_layout.d": "e9c9a434112ab7f08cd79cc020379bbbd5563854d5bf27aa856e0164ec5859ef",
-        "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
+        "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
@@ -40,7 +40,7 @@
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
         "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

@@ -12,6 +12,7 @@ import aea.slonad;
 import aea.snapshot;
 import aea.snapshot_hash;
 import aea.state;
+import aea.decision_format;
 
 enum OracleActionStatus : ulong
 {
@@ -28,6 +29,8 @@ struct OracleProposal
 {
     ubyte[32] program, purse, question, response, profile, candidates, requestHash;
     ulong slot, deadline, maximumDebit, maximumLocked, storageDebit;
+    ulong maximumDecisionDebit;
+    DecisionFormat decisionFormat;
     const(ubyte)[] wire;
 }
 
@@ -85,6 +88,8 @@ private void clearHalf(ubyte[] bytes)
 @safe pure nothrow @nogc
 private OracleActionStatus proposalShape(ref const Core core, ref const OracleProposal proposal)
 {
+    if (proposal.decisionFormat > DecisionFormat.quotedObject)
+        return OracleActionStatus.profile;
     if (validateCore(core) != StateStatus.ok || core.phase != Phase.idle || core.mode != Mode.active)
         return OracleActionStatus.binding;
     if (proposal.slot == ulong.max || proposal.deadline <= proposal.slot)
@@ -102,6 +107,8 @@ private OracleActionStatus proposalShape(ref const Core core, ref const OraclePr
         return OracleActionStatus.budget;
     if (proposal.storageDebit > proposal.maximumDebit || request.fee > proposal.maximumDebit - proposal
             .storageDebit)
+        return OracleActionStatus.budget;
+    if (proposal.maximumDecisionDebit > proposal.maximumDebit - proposal.storageDebit - request.fee)
         return OracleActionStatus.budget;
     static foreach (name; [
         "program", "purse", "question", "response", "profile", "candidates", "requestHash"
@@ -129,7 +136,7 @@ OracleActionStatus compileOracleSnapshot(ref const Core core, ref const OraclePr
     output[8] = 1;
     output[10] = CallProfile.nativeOracle;
     output[11] = 3;
-    output[12] = 40;
+    output[12] = 49;
     copyBytes(proposal.program[], output[16 .. 48]);
     copyBytes(core.agent[], output[48 .. 80]);
     copyBytes(core.journal[], output[80 .. 112]);
@@ -163,6 +170,8 @@ OracleActionStatus compileOracleSnapshot(ref const Core core, ref const OraclePr
     output[744] = 1;
     put64(output, 824, proposal.storageDebit);
     copyBytes(proposal.response[], output[832 .. 864]);
+    output[864] = proposal.decisionFormat;
+    put64(output, 865, proposal.maximumDecisionDebit);
     SnapshotView view;
     if (inspectSnapshot(output, view) != SnapshotStatus.ok)
         return OracleActionStatus.shape;
@@ -226,6 +235,9 @@ private OracleActionStatus bindQuestion(ref const SnapshotView snapshot,
     snapshot.arguments(arguments);
     if (number(arguments, 0) != view.state.storageDebit || !equalBytes(arguments[8 .. 40], view.state
             .response[]))
+        return OracleActionStatus.binding;
+    if (arguments[40] != view.state.decisionFormat || number(arguments, 41) != view.state
+            .maximumDecisionDebit)
         return OracleActionStatus.binding;
     return OracleActionStatus.ok;
 }
@@ -317,6 +329,8 @@ private ulong constructQuestion(ref const OracleActionContext context,
     snapshot.arguments(arguments);
     state.storageDebit = number(arguments, 0);
     copyBytes(arguments[8 .. 40], state.response[]);
+    state.decisionFormat = cast(DecisionFormat) arguments[40];
+    state.maximumDecisionDebit = number(arguments, 41);
     static foreach (name; [
         "sequence", "policyEpoch", "preparedSlot", "earliestSlot", "deadlineSlot"
     ])

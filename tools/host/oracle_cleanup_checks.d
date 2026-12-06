@@ -8,6 +8,7 @@ import host.oracle_issue_checks : executeOracleIssue;
 import host.oracle_prepare_fixtures;
 import host.oracle_issue_fixtures;
 import host.oracle_cleanup_fixtures;
+import host.oracle_consume_fixtures;
 import host.oracle_abandon_fixtures;
 import host.oracle_fixtures : oracleOwner;
 import host.elf;
@@ -19,7 +20,7 @@ import std.exception : enforce;
 import std.file : read;
 import std.json : JSONValue, parseJSON;
 
-private enum Fault
+package(host) enum Fault
 {
     none,
     clock,
@@ -33,9 +34,11 @@ private enum Fault
     account,
     instruction,
     rentEpoch,
+    rent,
+    threshold,
 }
 
-private class Machine
+package(host) class Machine
 {
     OracleCleanupFixture f;
     Fault fault;
@@ -76,10 +79,22 @@ private class Machine
 
     private size_t seedRole(ulong pointer, ulong count, MemoryAccess memory, bool bump)
     {
-        foreach (target; [2, 3, 4])
+        foreach (target; [2, 3, 4, 7])
         {
+            if (target == 7 && !f.consume)
+                continue;
             auto expected = oracleSeeds(target, bump);
-            if (target == 2)
+            if (target == 7)
+            {
+                expected = [
+                    (cast(const(ubyte)[]) "aea-h2-decision").dup,
+                    f.bytes[f.offsets[0] - 80 .. f.offsets[0] - 48].dup,
+                    little(readLE(f.bytes, f.offsets[0] + 288, 8))
+                ];
+                if (bump)
+                    expected ~= [cast(ubyte)(readLE(f.bytes, f.offsets[0] + 288, 8) == 6 ? 253 : 255)];
+            }
+            else if (target == 2)
             {
                 const sequence = readLE(f.bytes, f.offsets[0] + 288, 8);
                 expected[2] = little(sequence);
@@ -120,20 +135,24 @@ private class Machine
             if (++finds == position && fault == Fault.find)
                 return 7;
             const sequence = readLE(f.bytes, f.offsets[0] + 288, 8);
-            memory(args[4], 1, true)[0] = cast(ubyte)(target == 2 ? (sequence == 6 ? 253 : 255) : 254);
+            memory(args[4], 1, true)[0] = cast(ubyte)(target == 2 || target == 7 ? (sequence == 6 ? 253 : 255) : 254);
         }
         else if (++derives == position && fault == Fault.derive)
             return 7;
-        memory(args[3], 32, true)[] = target == 2
-            ? cleanupQuestion(readLE(f.bytes, f.offsets[0] + 288, 8)) : oraclePda(target);
+        if (target == 7)
+            memory(args[3], 32, true)[] = decisionPda(readLE(f.bytes, f.offsets[0] + 288, 8));
+        else
+            memory(args[3], 32, true)[] = target == 2
+                ? cleanupQuestion(readLE(f.bytes, f.offsets[0] + 288, 8)) : oraclePda(target);
         return 0;
     }
 
     private void infos(const(ulong)[] args, MemoryAccess memory)
     {
-        enforce(args[2] == 7, "all seven captured AccountInfos");
-        const values = memory(args[1], 7 * 56, false);
-        foreach (i, at; f.offsets)
+        const count = f.consume ? 8 : 7;
+        enforce(args[2] == count, "all captured AccountInfos");
+        const values = memory(args[1], count * 56, false);
+        foreach (i, at; f.offsets[0 .. count])
         {
             enforce(readLE(values, i * 56, 8) == inputBase + at - 80, "info key pointer");
             enforce(readLE(values, i * 56 + 8, 8) == inputBase + at - 16, "info balance pointer");
@@ -194,8 +213,12 @@ private class Machine
 
     private ulong invoke(const(ulong)[] args, MemoryAccess memory)
     {
-        const native = ++invokes == 1;
-        enforce(invokes <= 2, "Close then exactly one purse transfer");
+        ++invokes;
+        const fundingCalls = f.consume ? (f.decisionDebit ? 3 : 2) : 0;
+        if (invokes <= fundingCalls)
+            return fund(args, memory);
+        const native = invokes == fundingCalls + 1;
+        enforce(invokes <= fundingCalls + 2, "Close then exactly one purse transfer");
         const ix = memory(args[0], 40, false);
         enforce(memory(readLE(ix, 0, 8), 32, false) == (native ? oracleOwner() : key(0)), "pinned CPI target");
         infos(args, memory);
@@ -245,9 +268,71 @@ private class Machine
             output[] = 0;
             writeLE(output, 0, f.slot, 8);
             return fault == Fault.clock ? 7 : 0;
+        case "sol_get_rent_sysvar":
+            auto rent = memory(args[0], 24, true);
+            rent[] = 0;
+            writeLE(rent, 0, 35, 8);
+            writeLE(rent, 8, fault == Fault.threshold ? 0 : 0x4000000000000000UL, 8);
+            return fault == Fault.rent ? 7 : 0;
         default:
             throw new Exception("unexpected cleanup syscall " ~ name);
         }
+    }
+
+    private void fundEffect(ubyte[] bytes, size_t operation)
+    {
+        const d = f.offsets[7], t = f.offsets[3];
+        switch (operation)
+        {
+        case 0:
+            writeLE(bytes, d - 16, readLE(f.bytes, d - 16, 8) + f.decisionDebit, 8);
+            writeLE(bytes, t - 16, readLE(f.bytes, t - 16, 8) - f.decisionDebit, 8);
+            break;
+        case 1:
+            writeLE(bytes, d - 8, 1024, 8);
+            break;
+        case 2:
+            bytes[d - 48 .. d - 16] = key(42);
+            break;
+        default:
+            assert(false);
+        }
+    }
+
+    private ulong fund(const(ulong)[] args, MemoryAccess memory)
+    {
+        const operation = invokes - 1 + (f.decisionDebit ? 0 : 1);
+        const ix = memory(args[0], 40, false);
+        enforce(memory(readLE(ix, 0, 8), 32, false) == key(0), "System provisioning only");
+        infos(args, memory);
+        const size_t[] indices = operation == 0 ? [3, 7] : [7];
+        enforce(readLE(ix, 16, 8) == indices.length, "exact funding metas");
+        const metas = memory(readLE(ix, 8, 8), indices.length * 16, false);
+        foreach (i, index; indices)
+        {
+            const at = f.offsets[index];
+            enforce(memory(readLE(metas, i * 16, 8), 32, false) == f.bytes[at - 80 .. at - 48], "funding key");
+            enforce(metas[i * 16 + 8] == 1 && metas[i * 16 + 9] == (i == 0 ? 1 : 0), "funding privileges");
+        }
+        const wire = operation == 0 ? little(2, 4) ~ little(f.decisionDebit) : operation == 1 ? little(
+                8, 4) ~ little(1024) : little(1, 4) ~ key(42);
+        enforce(readLE(ix, 32, 8) == wire.length, "funding wire length");
+        enforce(memory(readLE(ix, 24, 8), wire.length, false) == wire, "exact funding wire");
+        enforce(args[4] == 1, "one provisioning signer");
+        const signer = memory(args[3], 16, false);
+        const target = seedRole(readLE(signer, 0, 8), readLE(signer, 8, 8), memory, true);
+        enforce(target == indices[0], "scoped provisioning signer");
+        if (fault == Fault.invoke && invokes == position)
+            return 77;
+        auto bytes = memory(inputBase, f.bytes.length, true);
+        fundEffect(bytes, operation);
+        fundEffect(working, operation);
+        if (invokes == position)
+        {
+            corrupt(bytes);
+            corrupt(working);
+        }
+        return 0;
     }
 }
 

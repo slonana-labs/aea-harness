@@ -132,6 +132,6 @@ receipts record the measured artifact; interpreter instruction counts exclude
 chain syscall cost and are not gas quotes.
 
 The current suite covers 617 native checks and 134 compiled executions. The largest
-observed execution uses 148,999 VM instructions under the 200,000 test ceiling.
+observed execution uses 150,018 VM instructions under the 200,000 test ceiling.
 [Build](research/tool-build.json) and [execution](research/tool-execution.json)
 receipts bind the sources, compiler flags and artifact.

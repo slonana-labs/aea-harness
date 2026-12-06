@@ -45,7 +45,8 @@ struct OraclePrepareFixture
     ubyte[] bytes, expected, snapshot, question, request;
     size_t[8] offsets;
     size_t instruction;
-    ulong debit;
+    ulong debit, decisionCap;
+    ubyte format;
 }
 
 private void account(ref OraclePrepareFixture f, size_t index, const(ubyte)[] key,
@@ -79,6 +80,8 @@ private ubyte[] snapshot(ref const OraclePrepareFixture f)
     bytes[680 .. 712] = response[];
     writeLE(bytes, 824, f.debit, 8);
     bytes[832 .. 864] = response[];
+    bytes[864] = f.format;
+    writeLE(bytes, 865, f.decisionCap, 8);
     return bytes;
 }
 
@@ -95,6 +98,8 @@ private ubyte[] question(ref const OraclePrepareFixture f)
     writeLE(bytes, 432, 105, 8);
     writeLE(bytes, 440, 106, 8);
     writeLE(bytes, 480, f.debit, 8);
+    bytes[547] = f.format;
+    writeLE(bytes, 560, f.decisionCap, 8);
     bytes[576 .. 576 + f.request.length] = f.request;
     bytes[320 .. 352] = questionIdentity(bytes);
     return bytes;
@@ -128,9 +133,11 @@ private void expected(ref OraclePrepareFixture f)
 }
 
 OraclePrepareFixture oraclePrepareFixture(bool maximum = false, ulong prefunding = 0,
-        bool multisig = false, bool agent = false)
+        bool multisig = false, bool agent = false, ubyte format = 0, ulong decisionCap = 100_000)
 {
     OraclePrepareFixture f;
+    f.format = format;
+    f.decisionCap = decisionCap;
     f.bytes = little(8);
     f.debit = prefunding < questionRent ? questionRent - prefunding : 0;
     f.request = oracleIntentWire(maximum);
@@ -156,15 +163,17 @@ OraclePrepareFixture oraclePrepareFixture(bool maximum = false, ulong prefunding
     const controllerData = multisig ? controllerBytes : null;
     account(f, 6, key(2), key(multisig ? 55 : 0), controllerData, 1, 100_000);
     account(f, 7, f.snapshot[832 .. 864], key(0), null, 0, 0);
-    auto wire = new ubyte[118];
+    auto wire = new ubyte[127];
     wire[0] = 8;
-    wire[1] = 1;
-    writeLE(wire, 2, 114 + f.request.length, 2);
+    wire[1] = 2;
+    writeLE(wire, 2, 123 + f.request.length, 2);
     foreach (i, value; [1UL, 1UL, 450UL, 700_000UL, 700_000UL, questionRent])
         writeLE(wire, 4 + i * 8, value, 8);
     wire[52 .. 84] = key(11);
     wire[84 .. 116] = key(12);
-    writeLE(wire, 116, f.request.length, 2);
+    wire[116] = format;
+    writeLE(wire, 117, decisionCap, 8);
+    writeLE(wire, 125, f.request.length, 2);
     wire ~= f.request;
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(wire.length) ~ wire ~ key(42);
@@ -237,7 +246,10 @@ OraclePrepareFixture[] oraclePreparationRejections(bool agent)
     auto occupied = oraclePrepareFixture(false, 0, true, agent);
     writeLE(occupied.bytes, occupied.offsets[7] - 16, 1, 8);
     cases ~= occupied;
-    foreach (size_t offset; [1, 2, 52, 84, 119])
+    auto unknownFormat = oraclePrepareFixture(false, 0, true, agent);
+    unknownFormat.bytes[unknownFormat.instruction + (agent ? 7 : 0) + 116] = 255;
+    cases ~= unknownFormat;
+    foreach (size_t offset; [1, 2, 52, 84, 128])
     {
         auto f = oraclePrepareFixture(false, 0, true, agent);
         const at = f.instruction + (agent ? 7 : 0) + offset;

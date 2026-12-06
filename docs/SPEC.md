@@ -538,6 +538,13 @@ that same request's prompt. The model echoes its known nonce, epoch and candidat
 commitment; the authenticated retained decision binds the actual question ID and
 response digest independently of model text. Response format MUST come from an
 authenticated committed profile, never a caller-selected decoder mode.
+The controller-authorized preparation path commits the format and a separate
+decision-storage cap in both the action snapshot and question identity. Public
+`consume_infer` MUST use those commitments, authenticate the native response,
+persist canonical advice or rejection evidence before its backing bytes disappear,
+and charge only the actual decision-account funding deficit. Its completion
+commitment MUST bind both the closed question and the retained record. None of
+these operations admits the proposed next action.
 
 Stale output after a goal/policy/capability change is recorded and discarded.
 Repeated invalid output opens a provider circuit breaker and triggers backoff.

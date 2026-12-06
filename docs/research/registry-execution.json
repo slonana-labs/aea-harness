@@ -1,11 +1,11 @@
 {
-    "artifactSha256": "bc1ec10c1e047b0c47e6311195c2b284177cb8e809d258158cc0fbfd7bb1373b",
-    "capturedAt": "2026-12-06T14:25:50.5395152Z",
+    "artifactSha256": "149e41ea35ac1ffc66d0b3306c74951e0f5d1cf108963ba01eb2d533cfc391bc",
+    "capturedAt": "2026-12-06T14:59:49.9593597Z",
     "durableCursorImplemented": false,
     "executableControlProven": false,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 14134,
+    "maximum_vm_instructions": 14249,
     "runs": 1746,
     "sourceDigests": {
         ".editorconfig": "e563e5111b8db2b6a7d8e58267929963c3b0b7d52c2e13b58a27dc62ed2045ba",
@@ -13,7 +13,7 @@
         "dscanner.ini": "97ff56d70fd44341e5baa76feb8dc644330ff69291e9ce1f677050def9ab7434",
         "tests\/registry_test.d": "7f9cbc96cfade17ba39cf73afe26ae3967e0b1b0768d1636be05d2d85753de89",
         "tests\/style_test.d": "3ab617eb5bde3f0849162903d4da40ac8377a279a2b8837a5d027f5c4ea846e4",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/registry_checks.d": "96cf2c8ae79adb4769abf33f002d1720a983bbcf90ff372ed016cb3cff69ce45",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",

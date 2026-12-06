@@ -6,6 +6,10 @@ bool equalBytes(const(ubyte)[] a, const(ubyte)[] b)
 {
     if (a.length != b.length)
         return false;
+    // Two views of the same bytes are equal. Immutability across CPI needs an
+    // independently retained hash; comparing an alias cannot establish it.
+    if (a.ptr == b.ptr)
+        return true;
     uint difference;
     size_t i;
     // Bounded byte groups avoid alignment assumptions and reduce SBF loop cost.

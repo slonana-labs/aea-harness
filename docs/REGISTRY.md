@@ -275,7 +275,7 @@ authorization, cross-page coverage, executable pinning, typed
 descriptor admission and public preparation remain required for the full agent.
 
 The suite passes 873 native envelope cases and 1,746 compiled runs; the largest
-observed probe execution uses 14,134 D-VM instructions. This is local test-model
+observed probe execution uses 14,249 D-VM instructions. This is local test-model
 evidence, not a measured chain CU budget or a proof of on-chain scheduling.
 
 The separate [durable discovery suite](research/discovery-execution.json) checks

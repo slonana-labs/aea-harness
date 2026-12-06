@@ -14,7 +14,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory and controller-authorized readonly actions implemented; autonomous economic selection pending |
-| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Retained questions, controller preparation, public Request and both cleanup paths implemented; autonomous admission, decision retention and economic planning pending |
+| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Retained questions, public Request, recovery and funded decision consumption implemented; autonomous admission and economic planning pending |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
@@ -344,16 +344,17 @@ results influence future choices without corrupting authority or accounting.
   Check complete receipt history, CPI failures, erased storage and fresh-revision
   replay; keep bank rollback and external native Expire as live verification gates.
 - [ ] Authenticate autonomous provider/candidate policy admission,
-  retain a typed decision before Close and bind its subsequent admission to the
-  current policy. Expose only completed operations
+  bind retained decision admission to the current policy. Expose only completed operations
   through MCP and retain actual-bank evidence.
 - [x] Implement [strict typed advice and retained record codecs](DECISIONS.md):
   five distinct schemas, owned arguments, nonce/epoch/candidate bindings, explicit
   direct/quoted representations and rejection evidence without usable advice.
-- [ ] Authenticate the committed response profile before selecting a decoder;
-  fund and persist the canonical decision account, preserve exact question/body
-  bindings and settle its storage cost atomically with Close. A public caller
-  must not choose a format that discards usable advice as a parse failure.
+- [x] Bind response format and decision storage cap in controller-authorized
+  preparation, question identity and action snapshot. Public `consume_infer`
+  provisions the canonical decision account, retains exact question/body bindings
+  and settles actual storage cost with Close. Relayers cannot select the decoder.
+- [ ] Implement autonomous provider/profile selection with authenticated policy
+  admission; a controller-approved profile hash alone is not this policy engine.
 - [ ] Integrate current-policy invalidation, candidate membership and one-time
   decision admission; a decoded proposal alone grants no authority.
 - [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital

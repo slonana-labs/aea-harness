@@ -28,10 +28,12 @@ enum CleanupKind
 struct OracleCleanupFixture
 {
     ubyte[] bytes, closed, drained, expected;
-    size_t[7] offsets;
+    size_t[8] offsets;
     size_t instruction;
     ulong slot, refund, purseAfterClose, expense;
-    bool erase;
+    bool erase, consume;
+    ulong decisionDebit;
+    ubyte[] decision;
 }
 
 private OracleCleanupFixture copy(ref const OracleCleanupFixture old)
@@ -48,6 +50,9 @@ private OracleCleanupFixture copy(ref const OracleCleanupFixture old)
     f.purseAfterClose = old.purseAfterClose;
     f.expense = old.expense;
     f.erase = old.erase;
+    f.consume = old.consume;
+    f.decisionDebit = old.decisionDebit;
+    f.decision = old.decision.dup;
     return f;
 }
 
@@ -66,13 +71,14 @@ private void account(ref OracleCleanupFixture f, size_t role, const(ubyte)[] sav
     f.bytes[$ - 8 .. $] = saved[rent .. rent + 8];
 }
 
-private void command(ref OracleCleanupFixture f, bool agent)
+package(host) void cleanupCommand(ref OracleCleanupFixture f, bool agent)
 {
     const core = readLE(f.bytes, f.offsets[0] + 20, 8);
     const journal = readLE(f.bytes, f.offsets[1] + 84, 8);
     const question = readLE(f.bytes, f.offsets[2] + 20, 8);
-    auto wire = [cast(ubyte) 0x3e, cast(ubyte) 1] ~ little(24, 2)
-        ~ little(core) ~ little(journal) ~ little(question);
+    auto wire = [cast(ubyte)(f.consume ? 9 : 0x3e), cast(ubyte) 1] ~ little(24, 2)
+        ~ little(
+                core) ~ little(journal) ~ little(question);
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(wire.length) ~ wire ~ key(42);
     if (agent)
@@ -120,7 +126,7 @@ private void nativeTerminal(ref OracleCleanupFixture f, CleanupKind kind, ulong 
     writeLE(f.bytes, r - 16, rent + donation + (pending ? 100_000 : 0), 8);
 }
 
-private void expected(ref OracleCleanupFixture f)
+package(host) void cleanupExpected(ref OracleCleanupFixture f)
 {
     const c = f.offsets[0], a = f.offsets[1], j = a + 64, q = f.offsets[2];
     const t = f.offsets[3], p = f.offsets[4], r = f.offsets[6];
@@ -132,8 +138,17 @@ private void expected(ref OracleCleanupFixture f)
     const advance = late && !alreadyExpired ? 2 : 1;
     f.refund = readLE(f.bytes, r - 16, 8);
     f.purseAfterClose = readLE(f.bytes, p - 16, 8) + f.refund;
-    f.expense = readLE(f.bytes, q + 480, 8) + readLE(f.bytes, q + 496, 8) + (expired ? 0 : 100_000);
+    f.expense = readLE(f.bytes, q + 480, 8) + readLE(f.bytes, q + 496, 8) + (expired ? 0 : 100_000) + f
+        .decisionDebit;
     f.closed = f.bytes.dup;
+    if (f.consume)
+    {
+        const d = f.offsets[7];
+        writeLE(f.closed, d - 8, 1024, 8);
+        writeLE(f.closed, d - 16, readLE(f.bytes, d - 16, 8) + f.decisionDebit, 8);
+        f.closed[d - 48 .. d - 16] = key(42);
+        writeLE(f.closed, t - 16, readLE(f.bytes, t - 16, 8) - f.decisionDebit, 8);
+    }
     writeLE(f.closed, p - 16, f.purseAfterClose, 8);
     writeLE(f.closed, r - 16, 0, 8);
     writeLE(f.closed, r - 8, 0, 8);
@@ -141,7 +156,7 @@ private void expected(ref OracleCleanupFixture f)
         f.closed[r .. r + responseLength] = 0;
     f.drained = f.closed.dup;
     writeLE(f.drained, p - 16, 0, 8);
-    writeLE(f.drained, t - 16, readLE(f.bytes, t - 16, 8) + f.purseAfterClose, 8);
+    writeLE(f.drained, t - 16, readLE(f.closed, t - 16, 8) + f.purseAfterClose, 8);
     f.expected = f.drained.dup;
     foreach (at; [c + 20, a + 20, j + 20])
         writeLE(f.expected, at, readLE(f.bytes, at, 8) + advance, 8);
@@ -160,13 +175,23 @@ private void expected(ref OracleCleanupFixture f)
     writeLE(f.expected, q + 512, f.refund, 8);
     writeLE(f.expected, q + 528, f.purseAfterClose, 8);
     f.expected[q + 544] = 3;
-    f.expected[q + 545] = cast(ubyte)(expired ? 4 : late ? 5 : 3);
+    f.expected[q + 545] = cast(ubyte)(expired ? 4 : late ? 5 : f.consume ? 2 : 3);
     f.expected[q + 546] = record[3];
     f.expected[q + 548 .. q + 550] = record[4 .. 6];
     f.expected[q + 552 .. q + 560] = record[138 .. 146];
     f.expected[q + 352 .. q + 384] = record[146 .. 178];
     f.expected[q + 384 .. q + 416] = record[70 .. 102];
     f.expected[j + 240 .. j + 272] = questionTerminalHash(f.expected[q .. q + 6144]);
+    if (f.consume)
+    {
+        const d = f.offsets[7];
+        f.expected[d .. d + 1024] = f.decision;
+        auto prefix = new ubyte[16];
+        prefix[0 .. 15] = cast(const(ubyte)[]) "AEA-H2-CONSUME1";
+        prefix ~= key(42) ~ f.bytes[d - 80 .. d - 48];
+        f.expected[j + 240 .. j + 272] = sha256Of(prefix ~ f.expected[j + 240 .. j + 272] ~ f
+                .decision)[];
+    }
 }
 
 OracleCleanupFixture oracleCleanupFixture(ref const OracleIssueFixture issued, const(ubyte)[] saved,
@@ -200,8 +225,8 @@ OracleCleanupFixture oracleCleanupFixture(ref const OracleIssueFixture issued, c
         f.bytes[j + 272] = 2;
         writeLE(f.bytes, j + 280, 451, 8);
     }
-    command(f, agent);
-    expected(f);
+    cleanupCommand(f, agent);
+    cleanupExpected(f);
     return f;
 }
 
@@ -209,15 +234,16 @@ OracleCleanupFixture reloadOracleCleanup(ref const OracleCleanupFixture old,
         const(ubyte)[] saved, bool agent)
 {
     OracleCleanupFixture f;
-    f.bytes = little(7);
+    f.bytes = little(old.consume ? 8 : 7);
     f.slot = old.slot;
     f.erase = old.erase;
-    foreach (i; 0 .. 7)
+    f.consume = old.consume;
+    foreach (i; 0 .. (old.consume ? 8 : 7))
     {
         const at = old.offsets[i];
         account(f, i, saved, at, cast(size_t) readLE(old.bytes, at - 8, 8));
     }
-    command(f, agent);
+    cleanupCommand(f, agent);
     f.expected = f.bytes.dup;
     return f;
 }
@@ -253,7 +279,7 @@ OracleCleanupFixture resumeCleanupExpired(ref const OracleCleanupFixture old,
         merged[old.offsets[i] .. old.offsets[i] + length]
             = saved[expired.offsets[i] .. expired.offsets[i] + length];
     auto f = reloadOracleCleanup(old, merged, agent);
-    expected(f);
+    cleanupExpected(f);
     return f;
 }
 
@@ -346,7 +372,7 @@ OracleCleanupFixture cleanupWithHistory(ref const OracleCleanupFixture old, bool
     f.bytes[q - 80 .. q - 48] = cleanupQuestion(6);
     f.bytes[r - 80 .. r - 48] = response[];
     f = reloadOracleCleanup(f, f.bytes, agent);
-    expected(f);
+    cleanupExpected(f);
     return f;
 }
 

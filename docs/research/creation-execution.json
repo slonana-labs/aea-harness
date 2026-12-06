@@ -1,11 +1,11 @@
 {
     "actualBankRollbackProven": false,
-    "artifactSha256": "e173aa224f78ddf3e1d8418636be4d5440f66c3d23188c8c6bc2959e30ac25aa",
-    "capturedAt": "2026-12-06T14:25:49.9054745Z",
+    "artifactSha256": "47745cb9aa0f72cca6f3df01e224a6b58dc554f3e46cea5b4ec5bfb8881ffbe7",
+    "capturedAt": "2026-12-06T14:59:49.0585022Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
     "maximum_system_cpis": 13,
-    "maximum_vm_instructions": 389582,
+    "maximum_vm_instructions": 390622,
     "partialCpiFailureStateObserved": true,
     "pdaFixturesFromSlonanaCli": true,
     "runs": 316,
@@ -13,11 +13,11 @@
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/creation_test.d": "80e60dbc57095c0af11c3734d6b59f9ebfad71d7ab1f182a65939536b1fb23ac",
-        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
+        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
-        "tools\/host\/mcp_fixtures.d": "64bda94d55eb4e1a59f35018209937a65bfb5c9a88307818132a5252d617790e",
+        "tools\/host\/mcp_fixtures.d": "94755006f68e2cc8d375fe4430911b288fdc9a9b0af13bccf79e6793e0253563",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },

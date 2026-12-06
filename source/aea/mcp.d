@@ -14,14 +14,15 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e, 9
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
         "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
-        "execute_read", "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer"
+        "execute_read", "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer",
+        "consume_infer"
     ];
 
     ulong nameSelector(string name)
@@ -125,6 +126,10 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 9:
+                return `"core_w":"pubkey","action_w":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
+                    `"oracle_purse_w":"pubkey","receipts_r":"pubkey","response_w":"pubkey","decision_w":"pubkey",` ~
+                    revisions ~ `,"question_revision":"u64"`;
             case 0x3e:
                 return `"core_w":"pubkey","action_w":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
                     `"oracle_purse_w":"pubkey","receipts_r":"pubkey","response_w":"pubkey",` ~
@@ -143,6 +148,7 @@ private template fields(ubyte opcode)
                     `"oracle_purse_r":"pubkey","receipts_r":"pubkey","admin_s":"pubkey","response_r":"pubkey",` ~
                     revisions ~ `,"deadline":"u64","maximum_debit":"u64","maximum_locked":"u64",` ~
                     `"storage_cap":"u64","profile_hash":"pubkey","candidates_hash":"pubkey",` ~
+                    `"response_format":"u8","decision_storage_cap":"u64",` ~
                     `"request_length":"u16","request":"bytes"`;
             case 5:
                 return `"core_w":"pubkey","action_w":"pubkey","receipts_r":"pubkey","treasury_r":"pubkey",` ~
@@ -211,6 +217,10 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 9:
+                return "Retain ready advice or parse rejection at the canonical decision PDA; " ~
+                    "close response, drain purse and settle costs. v=1, payload_length=24. " ~
+                    "Format and storage cap are committed at preparation. Advice grants no execution authority.";
             case 0x3e:
                 return "Close failed, expired or stale oracle responses, return the entire purse to treasury " ~
                     "and settle expenses, including while paused. Rejects usable advice; pending needs native Expire.";
@@ -224,7 +234,7 @@ private template description(ubyte opcode)
                     "Permissionless: record exact storage expense and release the reservation for archive. No CPI.";
             case 8:
                 return "Controller reserves an oracle action and funds its retained question from treasury. " ~
-                    "v=1; request is exact native wire with no callback. " ~
+                    "v=2; exact native request, no callback; commits response format and decision storage cap. " ~
                     "No Request CPI; abandon_infer handles expiry.";
             case 5:
                 return "Controller commits a readonly call and exact result hash. v=1; reserved=0. " ~
