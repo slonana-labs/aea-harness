@@ -1,0 +1,20 @@
+{
+    "actualBankExecutionProven": false,
+    "documentation": "https:\/\/slonana.com\/docs\/programs",
+    "inspectedCommit": "707ebf047cf5994d5570ba39a960d439900f49c0",
+    "inspectedOn": "2026-12-06",
+    "observations": [
+        "Canonical Program state is tag 2 and points to a loader-owned ProgramData account.",
+        "Canonical ProgramData has tag 3, slot, authority option and a fixed 45-byte header before ELF.",
+        "Legacy v1\/v2 loaders consume the full program account as ELF.",
+        "Raw ELF compatibility paths under the upgradeable loader do not prove a canonical authority record and are unsupported by the harness identity profile.",
+        "Accounting execution selects a cache key from program, loader, executable image and verifier features; legacy simulation can use a program-ID cache before account validation.",
+        "Read-only source inspection is not proof that a public validator uses this exact account-to-dispatch path."
+    ],
+    "repository": "https:\/\/github.com\/slonana-labs\/slonana.cpp",
+    "sourceDigests": {
+        "include\/svm\/bpf_loader.h": "e1f99064e3dd941cb90a914a90a831585e3277b4d95573bb7522c94c8bee6489",
+        "src\/svm\/bank.cpp": "e2b44a360c32a405bbc6a0b6fa9a6827dba4e230752f83f64871cf641809bdfd",
+        "src\/svm\/bpf_loader.cpp": "effca5d52c3d4dcf8a99c28f18b3d327dfcce8d98c6652b7123881feeb76893f"
+    }
+}

@@ -29,6 +29,7 @@ work. No program from this repository is deployed.
 | [Harness MCP interface](MCP.md) | Accountless list/detail, nine implemented tool descriptors, wallet opcodes and agent-name selectors, explicit controller/payer roles | Compiled local checks; deployment, live gateway and AEA registration readback pending |
 | [Bounded JSON parser](JSON.md) | Strict Unicode, decoded duplicate-key rejection, checked integer readers, ordered token tape and collision-work limits | Syntax and accessor boundary; typed descriptor admission and executable trust remain pending |
 | [Typed MCP claims](DESCRIPTORS.md) | Owned fixed-type records, `p`/`a`/`args` consistency, return layouts, explicit presence flags and exact fee/payee parsing | Pure normalization and compiled probe; executable, account-authority and economic admission remain pending |
+| [Executable identity](EXECUTABLES.md) | Loader/ProgramData bindings, authority observations and one SHA commitment over complete account contents | Native/compiled tests; durable attempt/action integration and actual-bank dispatch equivalence pending |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
@@ -96,7 +97,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 85 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 90 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -113,6 +114,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Harness MCP native tests | 55 checks covering zero-copy agent/wallet selection, exact selector lengths, accountless discovery and failed return-data publication |
 | JSON native tests | 986 checks covering syntax, Unicode, decoded-key collisions, exact integer ranges, nested lookup, output preservation and all ten harness MCP documents |
 | Descriptor native tests | 714 checks covering owned-buffer lifetime, cleared failure results, golden layouts, all opcode bytes, escaped identifiers, truncation, fee boundaries, conflicting declarations and all nine harness tools |
+| Executable identity native tests | 2,136 checks covering loader/ProgramData roles, malformed states/options, same-slot content mutation, maximum account sizes, exact independent commitments and failed-result replacement |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
@@ -126,6 +128,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,197 VM instructions |
 | JSON SBF execution | 1,932 runs with readonly input and both stack fills; maximum 156,646 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
 | Descriptor SBF execution | 1,424 executions including 18 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 130,433 VM instructions under the unchanged 200,000 ceiling |
+| Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 11,969 VM instructions, excluding host SHA work and actual chain syscall cost |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
@@ -165,6 +168,10 @@ hooks. Durable probe orchestration and capability admission remain unimplemented
 [execution evidence](research/descriptor-execution.json) bind the owned typed
 normalizer, independent expected layouts and the harness artifact used in the
 publication/consumption round trips. They prove no executable or spending authority.
+[Executable build](research/executable-build.json) and
+[execution](research/executable-execution.json) bind the loader-account identity
+boundary and independent SHA fixtures. The [source manifest](research/executable-sources.json)
+records the inspected runtime paths; actual-bank dispatch remains unverified.
 Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected

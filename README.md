@@ -40,6 +40,11 @@ decoded-key uniqueness and exact integers without allocation. The
 claims and fees into owned records and rejects conflicting declarations.
 Capability admission still needs executable, account-role and economic checks.
 
+The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
+accounts and commits their complete contents, including same-slot code changes.
+It must be integrated with durable attempts and verified against actual bank
+dispatch before an admitted tool can execute.
+
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
 list/detail discovery and nine implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
@@ -172,6 +177,7 @@ whether the service is useful and economically viable.
 | What does a registry listing prove, and how is scan progress retained? | [Registry discovery and provenance](docs/REGISTRY.md) |
 | How are tool descriptions obtained without delegating account authority? | [Accountless AEA description transport](docs/PROBING.md) |
 | How are descriptions turned into bounded typed claims? | [MCP descriptor normalization](docs/DESCRIPTORS.md) |
+| How are program upgrades detected before a tool runs? | [Executable identity and content commitments](docs/EXECUTABLES.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
 | How is the exact authorized tool call preserved and checked after restart? | [Executable snapshots and durable records](docs/SNAPSHOTS.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |

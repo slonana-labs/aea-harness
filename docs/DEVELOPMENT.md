@@ -111,6 +111,11 @@ effect. A successful normalization is evidence for later policy admission.
 It is not an executable action. Keep literal schema selection at compile time;
 ordinary D string comparisons can emit unsupported runtime array helpers in SBF.
 
+The [executable identity boundary](EXECUTABLES.md) separates pure account-shape
+inspection from the runtime hash syscall. `Result!ExecutableView` borrows the
+validated account slices; `Result!CodeIdentity` owns the resulting commitment.
+Hash failures clear the result and never publish a partially written digest.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller

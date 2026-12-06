@@ -16,6 +16,7 @@ import host.description_checks;
 import host.mcp_checks;
 import host.json_checks;
 import host.descriptor_checks;
+import host.executable_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -159,7 +160,7 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor"
+        "json", "descriptor", "executable"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -191,6 +192,8 @@ void buildSbf(Tools t)
             imports = snapshotImports.dup;
         if (name == "description")
             imports = descriptionImports.dup;
+        if (name == "executable")
+            imports = executableImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -243,6 +246,12 @@ void buildSbf(Tools t)
             "source/aea/slonad.d", "source/aea/json.d", "source/aea/json_unicode.d",
             "source/aea/descriptor.d"
         ];
+        if (name == "executable")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/slonad.d", "source/aea/state.d", "source/aea/hashing.d",
+            "source/aea/executable.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -287,7 +296,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe", "mcp", "json", "descriptor"
+        "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -420,6 +429,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/descriptor-execution.json", descriptor);
     writeln(toJSON(descriptor, true));
+
+    auto executable = executableChecks();
+    executable["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    executable["artifactSha256"] = fileDigest("build/sbf/executable_entry.so");
+    executable["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/executable_checks.d",
+        "tools/host/executable_fixtures.d", "tests/executable_test.d", "probes/executable_entry.d",
+        "docs/research/executable-sources.json"
+    ]);
+    save("build/sbf/executable-execution.json", executable);
+    writeln(toJSON(executable, true));
 }
 
 JSONValue runCorpus(string name)

@@ -409,6 +409,12 @@ within measured compute limits, or use a proven runtime code-identity primitive.
 If neither is feasible, autonomous execution of that target remains disabled.
 Multi-transaction hashing without a mutation-exclusion proof is insufficient.
 
+The [implemented executable boundary](EXECUTABLES.md) checks canonical loader
+accounts and computes one domain-separated SHA-256 commitment over their complete
+contents, keys and lengths. It observes upgrade authority without conflating a
+registry registrant with that authority. Public attempt/action integration and
+actual-bank account-to-dispatch equivalence remain required.
+
 Registry scans validate registry ownership, entry/program binding and page
 length/count. Duplicate registrations are preserved as provenance but deduplicated
 by executable identity. Registry timestamps are client claims, not an execution

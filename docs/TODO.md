@@ -241,6 +241,10 @@ them without exposing reserves or assuming every registered tool is honest.
   clearing, producer/size checks and propagated CPI errors. Durable lifecycle
   and admission remain unchecked above.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
+- [x] Validate canonical loader account bindings and hash complete executable
+  account contents, including same-slot changes and authority metadata.
+- [ ] Integrate executable commitments into durable attempts and Prepare/Execute;
+  verify actual-bank dispatch and measured SHA cost under cold/warm cache conditions.
 - [x] Implement bounded allocation-free JSON parsing with Unicode validation,
   decoded duplicate-key rejection, exact integer readers and collision-work limits.
 - [x] Normalize fixed-type descriptor fields into owned records; reconcile `p`/`a`

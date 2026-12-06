@@ -138,6 +138,12 @@ argument encodings, account authority, pricing policy, quarantine and executable
 pinning remain capability-admission work. A failed probe alone cannot open an AEA dispute
 or count as evidence that a counterparty stole funds.
 
+The [executable identity boundary](EXECUTABLES.md) now validates canonical loader
+account bindings and computes a full-content commitment. Durable preparation must
+store that commitment and the probe interpreter must compare it before and after
+calling the target. The current transport does not yet enforce that enclosing
+lifecycle or prove actual-bank account-to-dispatch equivalence.
+
 ## Executable checks
 
 The [independent fixtures](../tools/host/description_fixtures.d) include protective
