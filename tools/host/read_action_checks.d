@@ -15,7 +15,7 @@ import std.exception : enforce;
 import std.file : read;
 import std.json : JSONValue, parseJSON;
 
-private enum Fault
+package(host) enum Fault
 {
     none,
     clock,
@@ -34,12 +34,12 @@ private enum Fault
     balance
 }
 
-private class Machine
+package(host) class Machine
 {
     ReadFixture f;
     Fault fault;
     ulong slot;
-    size_t failHash, hashes, invokes, clears;
+    size_t failHash, hashes, invokes, clears, finds;
     ubyte[] returned;
 
     this(ReadFixture fixture, ulong now, Fault mode, size_t failure)
@@ -72,16 +72,24 @@ private class Machine
     private ulong find(const(ulong)[] args, MemoryAccess memory)
     {
         enforce(args[1] == 3 && memory(args[2], 32, false) == f.bytes[$ - 32 .. $], "canonical capability program");
-        const seeds = capabilitySeeds(false);
         const records = memory(args[0], 48, false);
+        const selecting = readLE(records, 8, 8) == 15;
+        import host.oracle_consume_fixtures : decisionPda;
+        import host.creation_fixtures : address;
+
+        const seeds = selecting ? [
+            (cast(const(ubyte)[]) "aea-h2-decision").dup,
+            address(0), little(1)
+        ] : capabilitySeeds(false);
         foreach (i, seed; seeds)
         {
             enforce(readLE(records, i * 16 + 8, 8) == seed.length, "seed size");
             enforce(memory(readLE(records, i * 16, 8), seed.length, false) == seed, "exact capability seed");
         }
-        if (fault == Fault.find)
+        ++finds;
+        if (fault == Fault.find && (failHash == 0 || finds == failHash))
             return 7;
-        memory(args[3], 32, true)[] = capabilityAddress();
+        memory(args[3], 32, true)[] = selecting ? decisionPda(1) : capabilityAddress();
         memory(args[4], 1, true)[0] = 255;
         return 0;
     }

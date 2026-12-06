@@ -30,7 +30,7 @@
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
-        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
+        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

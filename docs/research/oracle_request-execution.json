@@ -1,7 +1,7 @@
 {
     "actualBankRollbackProven": false,
     "artifactSha256": "7c4aaf849750e92cc5dcb7fe177c6865b7dd441d7a3715c7f69a435667821a97",
-    "capturedAt": "2026-12-06T15:00:01.24299Z",
+    "capturedAt": "2026-12-06T15:39:08.1040174Z",
     "exactNativeOracleRolesChecked": true,
     "fullPostimagesChecked": true,
     "instructionCeiling": 500000,
@@ -11,7 +11,7 @@
     "publicAdmissionImplemented": false,
     "runs": 124,
     "sourceDigests": {
-        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
+        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
         "tools\/host\/oracle_fixtures.d": "ef663dc96b78215a572b13c3259981c8b787595224c4b51282f4a0c537366cb9",

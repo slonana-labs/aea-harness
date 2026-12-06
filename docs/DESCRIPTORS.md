@@ -155,7 +155,7 @@ rent, token transfers, nested calls or other side effects.
 JSON parsing retains its own [syntax errors](JSON.md). A rejected claim cannot
 cause an AEA dispute by itself; it is a compatibility or trust observation.
 
-[Native checks](../tests/descriptor_test.d) classify all twenty-seven harness descriptors,
+[Native checks](../tests/descriptor_test.d) classify all twenty-eight harness descriptors,
 result replacement and independent golden fixtures. The [compiled probe](../probes/descriptor_entry.d)
 publishes an explicit test encoding of every retained field, rather than compiler
 struct memory. [Independent fixtures](../tools/host/descriptor_fixtures.d) exercise
@@ -163,9 +163,9 @@ fees, conflicts, order, field limits and name storage. The VM compares exact sta
 return bytes, publication count and complete readonly input under two stack fills.
 This probe is a test endpoint, not a public admission instruction.
 
-The native suite passes 732 checks. Compiled verification includes 54 round trips
+The native suite passes 733 checks. Compiled verification includes 56 round trips
 that obtain each real harness descriptor under both stack fills and compare its
-record or explicit unsupported classification. `prepare_read` and `prepare_infer`
+record or explicit unsupported classification. `prepare_read`, `prepare_infer` and `admit_decision`
 require variable bytes, and `execute_read` requires nine accounts; the generic
 normalizer rejects them with `781` and `782` respectively. Their specialized
 [readonly](READ_ACTIONS.md) and [oracle preparation](ORACLE_INTENTS.md#public-preparation)

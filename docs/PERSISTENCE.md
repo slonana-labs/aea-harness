@@ -193,7 +193,7 @@ The [independent fixtures](../tools/host/persistence_fixtures.d) construct accou
 bytes, commands, expected postimages and hashes without importing production code.
 The [native suite](../tests/persistence_test.d) runs 306 cases; the
 [compiled checks](../tools/host/persistence_checks.d) run all of them with zero and
-`0xa5` stack fill through wallet and agent selectors, for 1,220 executions.
+`0xa5` stack fill through wallet and agent selectors, for 1,216 executions.
 They include administrative authority,
 wrong keys/owners, readonly destinations, all unsupported opcode bytes, stale
 replays, deadline edges, all six receipt positions, four-account snapshots with
@@ -203,7 +203,7 @@ substitution, old storage kinds, ledger mismatches, reconciled-deadline expenses
 surviving archival and reload, and early/late SHA failures
 after output mutation. Failed calls preserve the entire input envelope.
 
-The largest observed run uses 185,974 D-VM instructions and at most twelve SHA
+The largest observed run uses 185,975 D-VM instructions and at most twelve SHA
 calls, under the unchanged 200,000 test-instruction limit. This includes six
 four-account snapshots with empty argument buffers, which maximize zero-tail
 checking, and full argument buffers. Fixed-width byte operations use bounded

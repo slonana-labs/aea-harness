@@ -93,7 +93,11 @@ records retain either advice or rejection evidence. Public
 ready response, funds the canonical decision PDA within the committed cap,
 retains the result, closes the response and settles exact costs. The controller
 chooses the response format at preparation; relayers cannot override it.
-Admission of the retained proposal remains a separate authority check.
+[`admit_decision`](docs/DECISION_CHOICES.md) can prepare the model-selected exact
+readonly call from a controller-committed menu after inference archival. Current
+policy, capability, code, arguments, account roles and sequence are rechecked;
+the decision can authorize only the immediately following action. This bounded
+delegation does not yet implement paid work or autonomous provider selection.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
@@ -101,7 +105,7 @@ Durable list attempts enforce this commitment before and after their accountless
 call and readonly actions. Actual-bank dispatch verification remains pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and twenty-seven implemented tools, callable through wallet opcodes
+list/detail discovery and twenty-eight implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

@@ -240,7 +240,7 @@ opcodes below remain target requirements.
 | `07` | Reconcile | Public; classify settled result or deadline-qualified absence |
 | `08` | PrepareInference | Controller signs exact request, profile, candidates and caps; reserve Core exposure and fund retained question; native submission remains separate |
 | `09` | ConsumeInference | Public; validate committed oracle response and parse candidate |
-| `0a` | SetGoal | Owner signer; advance policy epoch, preserve obligations |
+| `0a` | AdmitDecision | Public; explicitly delegated exact readonly menu, current policy/code checks and one-time next-sequence admission |
 | `0b` | SetPause | Owner signer; pause/resume new activity under current policy |
 | `0c` | WithdrawFree | Owner signer; paused, no active action, only provably free funds |
 | `0d` | CancelScheduled | Owner or internal authorized phase; cancel tracked timer only |
@@ -261,6 +261,7 @@ opcodes below remain target requirements.
 | `1c` | ProposeAdminTransfer | Current administrative authority; bind new controller/profile, delay, expiry and current policy epoch |
 | `1d` | AcceptAdminTransfer | Proposed new authority; atomically accept an eligible transfer and invalidate stale administrative proposals |
 | `1e` | GuardianPause | Configured optional guardian; pause discretionary spending only, never stop kernel remedies or grant resume/withdraw rights |
+| `1f` | SetGoal | Target instruction; owner signer advances policy epoch while preserving obligations |
 | `30` | CreateControllerAgent | Implemented MCP form of CreateAgent requiring seven distinct roles and a separate payer |
 | `3d` | IssueInference | Public; fund exact quoted purse shortfall, submit the admitted request and persist Pending after verified native CPI |
 | `3e` | CleanupInference | Public; close failed, native-expired or stale requests, verify full purse return to treasury and settle expense; usable advice and pending responses are retained |
@@ -545,6 +546,15 @@ persist canonical advice or rejection evidence before its backing bytes disappea
 and charge only the actual decision-account funding deficit. Its completion
 commitment MUST bind both the closed question and the retained record. None of
 these operations admits the proposed next action.
+
+The implemented [delegated readonly profile](DECISION_CHOICES.md) MUST require
+permission `exactReadChoice` committed before inference. Its canonical menu MUST
+bind the program, agent, policy, goal, inference sequence, exact arguments,
+accounts, deadline and return commitment. Public admission MUST authenticate the
+retained decision PDA and current capability/code, require the inference to be
+the immediately preceding archived action, and consume the next action sequence.
+No decision can authorize multiple actions. Permission `none`, rejected advice,
+other proposal kinds and paid or write-capable tools MUST reject in this profile.
 
 Stale output after a goal/policy/capability change is recorded and discarded.
 Repeated invalid output opens a provider circuit breaker and triggers backoff.

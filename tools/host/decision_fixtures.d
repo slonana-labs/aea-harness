@@ -63,7 +63,7 @@ ubyte[] retainedBytes(const(ubyte)[] advice, ubyte format = 0, ulong parseStatus
 {
     auto bytes = new ubyte[1024];
     bytes[0 .. 8] = cast(const(ubyte)[]) "AEAHARN2";
-    bytes[8] = 1;
+    bytes[8] = 2;
     bytes[10] = 10;
     bytes[12] = 64;
     writeLE(bytes, 16, 960, 4);
@@ -86,14 +86,10 @@ private DecisionCase[] validCases()
     {
         foreach (ubyte format; [0, 1])
         {
-            const
-
-            
-
-            body = format ? JSONValue(text).toString : text;
-            cases ~= DecisionCase("parse " ~ text, decisionInput(body, format), advice, 0);
+            const payload = format ? JSONValue(text).toString : text;
+            cases ~= DecisionCase("parse " ~ text, decisionInput(payload, format), advice, 0);
             auto record = retainedBytes(advice, format);
-            cases ~= DecisionCase("retain " ~ text, decisionInput(body, format, 1), record, 0);
+            cases ~= DecisionCase("retain " ~ text, decisionInput(payload, format, 1), record, 0);
             cases ~= DecisionCase("reload retained advice", [cast(ubyte) 2] ~ record, record, 0);
             cases ~= DecisionCase("read retained advice", [cast(ubyte) 4] ~ record, advice, 0);
         }
@@ -236,7 +232,7 @@ private DecisionCase[] recordCases()
             bad[at .. at + 8] = 0;
         cases ~= DecisionCase("invalid advice field " ~ to!string(at), [cast(ubyte) 3] ~ bad, null, 1167);
     }
-    foreach (at; [8, 9, 10, 12, 16, 20, 60, 328, 336, 337, 351])
+    foreach (at; [8, 9, 10, 12, 16, 20, 60, 328, 336, 338, 351])
     {
         auto bad = record.dup;
         bad[at] = 255;

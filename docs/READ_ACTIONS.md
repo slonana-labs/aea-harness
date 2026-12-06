@@ -7,6 +7,11 @@ Preparation and completion persist through the same Slonad handler and action
 record used by maintenance. Successful actions can be archived into chained
 receipts before the journal is reused.
 
+[`admit_decision`](DECISION_CHOICES.md) offers a second preparation path: the
+controller delegates an exact readonly menu before inference, and the retained
+model choice selects one entry. It shares the same execution and archival path,
+with goal, menu and decision commitments retained in the action snapshot.
+
 This is a zero-debit, exact-result profile. It does not choose its own goals,
 price work, buy inference, settle paid jobs or prove arbitrary semantic truth.
 Those require additional admission, verifier and custody adapters. A successful
@@ -175,6 +180,6 @@ binds the tested artifact and sources. VM instruction counts exclude native
 syscall costs and are not Slonana compute-unit measurements.
 
 The suite passes 326 executions, including 48 restarted prepare/execute/archive
-lifecycles, across both stack fills. Its largest observed case uses 282,282 VM
+lifecycles, across both stack fills. Its largest observed case uses 282,313 VM
 instructions under a 500,000 test ceiling. These measurements do not close the
 actual bank, controller or deployment gates.

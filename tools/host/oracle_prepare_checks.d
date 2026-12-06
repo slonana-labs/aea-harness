@@ -340,12 +340,12 @@ JSONValue oraclePrepareChecks()
                 f.bytes[f.offsets[role] - 87] ^= 1;
                 cast(void) check(f, fill, false);
             }
-            foreach (size_t offset; [4, 12, 20, 28, 36, 44, 117, 125])
+            foreach (size_t offset; [4, 12, 20, 28, 36, 44, 117, 126])
             {
                 auto f = oraclePrepareFixture(false, 0, true, agent);
                 const prefix = agent ? 7 : 0;
                 const at = f.instruction + prefix + offset;
-                writeLE(f.bytes, at, offset == 125 ? 0 : ulong.max, offset == 125 ? 2 : 8);
+                writeLE(f.bytes, at, offset == 126 ? 0 : ulong.max, offset == 126 ? 2 : 8);
                 // An unlimited storage cap is valid; exceed the debit cap instead.
                 if (offset == 44)
                     writeLE(f.bytes, at, questionRent - 1, 8);

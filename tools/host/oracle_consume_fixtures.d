@@ -116,6 +116,7 @@ OracleCleanupFixture oracleConsumeFixture(ref const OracleCleanupFixture base,
     writeLE(f.bytes, r + 142, answer.length, 4);
     f.bytes[r + 146 .. r + 178] = sha256Of(cast(const(ubyte)[]) answer)[];
     f.decision = retainedBytes(advice, f.bytes[q + 547], parseStatus);
+    f.decision[337] = f.bytes[q + 568];
     f.decision[28 .. 60] = f.bytes[q + 28 .. q + 60];
     f.decision[64 .. 96] = f.bytes[q + 64 .. q + 96];
     f.decision[96 .. 128] = f.bytes[q - 80 .. q - 48];

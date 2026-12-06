@@ -1,6 +1,6 @@
 {
     "artifactSha256": "33ec6fb9fce009935d8e34744c9eaa5af8726ef00a66d754c32c44d0330b5b21",
-    "capturedAt": "2026-12-06T14:59:52.3474398Z",
+    "capturedAt": "2026-12-06T15:39:01.858362Z",
     "descriptorAdmissionImplemented": false,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
@@ -11,13 +11,13 @@
     "maximum_vm_instructions": 158277,
     "runs": 1944,
     "sourceDigests": {
-        "source\/aea\/mcp.d": "b082a8fdfdbdb186806dfaf44f07f5fa144cb282876413e79320c0eccf1a4f43",
+        "source\/aea\/mcp.d": "f333148cc1985bcf401ad02e69c1bc6e832fe41b5c85ca71d97b129dc284ee52",
         "tests\/json_test.d": "75d2f2beca619aac729559a27e6b96c36fc6852342be03f7ce3043ddc8ede2e9",
-        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
+        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/json_checks.d": "1db715a6e952ba4531ce49b382dafb4d5eb82fae8aeb46103fb2b577fa476fd6",
         "tools\/host\/json_fixtures.d": "59d71960d48697666cd1e75feabcbc0e8f6c91fa7e28c8c736d429f0342439c2",
-        "tools\/host\/mcp_fixtures.d": "94755006f68e2cc8d375fe4430911b288fdc9a9b0af13bccf79e6793e0253563",
+        "tools\/host\/mcp_fixtures.d": "20e8ba4bc9e9e2b5aa35fbc0117b7ff723039163380e4d5799870c9c1cf70ccf",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
     "stackFill": [

@@ -157,10 +157,10 @@ private ulong command(const(ubyte)[] bytes, ref Context context)
             .opcode != 8)
         return OraclePrepareStatus.shape;
     const wire = selected.wire;
-    if (wire.length < 127 || wire[1] != 2 || number!2(wire, 2) + 4 != wire.length)
+    if (wire.length < 128 || wire[1] != 3 || number!2(wire, 2) + 4 != wire.length)
         return OraclePrepareStatus.shape;
-    const length = number!2(wire, 125);
-    if (length > oracleWireLimit || length + 127 != wire.length)
+    const length = number!2(wire, 126);
+    if (length > oracleWireLimit || length + 128 != wire.length)
         return OraclePrepareStatus.shape;
     if (number!8(wire, 4) != context.before.core.revision || number!8(wire, 12) != context.before
             .journal.revision)
@@ -178,7 +178,8 @@ private ulong command(const(ubyte)[] bytes, ref Context context)
     copyBytes(wire[84 .. 116], proposal.candidates[]);
     proposal.decisionFormat = cast(DecisionFormat) wire[116];
     proposal.maximumDecisionDebit = number!8(wire, 117);
-    proposal.wire = wire[127 .. $];
+    proposal.decisionPermission = cast(DecisionPermission) wire[125];
+    proposal.wire = wire[128 .. $];
     context.funding = OracleFunding.init;
     context.funding.questionBalance = number!8(bytes, frame.accounts[2].lamportsOffset);
     context.funding.treasuryBalance = number!8(bytes, frame.accounts[3].lamportsOffset);

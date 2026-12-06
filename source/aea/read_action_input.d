@@ -10,6 +10,9 @@ import aea.capability_record;
 import aea.cpi_abi : SolSeed;
 import aea.creation : sol_try_find_program_address;
 import aea.descriptor;
+import aea.decision_choice;
+import aea.decision_record;
+import aea.decision;
 import aea.executable;
 import aea.handler;
 import aea.hashing;
@@ -63,7 +66,8 @@ private bool owned(const(ubyte)[] bytes, ref const Context context, size_t index
 private ulong roles(const(ubyte)[] bytes, ref Context context) @safe pure nothrow @nogc
 {
     ref const Frame frame = context.layout.original;
-    const prepare = context.command.opcode == 5;
+    const prepare = context.command.opcode != 6;
+    const controller = context.command.opcode == 5;
     if (frame.count != (prepare ? 8 : 9))
         return ReadActionStatus.binding;
     context.capIndex = prepare ? 4 : 2;
@@ -72,7 +76,7 @@ private ulong roles(const(ubyte)[] bytes, ref Context context) @safe pure nothro
     foreach (i; 0 .. frame.count)
     {
         ref const AccountView account = frame.accounts[i];
-        if (account.writable != (i < 2) || account.signer != (prepare && i == 7))
+        if (account.writable != (i < 2) || account.signer != (controller && i == 7))
             return ReadActionStatus.binding;
         if (i <= context.targetIndex || (prepare && i == 7))
             if (account.canonicalIndex != i)
@@ -108,7 +112,7 @@ private ulong load(const(ubyte)[] bytes, ref Context context) @system nothrow @n
     ref const Frame frame = context.layout.original;
     if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], context.command))
         return ReadActionStatus.shape;
-    if (context.command.opcode != 5 && context.command.opcode != 6)
+    if (context.command.opcode != 5 && context.command.opcode != 6 && context.command.opcode != 10)
         return ReadActionStatus.shape;
     const bound = roles(bytes, context);
     if (bound != 0)
@@ -148,6 +152,7 @@ private ulong bindRevisions(ref const Context context) @safe pure nothrow @nogc
     if (number!8(wire, 4) != context.state.core.revision || number!8(wire, 12) != context.state
             .journal.revision)
         return ReadActionStatus.stale;
+    // Both canonical capability and decision records are immutable revision one.
     if (number!8(wire, 20) != context.capability.revision)
         return ReadActionStatus.stale;
     if (!equalBytes(context.capability.agent[], context.state.core.agent[]))
@@ -181,7 +186,14 @@ private ulong preparationRoles(const(ubyte)[] bytes, ref Context context) @syste
 {
     ref const Frame frame = context.layout.original;
     ref const Core core = context.state.core;
-    if (!equalBytes(core.admin[], context.layout.keys[7][]) || frame.accounts[7].executable)
+    if (frame.accounts[7].executable)
+        return ReadActionStatus.authority;
+    if (context.command.opcode == 5)
+    {
+        if (!equalBytes(core.admin[], context.layout.keys[7][]))
+            return ReadActionStatus.authority;
+    }
+    else if (!owned(bytes, context, 7))
         return ReadActionStatus.authority;
     if (!equalBytes(core.treasury[], context.layout.keys[3][]))
         return ReadActionStatus.binding;
@@ -255,7 +267,7 @@ private ulong admit(ubyte[] bytes, ref const Context context, ref const Snapshot
     ReadContext read = ReadContext(context.state.core, view);
     Result!ReadCall result;
     prepareReadCall(context.capability, context.claim, read, result);
-    return result.match!((SlonError e) => e.detail, (ref const ReadCall _) {
+    return result.match!((ref const SlonError e) => e.detail, (ref const ReadCall _) {
         ubyte[32] digest;
         const hash = hashObservedSnapshot(view, context.layout.program, digest);
         if (hash != SnapshotStatus.ok)
@@ -270,7 +282,7 @@ private ulong admit(ubyte[] bytes, ref const Context context, ref const Snapshot
             return cast(ulong) bound;
         Result!(Plan!AgentState) plan;
         agentHandler(context.state, instruction, plan);
-        return plan.match!((SlonError e) => e.detail, (ref const Plan!AgentState value) {
+        return plan.match!((ref const SlonError e) => e.detail, (ref const Plan!AgentState value) {
             return persist(bytes, context, view, value);
         });
     });
@@ -281,16 +293,30 @@ private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
     const authorized = preparationRoles(bytes, context);
     if (authorized != 0)
         return authorized;
+    if (context.command.opcode == 10)
+        return prepareChoice(bytes, context);
     ReadProposal candidate;
     const decoded = proposal(context, candidate);
     if (decoded != 0)
         return decoded;
+    return pinnedPreparation(bytes, context, candidate, null);
+}
+
+private struct ChoiceCommitments
+{
+    ubyte[32] goal, candidates, decision;
+}
+
+pragma(inline, false)
+private ulong pinnedPreparation(ubyte[] bytes, ref const Context context,
+        ref ReadProposal candidate, const(ChoiceCommitments)* choices) @system nothrow @nogc
+{
     Result!ExecutableView inspected;
     inspectExecutable(bytes, context.targetIndex, context.dataIndex, inspected);
-    return inspected.match!((SlonError e) => e.detail, (ref const ExecutableView view) {
+    return inspected.match!((ref const SlonError e) => e.detail, (ref const ExecutableView view) {
         Result!CodeIdentity pinned;
         pinExecutable(view, pinned);
-        return pinned.match!((SlonError e) => e.detail, (ref const CodeIdentity identity) {
+        return pinned.match!((ref const SlonError e) => e.detail, (ref const CodeIdentity identity) {
             if (!equalBytes(identity.digest[], context.capability.code[]))
                 return cast(ulong) ToolStatus.identity;
             candidate.loader = identity.loader;
@@ -298,6 +324,16 @@ private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
             const compiled = compileReadSnapshot(context.state.core, context.capability, candidate, raw[]);
             if (compiled != ReadActionStatus.ok)
                 return cast(ulong) compiled;
+            if (choices !is null)
+            {
+                copyBytes(choices[0].goal[], raw[304 .. 336]);
+                copyBytes(choices[0].candidates[], raw[336 .. 368]);
+                copyBytes(choices[0].decision[], raw[432 .. 464]);
+                copyBytes(raw[496 .. 504], raw[528 .. 536]);
+                ubyte[32] verifier;
+                choiceReadVerifier(verifier);
+                copyBytes(verifier[], raw[368 .. 400]);
+            }
             SnapshotView snapshot;
             const valid = inspectSnapshot(raw[], snapshot);
             return valid == SnapshotStatus.ok ? admit(bytes, context, snapshot) : cast(ulong) valid;
@@ -372,7 +408,7 @@ private ulong complete(ubyte[] bytes, ref const Context context, ref const ReadO
         return ReadActionStatus.hash;
     Result!(Plan!AgentState) plan;
     agentHandler(context.state, instruction, plan);
-    return plan.match!((SlonError e) => e.detail, (ref const Plan!AgentState value) {
+    return plan.match!((ref const SlonError e) => e.detail, (ref const Plan!AgentState value) {
         return persist(bytes, context, context.snapshot, value);
     });
 }
@@ -392,7 +428,7 @@ private ulong execute(ubyte[] bytes, ref const Context context) @system nothrow 
     ReadContext read = ReadContext(context.state.core, context.snapshot);
     Result!ReadCall result;
     prepareReadCall(context.capability, context.claim, read, result);
-    return result.match!((SlonError e) => e.detail, (ref const ReadCall call) {
+    return result.match!((ref const SlonError e) => e.detail, (ref const ReadCall call) {
         ubyte[32][3] hashes;
         if (!sources(bytes, context, hashes, false))
             return cast(ulong) ReadActionStatus.hash;
@@ -418,5 +454,115 @@ ulong runReadActionInstruction(ubyte[] bytes) @system nothrow @nogc
     if (sol_get_clock_sysvar(clock.ptr) != 0)
         return ReadActionStatus.clock;
     context.slot = number!8(clock[], 0);
-    return context.command.opcode == 5 ? prepare(bytes, context) : execute(bytes, context);
+    return context.command.opcode == 6 ? execute(bytes, context) : prepare(bytes, context);
+}
+
+private bool decisionAddress(ref const Context context, ulong nonce) @system nothrow @nogc
+{
+    ubyte[15] domain;
+    static foreach (i, ch; "aea-h2-decision")
+        domain[i] = ch;
+    ubyte[8] sequence;
+    static foreach (i; 0 .. 8)
+        sequence[i] = cast(ubyte)(nonce >> (i * 8));
+    SolSeed[3] seeds;
+    seeds[0] = SolSeed(domain.ptr, domain.length);
+    seeds[1] = SolSeed(context.state.core.agent.ptr, 32);
+    seeds[2] = SolSeed(sequence.ptr, 8);
+    ubyte[32] address;
+    ubyte bump;
+    if (sol_try_find_program_address(seeds.ptr, 3, context.layout.program.ptr, address.ptr, &bump) != 0)
+        return false;
+    return equalBytes(address[], context.layout.keys[7][]);
+}
+
+private bool decisionHash(const(ubyte)[] bytes, ref const Context context, ref ubyte[32] output)
+@system nothrow @nogc
+{
+    ubyte[80] prefix;
+    static foreach (i, ch; "AEA-H2-DECISION1")
+        prefix[i] = ch;
+    copyBytes(context.layout.program[], prefix[16 .. 48]);
+    copyBytes(context.layout.keys[7][], prefix[48 .. 80]);
+    const(ubyte)[] raw;
+    data(bytes, context, 7, raw);
+    const input = HashInput(prefix[], raw, null);
+    return hashParts(input, output);
+}
+
+@safe pure nothrow @nogc
+private bool choiceAccounts(ref const ChoiceView choice, ref const Context context)
+{
+    const(ubyte)[] entry;
+    choice.entry(entry);
+    foreach (i; 0 .. entry[72])
+    {
+        const key = entry[352 + i * 64 .. 384 + i * 64];
+        foreach (j; 0 .. context.layout.original.count)
+            if (equalBytes(key, context.layout.keys[j][]))
+                return false;
+    }
+    return true;
+}
+
+pragma(inline, false)
+private ulong prepareSelected(ubyte[] bytes, ref const Context context,
+        ref const RetainedDecision record, ref const ChoiceView choice) @system nothrow @nogc
+{
+    const bound = bindChoice(choice, record.advice, context.claim);
+    if (bound != ChoiceStatus.ok)
+        return bound;
+    if (!equalBytes(record.advice.target[], context.capability.id[]) || !choiceAccounts(choice, context))
+        return ChoiceStatus.binding;
+    const(ubyte)[] entry;
+    choice.entry(entry);
+    ubyte[snapshotArguments] wire = void;
+    wire[0] = context.claim.walletOpcode;
+    const length = cast(size_t) number!2(entry, 74);
+    copyBytes(entry[96 .. 96 + length], wire[1 .. 1 + length]);
+    ReadProposal proposal;
+    proposal.program = context.layout.program;
+    proposal.slot = context.slot;
+    proposal.deadline = number!8(entry, 64);
+    copyBytes(entry[32 .. 64], proposal.expected[]);
+    proposal.instruction = wire[0 .. 1 + length];
+    proposal.accounts = entry[352 .. 352 + entry[72] * 64];
+    ChoiceCommitments[1] commitments;
+    choice.goal(commitments[0].goal);
+    commitments[0].candidates = record.advice.binding.candidates;
+    if (!decisionHash(bytes, context, commitments[0].decision))
+        return ChoiceStatus.hash;
+    return pinnedPreparation(bytes, context, proposal, commitments.ptr);
+}
+
+pragma(inline, false)
+private ulong admitChoice(ubyte[] bytes, ref const Context context, ref const RetainedDecision record)
+@system nothrow @nogc
+{
+    if (!decisionAddress(context, record.meta.nonce))
+        return ChoiceStatus.address;
+    const wire = context.command.wire;
+    ChoiceContext bound;
+    bound.core = context.state.core;
+    bound.program = context.layout.program;
+    bound.slot = context.slot;
+    bound.selected = wire[28];
+    Result!ChoiceView result;
+    authenticateChoice(wire[31 .. $], bound, record, result);
+    return result.match!((ref const SlonError error) => error.detail,
+            (ref const ChoiceView choice) { return prepareSelected(bytes, context, record, choice); });
+}
+
+pragma(inline, false)
+private ulong prepareChoice(ubyte[] bytes, ref const Context context) @system nothrow @nogc
+{
+    const wire = context.command.wire;
+    if (wire.length < 31 || number!2(wire, 29) + 31 != wire.length)
+        return ChoiceStatus.shape;
+    const(ubyte)[] raw;
+    data(bytes, context, 7, raw);
+    Result!RetainedDecision result;
+    readRetainedDecision(raw, result);
+    return result.match!((ref const SlonError error) => error.detail,
+            (ref const RetainedDecision record) { return admitChoice(bytes, context, record); });
 }

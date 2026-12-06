@@ -185,7 +185,9 @@ permission. The [Close adapter](ORACLE.md#native-close-transport) authenticates
 terminal response evidence and verifies exact refund and deallocation.
 [Public oracle lifecycle instructions](ORACLE_INTENTS.md) integrate admitted
 requests, cleanup of failed, expired or stale responses, and fee/refund accounting.
-Usable-decision retention remains unimplemented.
+[Public consumption](DECISIONS.md#public-consumption-and-custody) retains usable
+advice or rejection evidence before Close. [Delegated admission](DECISION_CHOICES.md)
+can authorize one exact readonly choice from a controller-committed menu.
 
 ## Memory and failure contracts
 

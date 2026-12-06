@@ -1,21 +1,21 @@
 {
     "accountless": true,
-    "artifactSha256": "47745cb9aa0f72cca6f3df01e224a6b58dc554f3e46cea5b4ec5bfb8881ffbe7",
-    "capturedAt": "2026-12-06T14:59:52.1341745Z",
+    "artifactSha256": "362c402ce15ce3ed19676773f93883fd409df223d274cfbcb8ae213d61b0f5fe",
+    "capturedAt": "2026-12-06T15:39:01.6634919Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
     "maximum_vm_instructions": 15282,
     "runs": 568,
     "sourceDigests": {
         "docs\/research\/mcp-sources.json": "e2a09e7a4d83e193468868896f4dbf2d83e62e92182a0d8c53b89d2b89f922ce",
-        "source\/aea\/mcp.d": "b082a8fdfdbdb186806dfaf44f07f5fa144cb282876413e79320c0eccf1a4f43",
+        "source\/aea\/mcp.d": "f333148cc1985bcf401ad02e69c1bc6e832fe41b5c85ca71d97b129dc284ee52",
         "tests\/mcp_test.d": "657d7efffc7b552e098ea9871653d20657c9b5da5455b6b6eef94369aacc0f1c",
-        "tools\/aea.d": "c0295723ab5d97fbbddd8f6ab80eaaef7ab652774c4d60985f2499f9b15344f3",
+        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
-        "tools\/host\/mcp_checks.d": "8e00b30734bb861aaab7b35c4219bcf6ce68bfaa5953cd81a549da0f60957496",
-        "tools\/host\/mcp_fixtures.d": "94755006f68e2cc8d375fe4430911b288fdc9a9b0af13bccf79e6793e0253563",
-        "tools\/host\/persistence_fixtures.d": "63ab18ded8935c3370831f9fce0ba669b634af6f23ecb8e7f74e83639b1dfdd2",
+        "tools\/host\/mcp_checks.d": "9fac1ce8e409d2cdcf085b0378d96c9f4444d052147df9647e641b0f71786424",
+        "tools\/host\/mcp_fixtures.d": "20e8ba4bc9e9e2b5aa35fbc0117b7ff723039163380e4d5799870c9c1cf70ccf",
+        "tools\/host\/persistence_fixtures.d": "4b5c1b477a10ba8f25ee682170f92a99cd24d40c08ce81aea33b17424944e7ea",
         "tools\/host\/snapshot_fixtures.d": "b4f2baab124515d13d210e9868069a38c25a1e16d13d491ab50491e1b89ec704",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
@@ -50,6 +50,7 @@
         "abandon_infer",
         "issue_infer",
         "cleanup_infer",
-        "consume_infer"
+        "consume_infer",
+        "admit_decision"
     ]
 }

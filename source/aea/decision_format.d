@@ -6,3 +6,10 @@ enum DecisionFormat : ubyte
     object,
     quotedObject,
 }
+
+/// Explicit controller delegation. Inference context alone grants no authority.
+enum DecisionPermission : ubyte
+{
+    none,
+    exactReadChoice,
+}

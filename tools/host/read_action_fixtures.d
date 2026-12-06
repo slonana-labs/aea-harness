@@ -44,7 +44,7 @@ ubyte[] emptyAction()
     return action;
 }
 
-private void account(ref ReadFixture f, const(ubyte)[] key, const(ubyte)[] owner,
+package(host) void account(ref ReadFixture f, const(ubyte)[] key, const(ubyte)[] owner,
         const(ubyte)[] data, ubyte flags = 0, ulong balance = 2_000_000)
 {
     const at = f.bytes.length;
@@ -67,7 +67,7 @@ private void duplicate(ref ReadFixture f, ubyte canonical)
     f.bytes ~= [canonical] ~ new ubyte[7];
 }
 
-private void target(ref ReadFixture f)
+package(host) void target(ref ReadFixture f)
 {
     const index = f.executing ? 3 : 5;
     ref const t = f.tool;
@@ -78,7 +78,7 @@ private void target(ref ReadFixture f)
         duplicate(f, cast(ubyte) index);
 }
 
-private void seal(ref ReadFixture f, const(ubyte)[] wire)
+package(host) void seal(ref ReadFixture f, const(ubyte)[] wire)
 {
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(wire.length) ~ wire ~ key(42);
@@ -163,7 +163,8 @@ ReadFixture executeFixture(ref ReadFixture prepared, const(ubyte)[] actual)
             duplicate(f, 3);
     }
     ubyte[] prefix = [6, 1, 24, 0];
-    seal(f, prefix ~ little(3) ~ little(2) ~ little(1));
+    seal(f, prefix ~ little(readLE(actual, prepared.offsets[0] + 20, 8))
+            ~ little(readLE(actual, prepared.offsets[1] + 20, 8)) ~ little(1));
     return f;
 }
 
@@ -171,10 +172,10 @@ ubyte[] completedExpected(ref const ReadFixture f, ulong slot = 111)
 {
     auto bytes = f.bytes.dup;
     const c = f.offsets[0], a = f.offsets[1], j = a + 64;
-    writeLE(bytes, c + 20, 4, 8);
+    writeLE(bytes, c + 20, readLE(bytes, c + 20, 8) + 1, 8);
     bytes[c + 210] = 2;
-    writeLE(bytes, a + 20, 3, 8);
-    writeLE(bytes, j + 20, 3, 8);
+    writeLE(bytes, a + 20, readLE(bytes, a + 20, 8) + 1, 8);
+    writeLE(bytes, j + 20, readLE(bytes, j + 20, 8) + 1, 8);
     bytes[j + 64] = 2;
     bytes[j + 272] = 1;
     writeLE(bytes, j + 280, slot, 8);

@@ -183,7 +183,7 @@ private bool validMethod(ref const ProbeAttempt state)
     case 0:
         return state.opcode == 0 && state.ordinal == 0 && blank(state.parentHash[]);
     case 1:
-        return state.ordinal < 27 && !blank(state.parentHash[]);
+        return state.ordinal < 28 && !blank(state.parentHash[]);
     default:
         return false;
     }

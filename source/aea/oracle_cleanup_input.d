@@ -653,6 +653,7 @@ private ulong retain(ubyte[] bytes, ref Context context, ref const OracleObserva
     meta.fulfilledSlot = observation.fulfilledSlot;
     meta.storageDebit = context.consumption[0].provision.debit;
     meta.format = question.decisionFormat;
+    meta.permission = question.decisionPermission;
     Result!RetainedDecision result;
     retainOracleAdvice(question, observation, meta, result);
     return result.match!((ref const SlonError error) => error.detail,

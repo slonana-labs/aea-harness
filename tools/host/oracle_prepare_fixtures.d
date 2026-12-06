@@ -42,11 +42,11 @@ ubyte[][] oracleSeeds(size_t role, bool bump)
 
 struct OraclePrepareFixture
 {
-    ubyte[] bytes, expected, snapshot, question, request;
+    ubyte[] bytes, expected, snapshot, question, request, candidates, policy;
     size_t[8] offsets;
     size_t instruction;
     ulong debit, decisionCap;
-    ubyte format;
+    ubyte format, permission;
 }
 
 private void account(ref OraclePrepareFixture f, size_t index, const(ubyte)[] key,
@@ -71,8 +71,10 @@ private ubyte[] snapshot(ref const OraclePrepareFixture f)
     bytes[48 .. 80] = address(0);
     bytes[80 .. 112] = address(1);
     bytes[112 .. 144] = oraclePda(4);
+    bytes[272 .. 304] = f.policy;
     bytes[304 .. 336] = oraclePda(2);
     bytes[400 .. 432] = questionWireHash(f.request);
+    bytes[432 .. 464] = f.candidates;
     foreach (i, value; [1UL, 1UL, 105UL, 106UL, 450UL, 700_000UL, 700_000UL])
         writeLE(bytes, 464 + i * 8, value, 8);
     bytes[536 .. 568] = oraclePda(4);
@@ -82,6 +84,7 @@ private ubyte[] snapshot(ref const OraclePrepareFixture f)
     bytes[832 .. 864] = response[];
     bytes[864] = f.format;
     writeLE(bytes, 865, f.decisionCap, 8);
+    bytes[873] = f.permission;
     return bytes;
 }
 
@@ -92,6 +95,8 @@ private ubyte[] question(ref const OraclePrepareFixture f)
     bytes[64 .. 96] = address(1);
     bytes[96 .. 128] = oraclePda(4);
     bytes[128 .. 160] = f.snapshot[832 .. 864];
+    bytes[160 .. 192] = f.policy;
+    bytes[224 .. 256] = f.candidates;
     bytes[256 .. 288] = questionWireHash(f.request);
     bytes[288 .. 320] = snapshotDigest(f.snapshot);
     writeLE(bytes, 416, 1, 8);
@@ -100,6 +105,7 @@ private ubyte[] question(ref const OraclePrepareFixture f)
     writeLE(bytes, 480, f.debit, 8);
     bytes[547] = f.format;
     writeLE(bytes, 560, f.decisionCap, 8);
+    bytes[568] = f.permission;
     bytes[576 .. 576 + f.request.length] = f.request;
     bytes[320 .. 352] = questionIdentity(bytes);
     return bytes;
@@ -122,7 +128,7 @@ private void expected(ref OraclePrepareFixture f)
     foreach (i, value; [1UL, 1UL, 105UL, 106UL, 450UL, 700_000UL, 700_000UL])
         writeLE(f.expected, j + 72 + i * 8, value, 8);
     f.expected[j + 144 .. j + 176] = snapshotDigest(f.snapshot);
-    f.expected[j + 176 .. j + 208] = key(6);
+    f.expected[j + 176 .. j + 208] = f.policy;
     f.expected[j + 208 .. j + 240] = key(11);
     f.expected[a + 352 .. a + 1440] = f.snapshot;
     writeLE(f.expected, q - 8, 6144, 8);
@@ -133,11 +139,15 @@ private void expected(ref OraclePrepareFixture f)
 }
 
 OraclePrepareFixture oraclePrepareFixture(bool maximum = false, ulong prefunding = 0,
-        bool multisig = false, bool agent = false, ubyte format = 0, ulong decisionCap = 100_000)
+        bool multisig = false, bool agent = false, ubyte format = 0, ulong decisionCap = 100_000,
+        ubyte permission = 0, const(ubyte)[] candidates = null, const(ubyte)[] policy = null)
 {
     OraclePrepareFixture f;
     f.format = format;
     f.decisionCap = decisionCap;
+    f.permission = permission;
+    f.candidates = candidates.length ? candidates.dup : key(12);
+    f.policy = policy.length ? policy.dup : key(6);
     f.bytes = little(8);
     f.debit = prefunding < questionRent ? questionRent - prefunding : 0;
     f.request = oracleIntentWire(maximum);
@@ -146,7 +156,7 @@ OraclePrepareFixture oraclePrepareFixture(bool maximum = false, ulong prefunding
     const created = createdExpected(initial);
     auto core = created[initial.offsets[0] .. initial.offsets[0] + 352].dup;
     core[208] = 1;
-    core[304 .. 336] = key(6);
+    core[304 .. 336] = f.policy;
     writeLE(core, 224, 2_000_000, 8);
     writeLE(core, 232, 4_000_000, 8);
     const action = created[initial.offsets[1] .. initial.offsets[1] + 1440];
@@ -163,17 +173,18 @@ OraclePrepareFixture oraclePrepareFixture(bool maximum = false, ulong prefunding
     const controllerData = multisig ? controllerBytes : null;
     account(f, 6, key(2), key(multisig ? 55 : 0), controllerData, 1, 100_000);
     account(f, 7, f.snapshot[832 .. 864], key(0), null, 0, 0);
-    auto wire = new ubyte[127];
+    auto wire = new ubyte[128];
     wire[0] = 8;
-    wire[1] = 2;
-    writeLE(wire, 2, 123 + f.request.length, 2);
+    wire[1] = 3;
+    writeLE(wire, 2, 124 + f.request.length, 2);
     foreach (i, value; [1UL, 1UL, 450UL, 700_000UL, 700_000UL, questionRent])
         writeLE(wire, 4 + i * 8, value, 8);
     wire[52 .. 84] = key(11);
-    wire[84 .. 116] = key(12);
+    wire[84 .. 116] = f.candidates;
     wire[116] = format;
     writeLE(wire, 117, decisionCap, 8);
-    writeLE(wire, 125, f.request.length, 2);
+    wire[125] = permission;
+    writeLE(wire, 126, f.request.length, 2);
     wire ~= f.request;
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(wire.length) ~ wire ~ key(42);
@@ -249,7 +260,10 @@ OraclePrepareFixture[] oraclePreparationRejections(bool agent)
     auto unknownFormat = oraclePrepareFixture(false, 0, true, agent);
     unknownFormat.bytes[unknownFormat.instruction + (agent ? 7 : 0) + 116] = 255;
     cases ~= unknownFormat;
-    foreach (size_t offset; [1, 2, 52, 84, 128])
+    auto unknownPermission = oraclePrepareFixture(false, 0, true, agent);
+    unknownPermission.bytes[unknownPermission.instruction + (agent ? 7 : 0) + 125] = 255;
+    cases ~= unknownPermission;
+    foreach (size_t offset; [1, 2, 52, 84, 129])
     {
         auto f = oraclePrepareFixture(false, 0, true, agent);
         const at = f.instruction + (agent ? 7 : 0) + offset;

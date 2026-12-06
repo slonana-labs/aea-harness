@@ -3,6 +3,7 @@ module aea.read_action;
 
 import aea.bytes;
 import aea.capability;
+import aea.decision_choice : choiceReadVerifier;
 import aea.hashing;
 import aea.snapshot;
 import aea.state;
@@ -107,12 +108,19 @@ ReadActionStatus validateReadProfile(ref const SnapshotView view) @safe pure not
         return ReadActionStatus.shape;
     ubyte[32] verifier;
     exactReturnVerifier(verifier);
-    if (!keyEquals(view, SnapshotKey.verifier, verifier[]))
-        return ReadActionStatus.verifier;
+    const exact = keyEquals(view, SnapshotKey.verifier, verifier[]);
+    if (!exact)
+    {
+        choiceReadVerifier(verifier);
+        if (!keyEquals(view, SnapshotKey.verifier, verifier[]))
+            return ReadActionStatus.verifier;
+    }
     static foreach (field; [SnapshotKey.job, SnapshotKey.quote, SnapshotKey.dependencies])
-        if (!emptyKey(view, field))
+        if (emptyKey(view, field) != exact)
             return ReadActionStatus.verifier;
     if (view.number(SnapshotNumber.minimumOutput) != 0)
+        return ReadActionStatus.verifier;
+    if (!exact && view.number(SnapshotNumber.quoteExpiry) != view.number(SnapshotNumber.deadlineSlot))
         return ReadActionStatus.verifier;
     return ReadActionStatus.ok;
 }

@@ -89,10 +89,11 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `detail_run_raw` | `3b` | Detail run roles without ProgramData, for legacy loaders | `1 / 25`, operation `4` |
 | `cap_admit` | `3c` | Core/parent list readonly; fresh capability writable; detail readonly; payer signer/writable | `1 / 32` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
-| `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `2 / 123 + request_length` |
+| `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `3 / 124 + request_length` |
 | `issue_infer` | `3d` | Core/action readonly; question/treasury/purse writable; receipts readonly; native registry/response writable; no signer | `1 / 24` |
 | `cleanup_infer` | `3e` | Core/action/question/treasury/purse/response writable; receipts readonly; no signer | `1 / 24` |
 | `consume_infer` | `09` | Core/action/question/treasury/purse/response/decision writable; receipts readonly; no signer | `1 / 24` |
+| `admit_decision` | `0a` | Core/action writable; receipts/treasury/capability/target/ProgramData/decision readonly; no signer | `1 / 27 + choices_length` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `abandon_infer` | `0e` | Core/action/question writable; receipts/treasury readonly; no signer | `1 / 24` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
@@ -143,6 +144,9 @@ usable advice and requires external native Expire for overdue pending responses.
 response as owned advice or parse-rejection evidence before Close. Preparation
 commits its response format and storage cap. Consumption provisions the decision
 PDA, drains the purse and settles exact costs; it does not execute model proposals.
+[`admit_decision`](DECISION_CHOICES.md) checks a retained call against an explicitly
+delegated menu and prepares one next readonly action. Permission is committed
+before inference; retained advice without that permission cannot authorize a call.
 
 No descriptor advertises paid tool execution,
 disputes or swarms before those instructions exist. `coordinate` currently performs maintenance;

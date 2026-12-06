@@ -48,6 +48,7 @@ struct OracleIntent
     ulong purseOpeningBalance, purseClosingBalance, purseFunding;
     ulong maximumDecisionDebit;
     DecisionFormat decisionFormat;
+    DecisionPermission decisionPermission;
     OracleIntentPhase phase;
     OracleDisposition disposition;
     ubyte outcome;
@@ -248,7 +249,8 @@ private OracleIntentStatus closedShape(ref const OracleIntent state, ref const O
 /// Structural validation only. Request/id/body hashes require authenticated IO.
 OracleIntentStatus validateOracleIntent(ref const OracleIntent state, const(ubyte)[] wire)
 {
-    if (state.decisionFormat > DecisionFormat.quotedObject)
+    if (state.decisionFormat > DecisionFormat.quotedObject || state.decisionPermission > DecisionPermission
+            .exactReadChoice)
         return OracleIntentStatus.shape;
     if (wire.length != state.requestLength || wire.length > oracleWireLimit)
         return OracleIntentStatus.shape;

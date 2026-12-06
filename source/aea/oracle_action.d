@@ -31,6 +31,7 @@ struct OracleProposal
     ulong slot, deadline, maximumDebit, maximumLocked, storageDebit;
     ulong maximumDecisionDebit;
     DecisionFormat decisionFormat;
+    DecisionPermission decisionPermission;
     const(ubyte)[] wire;
 }
 
@@ -88,7 +89,8 @@ private void clearHalf(ubyte[] bytes)
 @safe pure nothrow @nogc
 private OracleActionStatus proposalShape(ref const Core core, ref const OracleProposal proposal)
 {
-    if (proposal.decisionFormat > DecisionFormat.quotedObject)
+    if (proposal.decisionFormat > DecisionFormat.quotedObject || proposal.decisionPermission > DecisionPermission
+            .exactReadChoice)
         return OracleActionStatus.profile;
     if (validateCore(core) != StateStatus.ok || core.phase != Phase.idle || core.mode != Mode.active)
         return OracleActionStatus.binding;
@@ -136,7 +138,7 @@ OracleActionStatus compileOracleSnapshot(ref const Core core, ref const OraclePr
     output[8] = 1;
     output[10] = CallProfile.nativeOracle;
     output[11] = 3;
-    output[12] = 49;
+    output[12] = 50;
     copyBytes(proposal.program[], output[16 .. 48]);
     copyBytes(core.agent[], output[48 .. 80]);
     copyBytes(core.journal[], output[80 .. 112]);
@@ -172,6 +174,7 @@ OracleActionStatus compileOracleSnapshot(ref const Core core, ref const OraclePr
     copyBytes(proposal.response[], output[832 .. 864]);
     output[864] = proposal.decisionFormat;
     put64(output, 865, proposal.maximumDecisionDebit);
+    output[873] = proposal.decisionPermission;
     SnapshotView view;
     if (inspectSnapshot(output, view) != SnapshotStatus.ok)
         return OracleActionStatus.shape;
@@ -238,6 +241,8 @@ private OracleActionStatus bindQuestion(ref const SnapshotView snapshot,
         return OracleActionStatus.binding;
     if (arguments[40] != view.state.decisionFormat || number(arguments, 41) != view.state
             .maximumDecisionDebit)
+        return OracleActionStatus.binding;
+    if (arguments[49] != view.state.decisionPermission)
         return OracleActionStatus.binding;
     return OracleActionStatus.ok;
 }
@@ -331,6 +336,7 @@ private ulong constructQuestion(ref const OracleActionContext context,
     copyBytes(arguments[8 .. 40], state.response[]);
     state.decisionFormat = cast(DecisionFormat) arguments[40];
     state.maximumDecisionDebit = number(arguments, 41);
+    state.decisionPermission = cast(DecisionPermission) arguments[49];
     static foreach (name; [
         "sequence", "policyEpoch", "preparedSlot", "earliestSlot", "deadlineSlot"
     ])

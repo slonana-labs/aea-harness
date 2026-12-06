@@ -22,6 +22,8 @@ string parameterType(string name)
     {
     case "version":
     case "response_format":
+    case "decision_permission":
+    case "choice_index":
     case "operation":
     case "ordinal":
     case "account_count":
@@ -30,6 +32,7 @@ string parameterType(string name)
     case "payload_length":
     case "instruction_length":
     case "request_length":
+    case "choices_length":
         return "u16";
     case "paused":
         return "bool";
@@ -41,6 +44,7 @@ string parameterType(string name)
         return "pubkey";
     case "instruction_and_bindings":
     case "request":
+    case "choices":
         return "bytes";
     default:
         return "u64";
@@ -126,6 +130,11 @@ private string[] oracleParameters(ubyte opcode)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcode)
     {
+    case 10:
+        return [
+            "core_w", "action_w", "receipts_r", "treasury_r", "capability_r", "target_r",
+            "programdata_r", "decision_r"
+        ] ~ revisions ~ ["decision_revision", "choice_index", "choices_length", "choices"];
     case 9:
         return [
             "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
@@ -151,7 +160,8 @@ private string[] oracleParameters(ubyte opcode)
             "admin_s", "response_r"
         ] ~ revisions ~ [
             "deadline", "maximum_debit", "maximum_locked", "storage_cap", "profile_hash",
-            "candidates_hash", "response_format", "decision_storage_cap", "request_length", "request"
+            "candidates_hash", "response_format", "decision_storage_cap", "decision_permission",
+            "request_length", "request"
         ];
     default:
         return null;

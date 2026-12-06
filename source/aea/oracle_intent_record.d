@@ -39,7 +39,7 @@ package(aea) void oracleIntentHeaderBytes(ref const OracleIntent state, ref ubyt
     output[] = 0;
     static foreach (i, ch; "AEAHARN2")
         output[i] = ch;
-    output[8] = 2;
+    output[8] = 3;
     output[10] = 9;
     output[12] = 64;
     put!4(output[], 16, oracleIntentBytes - 64);
@@ -58,6 +58,7 @@ package(aea) void oracleIntentHeaderBytes(ref const OracleIntent state, ref ubyt
     put!4(output[], 552, state.received);
     put!4(output[], 556, state.total);
     put!8(output[], 560, state.maximumDecisionDebit);
+    output[568] = state.decisionPermission;
 }
 
 private bool overlaps(const(ubyte)[] a, const(ubyte)[] b) @trusted
@@ -117,6 +118,7 @@ OracleIntentStatus decodeOracleIntent(const(ubyte)[] bytes, ref OracleIntentView
     state.received = cast(uint) get!4(bytes, 552);
     state.total = cast(uint) get!4(bytes, 556);
     state.maximumDecisionDebit = get!8(bytes, 560);
+    state.decisionPermission = cast(DecisionPermission) bytes[568];
     if (state.requestLength > oracleWireLimit)
         return OracleIntentStatus.shape;
     const wire = bytes[oracleIntentHeader .. oracleIntentHeader + state.requestLength];
@@ -153,6 +155,8 @@ private bool legalTransition(ref const OracleIntent before, ref const OracleInte
 
 private bool immutableHeader(const(ubyte)[] before, const(ubyte)[] next)
 {
+    if (before[568] != next[568])
+        return false;
     if (before[547] != next[547] || !equalBytes(before[560 .. 568], next[560 .. 568]))
         return false;
     if (!equalBytes(before[28 .. 352], next[28 .. 352]))

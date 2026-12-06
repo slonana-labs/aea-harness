@@ -30,6 +30,7 @@ import host.oracle_issue_checks;
 import host.oracle_cleanup_checks;
 import host.oracle_consume_checks;
 import host.decision_checks;
+import host.decision_choice_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -285,6 +286,7 @@ void buildSbf(Tools t)
             "source/aea/oracle_issue_input.d",
             "source/aea/oracle_cleanup_input.d",
             "source/aea/oracle_consumption.d", "source/aea/decision.d", "source/aea/decision_values.d",
+            "source/aea/decision_choice.d",
             "source/aea/decision_codec.d", "source/aea/decision_record.d",
             "source/aea/oracle_funding.d", "source/aea/oracle_action.d",
             "source/aea/oracle_intent.d", "source/aea/oracle_intent_hash.d",
@@ -412,7 +414,8 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision"
+        "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
+        "decision_choice"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -604,6 +607,8 @@ void vmChecks(Tools t)
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/read_action_checks.d",
         "tools/host/read_action_fixtures.d", "tools/host/tool_fixtures.d",
         "tools/host/capability_fixtures.d",
+        "tools/host/oracle_consume_fixtures.d", "tools/host/decision_fixtures.d",
+        "docs/research/decision-pdas.json",
         "tools/host/probe_lifecycle_fixtures.d", "tools/host/executable_fixtures.d",
         "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
         "tools/host/mcp_fixtures.d"
@@ -730,6 +735,21 @@ void vmChecks(Tools t)
     consumed["sourceDigests"] = JSONValue(consumeSources);
     save("build/sbf/oracle-consume-execution.json", consumed);
     writeln(toJSON(consumed, true));
+    auto choices = decisionChoiceChecks();
+    choices["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    choices["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    auto choiceSources = consumed["sourceDigests"].object.dup;
+    foreach (file, hash; digests([
+        "tools/host/decision_choice_checks.d", "tools/host/decision_choice_fixtures.d",
+        "tests/decision_choice_test.d", "tools/host/read_action_checks.d",
+        "tools/host/read_action_fixtures.d", "tools/host/tool_fixtures.d",
+        "tools/host/capability_fixtures.d", "tools/host/probe_lifecycle_fixtures.d",
+        "tools/host/discovery_fixtures.d"
+    ]).object)
+        choiceSources[file] = hash;
+    choices["sourceDigests"] = JSONValue(choiceSources);
+    save("build/sbf/decision-choice-execution.json", choices);
+    writeln(toJSON(choices, true));
 }
 
 JSONValue runCorpus(string name)

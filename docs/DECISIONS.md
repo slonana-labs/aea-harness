@@ -12,7 +12,9 @@ rejection evidence with no accessible advice. `consume_infer` authenticates a re
 native response, provisions the canonical decision account, retains the answer or
 its parse rejection, closes the response and settles the exact expenses. The
 controller commits the response format and storage cap when preparing the request.
-**Autonomous profile selection and subsequent policy admission remain separate work.**
+[`admit_decision`](DECISION_CHOICES.md) supports explicitly delegated selection
+among committed exact readonly calls. Autonomous provider selection, semantic
+verification and economic admission for paid actions remain separate work.
 `cleanup_infer` continues to reject ready responses; it cannot discard timely advice.
 
 ```mermaid
@@ -27,7 +29,7 @@ flowchart TD
     Rejected --> Record
     Record --> Close["Close response, drain purse and settle expenses atomically"]
     Close --> Archive["Separate permissionless archive"]
-    Owned -. Separate admission required .-> Policy["Current capability, goal, economics and authority checks"]
+    Owned -. Explicit delegated menu .-> Policy["Current capability, policy, code and one-time sequence checks"]
     Policy --> Action["New bounded action plan"]
 ```
 
@@ -229,9 +231,11 @@ padding. Encoding validates before writing and preserves output on failure.
 ## Retained response record
 
 The complete immutable record is 1,024 bytes: a 352-byte header and the advice
-bytes above. Its schema is 1, kind is 10 and revision is 1. A rejected answer has
+bytes above. Its schema is 2, kind is 10 and revision is 1. A rejected answer has
 a nonzero parse status and an entirely zero advice area. `retainedAdvice` returns
 that error instead of exposing a default or partially parsed decision.
+Earlier retained-record schemas reject. The question, preparation wire and
+retained-record format changes are predeployment changes, not a live migration.
 
 | Offset | Bytes | Field |
 |---:|---:|---|
@@ -239,7 +243,8 @@ that error instead of exposing a default or partially parsed decision.
 | 64 | 224 | Journal, question account, question ID, response address, body digest, policy and profile |
 | 288 | 48 | Nonce, policy epoch, retention slot, fulfillment slot, storage debit and parse status, each u64 |
 | 336 | 1 | Response format: object 0, quotedObject 1 |
-| 337 | 15 | Reserved zero |
+| 337 | 1 | Delegation permission: none 0, exact readonly choice 1 |
+| 338 | 14 | Reserved zero |
 | 352 | 672 | Canonical advice, or all zero for a rejected answer |
 
 Metadata must come from authenticated onchain observations. These pure codecs
@@ -290,7 +295,7 @@ remain separate evidence requirements.
 
 The native suite passes 3,296 checks. Compiled verification passes 4,728 runs with
 both zero and `0xa5` stack fill, complete output/input comparison and no CPI. The
-maximum is 235,309 VM instructions under a 500,000 test ceiling; this is not a
+maximum is 235,321 VM instructions under a 500,000 test ceiling; this is not a
 chain CU or fee quote. [Build](research/decision-build.json) and
 [execution](research/decision-execution.json) receipts bind the source and artifact.
 
@@ -306,7 +311,7 @@ compares the full loader envelope, including intermediate CPI effects on failure
 Sixteen maximum-answer cases combine a full five-receipt history with 1,024
 decoded bytes, sixteen arguments or 224 owned argument bytes, and, for the quoted
 profile, 4,096 outer bytes with extensive Unicode escapes. The observed maximum
-is 1,057,708 VM instructions under a dedicated 1,250,000 test ceiling. Existing
+is 1,058,027 VM instructions under a dedicated 1,250,000 test ceiling. Existing
 request-submission and cleanup ceilings remain 500,000 and 750,000 respectively.
 These limits are test interpreter budgets, not actual chain CU measurements.
 [Independent offline PDA vectors](research/decision-pdas.json) bind sequences

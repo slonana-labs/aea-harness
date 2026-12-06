@@ -18,6 +18,7 @@ struct DecisionMeta
     ubyte[32] agent, journal, question, questionId, response, bodyHash, policy, profile;
     ulong nonce, policyEpoch, retainedSlot, fulfilledSlot, storageDebit, parseStatus;
     DecisionFormat format;
+    DecisionPermission permission;
 }
 
 struct RetainedDecision
@@ -59,6 +60,8 @@ private bool rejection(ulong status)
 
 private bool validMeta(ref const DecisionMeta meta)
 {
+    if (meta.permission > DecisionPermission.exactReadChoice)
+        return false;
     static foreach (name; keys)
         if (allZero(__traits(getMember, meta, name)[]))
             return false;
@@ -120,7 +123,7 @@ private void header(ref const DecisionMeta meta, ref ubyte[decisionRecordHeader]
     bytes[] = 0;
     static foreach (i, ch; "AEAHARN2")
         bytes[i] = ch;
-    bytes[8] = 1;
+    bytes[8] = 2;
     bytes[10] = 10;
     bytes[12] = 64;
     put!4(bytes[], 16, decisionRecordBytes - 64);
@@ -131,6 +134,7 @@ private void header(ref const DecisionMeta meta, ref ubyte[decisionRecordHeader]
     static foreach (i, name; numbers)
         put!8(bytes[], 288 + i * 8, __traits(getMember, meta, name));
     bytes[336] = meta.format;
+    bytes[337] = meta.permission;
 }
 
 DecisionStatus encodeRetainedDecision(ref const RetainedDecision record, ubyte[] output)
@@ -172,6 +176,7 @@ void readRetainedDecision(const(ubyte)[] bytes, ref Result!RetainedDecision outp
     static foreach (i, name; numbers)
         __traits(getMember, next.meta, name) = get!8(bytes, 288 + i * 8);
     next.meta.format = cast(DecisionFormat) bytes[336];
+    next.meta.permission = cast(DecisionPermission) bytes[337];
     ubyte[decisionRecordHeader] canonical;
     header(next.meta, canonical);
     if (!equalBytes(bytes[0 .. decisionRecordHeader], canonical[]) || !validMeta(next.meta))

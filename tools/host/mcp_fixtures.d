@@ -8,11 +8,12 @@ enum string[] names = [
     "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
     "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
     "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read", "execute_read",
-    "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer", "consume_infer"
+    "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer", "consume_infer",
+    "admit_decision"
 ];
 enum ubyte[] opcodes = [
     0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-    0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e, 9
+    0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e, 9, 10
 ];
 
 ulong fnv(string text)

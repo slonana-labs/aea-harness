@@ -46,6 +46,7 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runCapabilityInstruction(bytes);
     case 5:
     case 6:
+    case 10:
         return runReadActionInstruction(bytes);
     default:
         return oracleOrMaintenance(bytes, command.opcode);

@@ -256,7 +256,7 @@ private size_t rejectionChecks()
         assert((decodeOracleIntent(bytes, view) == OracleIntentStatus.ok) == (tag == 1));
         ++checks;
     }
-    foreach (size_t at; [0, 9, 11, 14, 60, 568, 575, 6143])
+    foreach (size_t at; [0, 9, 11, 14, 60, 569, 575, 6143])
     {
         auto bytes = oracleIntentFixture();
         bytes[at] ^= 1;

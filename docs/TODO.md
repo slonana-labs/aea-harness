@@ -13,8 +13,8 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
-| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory and controller-authorized readonly actions implemented; autonomous economic selection pending |
-| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Retained questions, public Request, recovery and funded decision consumption implemented; autonomous admission and economic planning pending |
+| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory, controller calls and delegated readonly choices implemented; paid economic selection pending |
+| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Public inference lifecycle and one-time readonly menu admission implemented; autonomous provider admission and economic planning pending |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
@@ -355,8 +355,15 @@ results influence future choices without corrupting authority or accounting.
   and settles actual storage cost with Close. Relayers cannot select the decoder.
 - [ ] Implement autonomous provider/profile selection with authenticated policy
   admission; a controller-approved profile hash alone is not this policy engine.
-- [ ] Integrate current-policy invalidation, candidate membership and one-time
-  decision admission; a decoded proposal alone grants no authority.
+- [x] Integrate current-policy invalidation, candidate membership and one-time
+  decision admission for an explicitly delegated exact readonly menu through
+  [`admit_decision`](DECISION_CHOICES.md). Retained advice alone grants no authority.
+- [ ] Extend admission with goal-specific semantic verifiers and economic policy
+  for paid actions; preserve the readonly profile's default-deny authority boundary.
+- [ ] Retain canonical menus/recipes onchain so permissionless relayers can recover
+  the committed preimage without the controller; bound storage funding and expiry.
+- [ ] Support delegated targets that expose only an agent-name selector, with
+  selector-aware argument limits and independent compiled execution cases.
 - [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital
   limits; implement permissionless cleanup verification/bounty if justified.
 - [ ] Implement receipt-linked facts, capability/provider history, stale-data

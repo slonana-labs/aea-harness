@@ -37,8 +37,8 @@ bool oracleQuestionId(ref const OracleIntent state, const(ubyte)[] wire,
     output[] = 0;
     if (wire.length > oracleWireLimit || allZero(program[]))
         return false;
-    ubyte[393] prefix;
-    static foreach (i, ch; "AEA-H2-QUESTION2")
+    ubyte[394] prefix;
+    static foreach (i, ch; "AEA-H2-QUESTION3")
         prefix[i] = ch;
     copyBytes(program[], prefix[16 .. 48]);
     static foreach (i, name; [
@@ -53,6 +53,7 @@ bool oracleQuestionId(ref const OracleIntent state, const(ubyte)[] wire,
         put64(prefix[], 336 + i * 8, __traits(getMember, state, name));
     prefix[384] = state.decisionFormat;
     put64(prefix[], 385, state.maximumDecisionDebit);
+    prefix[393] = state.decisionPermission;
     const input = HashInput(prefix[], wire, null);
     return hashParts(input, output);
 }
