@@ -13,6 +13,9 @@ The public `ScanRegistry` instruction also uses it through a
 durable cursor and candidate queue. Timer scheduling, candidate probing and
 capability admission remain integration work. Public PrepareAction and
 ExecuteAction remain disabled.
+The [accountless description adapter](PROBING.md) implements bounded list/detail
+transport, including fresh return-data and producer checks. It has not yet been
+connected to durable attempt records or candidate consumption.
 
 ## What a listing proves
 

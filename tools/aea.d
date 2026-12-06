@@ -12,6 +12,7 @@ import host.creation_checks;
 import host.snapshot_checks;
 import host.registry_checks;
 import host.discovery_checks;
+import host.description_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -153,7 +154,9 @@ JSONValue inspection(ref ElfImage image)
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
-    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry"])
+    foreach (name; [
+        "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description"
+    ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
         const source = name == "harness" ? "programs/harness.d" : "probes/" ~ name ~ "_entry.d";
@@ -182,13 +185,15 @@ void buildSbf(Tools t)
             imports = harnessImports.dup;
         if (name == "snapshot")
             imports = snapshotImports.dup;
+        if (name == "description")
+            imports = descriptionImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/protocol.d"
         ];
         if (name == "cpi")
-            sources ~= ["source/aea/account_layout.d", "source/aea/cpi.d"];
+            sources ~= ["source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/cpi_abi.d"];
         if (name == "state")
             sources = [
             "source/aea/bytes.d", "source/aea/state.d",
@@ -203,7 +208,7 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
             "source/aea/action_record.d", "source/aea/snapshot.d",
             "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
-            "source/aea/discovery_input.d"
+            "source/aea/discovery_input.d", "source/aea/cpi_abi.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -217,6 +222,12 @@ void buildSbf(Tools t)
             "source/aea/state.d", "source/aea/slonad.d", "source/aea/registry.d",
             "source/aea/registry_input.d"
         ];
+        if (name == "description")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/state.d",
+            "source/aea/slonad.d", "source/aea/probe.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -226,6 +237,9 @@ void buildSbf(Tools t)
         if (name == "harness")
             report["profile"] = "Funded PDA creation, durable discovery and maintenance/admin program; " ~
                 "paid action execution and actual-runtime verification pending";
+        if (name == "description")
+            report["profile"] = "Accountless AEA description transport; " ~
+                "test bindings and ABI hooks, no public admission";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -258,7 +272,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery"
+        "registry", "discovery", "probe"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -347,6 +361,16 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/discovery-execution.json", discovery);
     writeln(toJSON(discovery, true));
+    auto description = descriptionChecks();
+    description["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    description["artifactSha256"] = fileDigest("build/sbf/description_entry.so");
+    description["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/description_checks.d",
+        "tools/host/description_fixtures.d", "tests/probe_test.d", "tests/vm_test.d",
+        "docs/research/probe-sources.json"
+    ]);
+    save("build/sbf/description-execution.json", description);
+    writeln(toJSON(description, true));
 }
 
 JSONValue runCorpus(string name)

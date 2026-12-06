@@ -25,6 +25,7 @@ work. No program from this repository is deployed.
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Capability admission, execution and actual-bank proof pending |
 | [Registry discovery](REGISTRY.md) | Bounded pure scans and listing reader; funded canonical discovery PDA; public cursor/queue persistence, cadence, replay guards and paused admin source selection | Probe consumption, multi-page coverage, executable trust and capability admission pending; no actual-bank proof |
+| [AEA description transport](PROBING.md) | Owned list/detail calls; accountless CPI; explicit return-data clearing, bounded length and producer checks | Test bindings and ABI hooks; durable attempts, JSON parsing and capability admission pending |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
@@ -92,7 +93,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 64 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 70 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -105,6 +106,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
 | Registry native tests | 873 envelope cases plus cleared-output checks, including captured shared-index/listing accounts |
 | Durable discovery native tests | 1,045 codec and pure-handler checks, including canonical padding, truncation, unknown operations and pending-queue protection |
+| AEA description native tests | 1,144 checks covering pure call construction, default-call rejection, exact accountless ABI, fresh producer-bound replies and unchanged output on failure |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
@@ -114,6 +116,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,134 VM instructions |
 | Durable discovery SBF execution | 2,368 public instruction runs with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 60,922 VM instructions |
+| AEA description SBF execution | 1,770 runs covering list/detail transport, zero metas/seeds, every opcode, stale/empty/oversized/wrong-producer replies and CPI failures; maximum 32,160 VM instructions |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
@@ -142,6 +145,10 @@ authenticated bank account or public Prepare/Execute endpoint.
 cover the read-only discovery boundary, including source-bound RPC captures.
 [Durable discovery execution](research/discovery-execution.json) covers opcode 03
 in the harness artifact and binds its [offline PDA vector](research/discovery-pda.json).
+[Description build](research/description-build.json) and
+[description execution](research/description-execution.json) cover the
+[accountless adapter](PROBING.md) using fixed synthetic target bindings and ABI
+hooks. Durable probe orchestration and capability admission remain unimplemented.
 Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected

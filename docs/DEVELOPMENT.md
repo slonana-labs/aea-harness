@@ -84,6 +84,12 @@ combines that result with the authenticated core and discovery state, producing
 checks exact source/PDA binding, both expected revisions and runtime Clock before
 committing one `persistDiscovery` effect. Maintenance rejects that effect type.
 
+The [description adapter](PROBING.md) uses a pure `Result!ProbeCall` constructor
+for owned list/detail wire data. Its interpreter authenticates the exact target
+account, clears return data, performs an accountless CPI and checks the producer
+and bounds before publishing reply bytes. This transport primitive grants no
+capability authority; durable probe state and descriptor admission must enclose it.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller

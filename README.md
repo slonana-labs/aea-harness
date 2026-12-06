@@ -29,6 +29,11 @@ state is funded at creation: public scans persist an admitted page cursor, caden
 coverage counters and eight pending candidates. Owner pause, revision checks and
 queue backpressure guard progress. Capability admission and execution remain pending.
 
+The [AEA description adapter](docs/PROBING.md) performs accountless list/detail
+CPIs and verifies fresh, bounded return data from the exact target program.
+Durable probe attempts, descriptor parsing and executable pinning must surround
+this adapter before public capability probing can consume the queue.
+
 ```sh
 make format           # apply the pinned D formatter and run lint
 make check            # formatting, lint, native D tests, SBF build and execution
@@ -152,6 +157,8 @@ whether the service is useful and economically viable.
 | How do pure plans become authenticated account writes? | [Account interpreter and receipt chain](docs/PERSISTENCE.md) |
 | How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
 | How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
+| What does a registry listing prove, and how is scan progress retained? | [Registry discovery and provenance](docs/REGISTRY.md) |
+| How are tool descriptions obtained without delegating account authority? | [Accountless AEA description transport](docs/PROBING.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
 | How is the exact authorized tool call preserved and checked after restart? | [Executable snapshots and durable records](docs/SNAPSHOTS.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |

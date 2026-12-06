@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "b1e3e9aa5b1899184bce932ee5569899fff471672fc74f73ce2e120ebc29be8d",
+    "artifactSha256": "92bfe45bb73207327fb4d00f9e6430f072823999b3a4439a42dd1953f6f3750b",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "programs\/harness.d"
     ],
     "inspection": {
-        "bytes": 971248,
+        "bytes": 971296,
         "imports": [
             "sol_create_program_address",
             "sol_get_clock_sysvar",
@@ -33,7 +33,8 @@
         "source\/aea\/action_layout.d": "7c9ba41aa59c3dd81f0463b06cd0c7e3171cf105267446b1b3de4581f88df4b6",
         "source\/aea\/action_record.d": "138a32d710567a78343c0be0aab99fa631baf4be13c328c5341396bd0620cb86",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
-        "source\/aea\/cpi.d": "8fdc0fa21d1eb8b576871eac97a34a367f6fb83b510876f281e28bc557241e8e",
+        "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
+        "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/creation.d": "2fbdcf372697d40e3f79b9c220d60c905d45401aae30e4d291fb6f641d219c83",
         "source\/aea\/creation_policy.d": "362635cf941eeae726cb0ccde8b01e3df9c15b60d17b0a16a4ca446aa670da83",
         "source\/aea\/discovery.d": "b10de1920ae6185fe73f98837647bd28ec666ebe010871caac0b82b8f32c3107",
@@ -50,7 +51,7 @@
         "source\/aea\/snapshot.d": "c17dcdf5863ef30a4f892f1ef45fe591a8ab94e3161ad7f66d9609fd6d2ab1fd",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
-        "tools\/aea.d": "64f0c9e36006594bfbc2cd120c6a260c35a596dacc8a7e0b88abb3f281ccf065",
+        "tools\/aea.d": "b26e83f700c04f56fa66f1e419b86bb6af88f80d1aeb36708546d0edc4563003",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

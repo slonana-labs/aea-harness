@@ -208,10 +208,12 @@ The implemented [maintenance profile](PERSISTENCE.md#instruction-profile) also
 binds expected Core and Journal revisions in every command payload. It supports
 only configuration, pause, economic coordination, clock-qualified expiry and
 metadata archival on initialized accounts. [Creation](CREATION.md) implements
-`00` separately, with a 72-byte payload, canonical PDA derivation, rent-qualified
+`00` separately, with a version-2 112-byte payload, canonical PDA derivation, rent-qualified
 funding and a wallet or controller signer. It initializes paused without counting
-contributions as revenue. Actual bank verification remains open. Execution,
-scheduling and the other opcodes below remain target requirements.
+contributions as revenue. [Discovery](REGISTRY.md) implements `03` as bounded
+public scans and paused source/cadence configuration. Actual bank verification
+remains open. Execution, scheduling and the other opcodes below remain target
+requirements.
 
 | Opcode | Instruction | Authority and effect |
 |---|---|---|
@@ -378,6 +380,10 @@ Free tools MAY be admitted; a zero advertised price does not imply zero risk.
 
 Probe reads MUST verify the program ID attached to return data, not stale return
 data from another invocation. Multi-tool indexes use isolated detail probes.
+The implemented [description transport](PROBING.md) clears return data before
+each call and checks both the full returned length and producer. Its CPI supplies
+no metas or signer seeds and only the executable AccountInfo. Public opcode `04`
+remains disabled pending durable attempts, descriptor parsing and admission.
 One malformed tool SHOULD NOT make another valid tool invisible, but malformed
 program-level structure quarantines the whole descriptor version.
 

@@ -113,7 +113,7 @@ private bool takeJump(ubyte opcode, ulong left, ulong right) pure @safe
 }
 
 VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte fill,
-        ulong budget = 200_000, SyscallHook hook = null)
+        ulong budget = 200_000, SyscallHook hook = null, bool interceptReturns = false)
 {
     auto data = input.dup;
     auto stack = new ubyte[64 * 4096];
@@ -197,7 +197,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
                 {
                     if (auto name = pc in image.syscalls)
                     {
-                        if (*name == "sol_set_return_data")
+                        if (*name == "sol_set_return_data" && !interceptReturns)
                         {
                             enforce(r[2] <= 1024 && result.calls == 0, "unexpected return data");
                             result.output = range(r[1], cast(size_t) r[2], false).dup;

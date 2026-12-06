@@ -231,6 +231,10 @@ them without exposing reserves or assuming every registered tool is honest.
 - [ ] Consume pending candidates through authenticated probes; implement multi-page
   coverage, cross-batch deduplication and independently verified page ingestion.
 - [ ] Implement prepare/probe/reconcile for accountless list/detail discovery.
+- [x] Implement the [accountless description transport](PROBING.md): pure call
+  construction, exact executable binding, zero account metas/seeds, stale-return
+  clearing, producer/size checks and propagated CPI errors. Durable lifecycle
+  and admission remain unchecked above.
 - [ ] Build a bounded JSON parser with duplicate-key, integer, nesting, and UTF-8
   tests; normalize supported `a`, `p`, `args`, `ret`, price, and payee forms.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.

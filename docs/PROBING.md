@@ -1,0 +1,159 @@
+# Accountless AEA description transport
+
+The [D adapter](../source/aea/probe.d) constructs and executes bounded
+`tools/list` and `tools/detail` calls. It clears ambient return data, authenticates
+the executable account, supplies no account metas or signer seeds, and accepts
+only a nonempty reply of at most 1,024 bytes whose producer is the target program.
+The [compiled entrypoint](../probes/description_entry.d) exercises this adapter
+with fixed synthetic candidate bindings. Public harness opcode `04` remains
+disabled until durable attempts, descriptor admission and executable identity
+checks surround this transport boundary.
+
+This implements the accountless interface described in the
+[AEA documentation](https://slonana.com/docs/aea). The inspected runtime's
+return-data behavior is pinned in the [source manifest](research/probe-sources.json).
+Source inspection does not establish equivalence with a deployed validator.
+
+## Construction and interpretation
+
+`prepareProbe` maps a const `ProbeRequest` to `Result!ProbeCall`. The successful
+value owns its target binding and instruction bytes; it contains no borrowed
+pointer, signer authority or executable closure. Private fields prevent callers
+from constructing an alternate wire payload through the normal typed interface.
+Default initialization produces an invalid call.
+
+| Request field | Contract |
+|---|---|
+| `program` | Exact nonzero candidate key supplied by the enclosing admission boundary |
+| `owner` | Exact nonzero executable-account owner supplied by that boundary |
+| `targetIndex` | Account role below the nine-account envelope bound; runtime binding is checked separately |
+| `method` | Closed `list` or `detail` variant; all other byte values reject |
+| `opcode` | Zero for list; any byte for detail |
+
+List uses the eight-byte selector `15 b3 a2 38 27 ea 6a f3`. Detail uses
+`d8 ba 1d 86 ee b0 ff f3` followed by its opcode. The adapter never accepts
+arbitrary instruction bytes. These selectors are the little-endian FNV-1a
+values of the corresponding method names.
+
+```mermaid
+flowchart TD
+    Request["Const candidate binding and list/detail method"] --> Build["Pure prepareProbe"]
+    Build --> Match{"Result.match"}
+    Match -- Error --> Reject["No external effect"]
+    Match -- ProbeCall --> Binding["Refresh original account layout<br/>Check exact key, owner and executable flag"]
+    Binding --> Clear["Clear return data"]
+    Clear --> Invoke["CPI: zero account metas<br/>zero signers; executable AccountInfo only"]
+    Invoke -- Failure --> Abort["Propagate error; enclosing transaction aborts"]
+    Invoke -- Success --> Refresh["Refresh layout and recheck target"]
+    Refresh --> Read["Read up to 1,024 bytes and producer ID"]
+    Read --> Bound{"Nonempty, within limit,<br/>producer equals target?"}
+    Bound -- No --> RejectReply["Error; no reply published"]
+    Bound -- Yes --> Claims["Owned raw descriptor claims"]
+    Claims -. Required next boundary .-> Admission["Strict JSON and schema validation<br/>Executable identity and policy admission"]
+```
+
+`interpretProbe` performs the external work. It rejects the harness's own program
+as a target, duplicate account aliases, signer or writable target accounts,
+nonexecutables, missing roles, and key/owner substitutions. It passes only one
+`SolAccountInfo`, for the target executable, to the runtime. The CPI instruction
+contains zero metas, and its signer descriptor pointer and count are both zero.
+Parent authority, treasury and discovery accounts are not included in those
+runtime arguments.
+
+The shared [C ABI definitions](../source/aea/cpi_abi.d) retain explicit sizes and
+offset assertions. The general [CPI adapter](../source/aea/cpi.d) re-exports
+them; the description adapter imports only the ABI and does not acquire the
+general adapter's PDA-signing path.
+
+## Freshness and failure semantics
+
+Return data is ambient invocation state. Producer equality alone cannot distinguish
+a new reply from an earlier reply by the same program. A successful clear therefore
+precedes the CPI. A target that returns successfully without setting data produces
+an empty-response error, even when the ambient state previously held that target's
+reply. A reply left by a nested program is rejected unless its producer equals the
+requested target. This proves the transport source, not the truth of its claims.
+
+The syscall reports the full return length. The adapter rejects a reported length
+above 1,024 instead of accepting a truncated prefix. It stages the response and
+checks the producer before copying any reply bytes into `ProbeOutput.data`.
+On failure, `receipt.length` is zero and the caller's data buffer remains unchanged.
+On success, only the prefix identified by `receipt.length` is meaningful; the tail
+is unchanged. The caller must keep this output buffer local until its own admission
+and persistence checks succeed.
+
+| Result | Meaning |
+|---|---|
+| `0` | Fresh bounded bytes from the expected producer; still untrusted descriptor content |
+| `720` | Invalid method, noncanonical list opcode or default/unconstructed call |
+| `721` | Target identity, role, owner or privilege check failed |
+| `722` | No return data |
+| `723` | Reported return length exceeds 1,024 |
+| `724` | Return-data producer differs from the target |
+| `725` | Clearing return data failed; no CPI follows |
+| `401` | Original account layout cannot be refreshed before invocation |
+| `408` | CPI returned an error; `receipt.calleeCode` retains that code |
+| `409` | Account layout changed incompatibly after CPI |
+
+`receipt.invoked` records whether this invocation reached the CPI. It and the
+callee's numeric error are transport observations, not durable spending receipts,
+proofs of fraud, or permission to catch an abort. An enclosing entrypoint must
+propagate failure. Actual bank rollback is still an external-runtime verification
+gate.
+
+## Durable discovery integration
+
+The adapter does not consume the [pending discovery queue](REGISTRY.md). The
+required enclosing lifecycle must commit an attempt before calling an untrusted
+program, so an aborted transaction cannot erase the only record of the attempt.
+That commitment must bind the agent, policy epoch, discovery revision/generation,
+source page, candidate position and program, executable identity, method/opcode,
+nonce, deadline and allocated exploration budget.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued
+    Queued --> Prepared: Persist authenticated attempt and resource reservation
+    Prepared --> Observed: Successful CPI and committed bounded response
+    Prepared --> Prepared: Aborted probe transaction rolls back its writes
+    Prepared --> Unresolved: Deadline-qualified absence; no fraud inference
+    Observed --> Admitted: Schema, executable and policy checks pass
+    Observed --> Rejected: Persist descriptor rejection and evidence
+    Admitted --> Archived: Retain disposition before consuming candidate
+    Rejected --> Archived: Retain disposition before consuming candidate
+    Unresolved --> Archived: Retain inconclusive outcome before consuming candidate
+    Archived --> [*]
+```
+
+This lifecycle is not implemented by the transport adapter. It requires funded
+attempt/response storage, authenticated prepare/reconcile instructions, immutable
+disposition history and queue consumption. List and detail replies also need
+version binding across calls; a changing target cannot combine unrelated descriptor
+versions into one capability. Strict JSON parsing, duplicate-key and UTF-8 checks,
+typed argument/account rules, pricing policy, quarantine and executable pinning
+remain capability-admission work. A failed probe alone cannot open an AEA dispute
+or count as evidence that a counterparty stole funds.
+
+## Executable checks
+
+The [independent fixtures](../tools/host/description_fixtures.d) include protective
+parent accounts that are both writable and signers. Native and compiled ABI hooks
+assert that only the readonly executable account reaches the CPI arguments. They
+also assert exact selectors, opcode, zero metas/seeds, C padding and runtime
+pointer offsets.
+
+[Native tests](../tests/probe_test.d) perform 1,144 checks. The
+[compiled checks](../tools/host/description_checks.d) perform 1,770 executions,
+each fixture with zero and `0xa5` stack fill. Cases cover all detail opcodes,
+all unknown method tags, nonzero list opcodes, return-size boundaries, every
+producer/key/owner byte substitution, stale same-producer state, no reply,
+failed clear/CPI and changed post-CPI layout. Error paths check reply-buffer
+preservation and exact syscall counts. Every case checks the full input postimage.
+
+The maximum observed run is 32,160 D-VM instructions under the existing
+200,000-instruction test ceiling. [Build evidence](research/description-build.json)
+binds source and toolchain hashes; [execution evidence](research/description-execution.json)
+binds the artifact and test sources. The VM's explicit return-data interception
+option lets these tests model clear, callee reply and get separately. They remain
+ABI test doubles, not actual-chain execution, code-identity verification or a
+durable probe lifecycle.

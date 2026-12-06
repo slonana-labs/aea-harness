@@ -1,0 +1,23 @@
+{
+  "inspectedAt": "2026-12-06",
+  "repository": "https://github.com/slonana-labs/slonana.cpp",
+  "checkoutCommit": "5562a3ed3bf7a9f7c6137f7b984af5ed83d7d70a",
+  "filesCleanAtInspection": true,
+  "files": [
+    {
+      "path": "src/svm/syscall_dispatch.cpp",
+      "sha256": "ece3acf61b54dd153c2fd994dea7331d30f86f4f2135f79553403c22e2d77b79",
+      "observations": [
+        "A successful zero-length sol_set_return_data clears the data without reading a source pointer.",
+        "sol_get_return_data returns the full stored length while copying at most the supplied capacity.",
+        "A nonempty reply includes its producer program ID; an empty reply returns zero without writing output.",
+        "The runtime rejects sol_set_return_data above 1024 bytes."
+      ]
+    }
+  ],
+  "publicDocumentation": "https://slonana.com/docs/aea",
+  "limitations": [
+    "Inspected source is not proof of deployed validator equivalence.",
+    "The adapter tests use ABI hooks and do not prove bank rollback or callee code identity."
+  ]
+}
