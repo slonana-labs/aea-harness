@@ -18,11 +18,20 @@ observation is a named step that returns a status, and
 nonzero status, `check` lifts a predicate to a step with a fixed status, and
 `allIndices` and `eachIndex` are the bounded traversals. A step may fill an
 observation destination passed by reference, because the SBF ABI has no
-aggregate returns. A step that needs more than five argument registers becomes a
-nested function that closes over its caller's locals. The
+aggregate returns. A function that only publishes returns nothing; `whenOk` and
+`whenTrue` run it after a zero status or a true answer, so a publisher is never
+written as a check that always passes. A step that needs more than five argument
+registers becomes a nested function that closes over its caller's locals. The
+[maintenance interpreter](../source/aea/persistence.d), the
 [worker adapter](../source/aea/worker_job_accounts.d) and its
 [kernel transport](../source/aea/worker_job_transport.d) are written this way.
-Older interpreters still use guard statements and are converted as they are touched.
+
+Older modules still use guard statements. [statement-ratchet.txt](../statement-ratchet.txt)
+records how many `if`, `else if` and loop statements each module under
+`source/aea` and `programs` may contain. A module without an entry must have
+none, so new modules start in this style. `make lint` fails when a count rises
+and when the file is stale; `make format` lowers it and never raises it.
+`static if`, `static foreach` and `switch` are not counted.
 
 This follows the handler, `Result`, `Plan`, effect-data and Kleisli composition
 pattern in the [Slonana D book](https://slonana.com/book), especially chapters 1,

@@ -436,8 +436,8 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
-        "snapshot",
+        "style", "statement_style", "bytes", "account_layout", "cpi", "state", "slonad",
+        "persistence", "creation", "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
         "decision_choice", "job", "job_wire", "job_mcp", "job_read", "job_offer", "job_transition",
