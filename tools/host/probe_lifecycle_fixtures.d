@@ -40,6 +40,7 @@ struct ProbeFixture
     ubyte kind, operation;
     ulong prefunding;
     bool detail;
+    bool capability;
 }
 
 struct ProbeCase

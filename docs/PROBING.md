@@ -8,7 +8,7 @@ The [public interpreter](../source/aea/probe_input.d) surrounds list probing wit
 durable preparation, executable commitments and terminal records. Retained list
 records also authorize bounded, accountless detail observations. The separate
 [compiled adapter probe](../probes/description_entry.d) exercises the transport
-in isolation. Typed capability admission remains pending;
+in isolation. [Typed inventory admission](CAPABILITIES.md) consumes retained evidence;
 retaining a list reply never grants execution or spending authority.
 
 This implements the accountless interface described in the
@@ -188,9 +188,10 @@ Preparation and execution require current policy and the same code as the list.
 Timeout remains available after policy changes or pause, without calling the target.
 Parent header/reply integrity is checked before use and again before a child commit.
 
-An observed detail is still raw evidence. An eventual capability admission must
-normalize its descriptor and compare the exact tool name and opcode with the
-authenticated parent selection, then resolve account authority and economic policy.
+An observed detail is still raw evidence. Capability inventory admission
+normalizes its descriptor and compares the exact tool name and opcode with the
+authenticated parent selection. Action admission must subsequently resolve
+account authority and enforce economic policy.
 Transport success alone does not prove matching semantics, honest fees or safety.
 
 ## Construction and interpretation
@@ -286,17 +287,18 @@ gate.
 The transport primitive has no persistence authority. Its public enclosing
 lifecycle commits the attempt before untrusted CPI, and terminal list persistence
 consumes the [pending discovery queue](REGISTRY.md). Retained list/detail evidence
-then becomes the input to capability admission, which is still pending.
+then becomes the input to [capability inventory admission](CAPABILITIES.md).
 
 ```mermaid
 stateDiagram-v2
     [*] --> RetainedList: Terminal list record; queue head consumed
     RetainedList --> RetainedDetail: Authenticated ordinal; same code version
-    RetainedDetail --> Matched: Required exact name/opcode and schema checks
-    Matched --> Admitted: Required account authority and economic policy
-    RetainedDetail --> Quarantined: Required durable reason for incompatible claims
-    Admitted --> [*]
-    Quarantined --> [*]
+    RetainedDetail --> Matched: Exact name/opcode and schema checks
+    Matched --> ReadonlyClaim: Explicit zero fee and bounded readonly profile
+    Matched --> AdapterRequired: Retained authority, fee or layout requirements
+    ReadonlyClaim --> Action: Pending account resolution and policy authorization
+    AdapterRequired --> Action: Pending reviewed adapter and authorization
+    Action --> [*]
 ```
 
 List and detail replies are version-bound across calls; a changing target cannot
@@ -306,7 +308,7 @@ duplicate-key, UTF-8 and exact integer checks. Its borrowed view must be consume
 before buffer reuse or external CPI. The [descriptor normalizer](DESCRIPTORS.md)
 copies owned typed claims and reconciles compact and wallet layouts. Verified
 argument encodings, account authority, pricing policy and quarantine remain
-capability-admission work. A failed probe alone cannot open an AEA dispute
+action-admission work. A failed probe alone cannot open an AEA dispute
 or count as evidence that a counterparty stole funds.
 
 The [executable identity boundary](EXECUTABLES.md) validates canonical loader

@@ -892,3 +892,217 @@ void selectDetail(ref const JsonView view, size_t ordinal, ref Result!DetailRefe
     const reference = DetailReference(identity.name, identity.length, identity.opcode);
     ok(reference, output);
 }
+
+enum size_t claimRecordBytes = 1024;
+
+private ulong claimNumber(const(ubyte)[] bytes, size_t at, size_t width)
+{
+    ulong value;
+    foreach (i; 0 .. width)
+        value |= cast(ulong) bytes[at + i] << (8 * i);
+    return value;
+}
+
+private void claimPut(ubyte[] bytes, size_t position, ulong value, size_t width)
+{
+    foreach (i; 0 .. width)
+        bytes[position + i] = cast(ubyte)(value >> (8 * i));
+}
+
+/// Fixed canonical storage for an owned normalized claim; no authority is encoded.
+DescriptorStatus encodeToolClaim(ref const ToolClaim claim, ubyte[] output)
+{
+    if (output.length != claimRecordBytes || claim.nameLength == 0)
+        return DescriptorStatus.shape;
+    ubyte[claimRecordBytes] encoded = void;
+    clearClaimHalf(encoded, 0);
+    clearClaimHalf(encoded, 512);
+    static foreach (i, ch; "AEACLM01")
+        encoded[i] = ch;
+    encoded[8] = 1;
+    encoded[16] = cast(ubyte)((claim.hasPrice ? 1 : 0) | (claim.hasPayee ? 2 : 0)
+            | (claim.hasOpcode ? 4 : 0) | (claim.gatewayVersion ? 8 : 0));
+    encoded[17] = claim.opcode;
+    encoded[18] = claim.fieldCount;
+    encoded[19] = claim.accountCount;
+    encoded[20] = claim.argumentCount;
+    encoded[21] = claim.returnCount;
+    encoded[22] = claim.nameLength;
+    encoded[23] = claim.declarations;
+    claimPut(encoded[], 24, claim.price, 8);
+    claimPut(encoded[], 32, claim.dispatch, 8);
+    copyBytes(claim.payee[], encoded[40 .. 72]);
+    copyBytes(claim.text[0 .. claim.nameLength], encoded[72 .. $]);
+    size_t at = 72 + claim.nameLength;
+    foreach (field; claim.fields[0 .. claim.fieldCount])
+    {
+        encoded[at++] = field.type;
+        encoded[at++] = field.use;
+        encoded[at++] = field.flags;
+        encoded[at++] = field.length;
+        copyBytes(claim.text[field.offset .. field.offset + field.length], encoded[at .. $]);
+        at += field.length;
+    }
+    foreach (account; claim.accounts[0 .. claim.accountCount])
+    {
+        encoded[at++] = account.binding;
+        copyBytes(account.key[], encoded[at .. at + 32]);
+        at += 32;
+    }
+    claimPut(encoded[], 10, at, 2);
+    copyBytes(encoded[], output);
+    return DescriptorStatus.ok;
+}
+
+pragma(inline, false)
+private void clearClaimHalf(ref ubyte[claimRecordBytes] bytes, size_t offset)
+{
+    bytes[offset .. offset + 512] = 0;
+}
+
+private bool zeroClaimBytes(const(ubyte)[] bytes)
+{
+    foreach (value; bytes)
+        if (value != 0)
+            return false;
+    return true;
+}
+
+private DescriptorStatus claimHeader(const(ubyte)[] bytes, ref ToolClaim claim)
+{
+    if (bytes[16] > 15 || bytes[23] > 15 || (bytes[23] & 3) == 0)
+        return DescriptorStatus.shape;
+    claim.hasPrice = (bytes[16] & 1) != 0;
+    claim.hasPayee = (bytes[16] & 2) != 0;
+    claim.hasOpcode = (bytes[16] & 4) != 0;
+    claim.gatewayVersion = (bytes[16] & 8) != 0;
+    claim.opcode = bytes[17];
+    claim.nameLength = bytes[22];
+    claim.declarations = bytes[23];
+    claim.price = claimNumber(bytes, 24, 8);
+    claim.dispatch = claimNumber(bytes, 32, 8);
+    copyBytes(bytes[40 .. 72], claim.payee[]);
+    if (claim.nameLength > 16 || !identifier(bytes[72 .. 72 + claim.nameLength], 16))
+        return DescriptorStatus.identifier;
+    copyBytes(bytes[72 .. 72 + claim.nameLength], claim.text[]);
+    claim.used = claim.nameLength;
+    if (claim.dispatch != hashName(claim.text[0 .. claim.nameLength]))
+        return DescriptorStatus.conflict;
+    if (claim.dispatch == 0xf36aea2738a2b315UL || claim.dispatch == 0xf3ffb0ee861dbad8UL)
+        return DescriptorStatus.conflict;
+    return claimPresence(claim);
+}
+
+private DescriptorStatus claimPresence(ref const ToolClaim claim)
+{
+    if (!claim.hasOpcode && claim.opcode != 0)
+        return DescriptorStatus.shape;
+    if (!claim.hasPrice && claim.price != 0)
+        return DescriptorStatus.price;
+    if (!claim.hasPayee && !zeroClaimBytes(claim.payee[]))
+        return DescriptorStatus.price;
+    if (claim.price != 0 && !claim.hasPayee)
+        return DescriptorStatus.price;
+    if (!claim.argumentsKnown && claim.argumentCount != 0)
+        return DescriptorStatus.shape;
+    if (!claim.returnsKnown && claim.returnCount != 0)
+        return DescriptorStatus.shape;
+    return DescriptorStatus.ok;
+}
+
+private DescriptorStatus storedField(const(ubyte)[] bytes, ref size_t at, ref ToolClaim claim)
+{
+    if (at > bytes.length || bytes.length - at < 4)
+        return DescriptorStatus.shape;
+    ClaimField field;
+    field.type = cast(ValueType) bytes[at++];
+    field.use = cast(FieldUse) bytes[at++];
+    field.flags = bytes[at++];
+    field.length = bytes[at++];
+    if (field.type < ValueType.boolean || field.type > ValueType.pubkey || field.use > FieldUse
+            .returned)
+        return DescriptorStatus.shape;
+    if (field.flags > 3 || field.length > bytes.length - at)
+        return DescriptorStatus.shape;
+    if (field.use == FieldUse.account ? field.type != ValueType.pubkey : field.flags != 0)
+        return DescriptorStatus.shape;
+    const name = bytes[at .. at + field.length];
+    if ((claim.declarations & 1) && field.use != FieldUse.returned)
+    {
+        ClaimField inferred;
+        roleOf(name, inferred);
+        if (inferred.use != field.use || inferred.flags != field.flags)
+            return DescriptorStatus.conflict;
+    }
+    const status = appendStored(claim, name, field);
+    at += field.length;
+    return status;
+}
+
+private DescriptorStatus appendStored(ref ToolClaim claim, const(ubyte)[] name, ref const ClaimField field)
+{
+    if (field.use != FieldUse.account || name.length != 0)
+        return append(claim, name, field);
+    // Compact-only roles are positional. They intentionally have no invented name.
+    if ((claim.declarations & 3) != 2)
+        return DescriptorStatus.identifier;
+    if (claim.accountCount == 8 || claim.fieldCount == claim.fields.length)
+        return DescriptorStatus.capacity;
+    claim.fields[claim.fieldCount++] = field;
+    ++claim.accountCount;
+    return DescriptorStatus.ok;
+}
+
+private DescriptorStatus storedAccounts(const(ubyte)[] bytes, ref size_t at, ref ToolClaim claim)
+{
+    foreach (i; 0 .. claim.accountCount)
+    {
+        if (at > bytes.length || bytes.length - at < 33)
+            return DescriptorStatus.shape;
+        ref AccountClaim rule = claim.accounts[i];
+        rule.binding = cast(AccountBinding) bytes[at++];
+        copyBytes(bytes[at .. at + 32], rule.key[]);
+        at += 32;
+        if (rule.binding > AccountBinding.literal)
+            return DescriptorStatus.shape;
+        if (rule.binding != AccountBinding.literal && !zeroClaimBytes(rule.key[]))
+            return DescriptorStatus.shape;
+    }
+    return DescriptorStatus.ok;
+}
+
+/// Reconstruct owned fields, enforce canonical padding and clear output on failure.
+DescriptorStatus decodeToolClaim(const(ubyte)[] bytes, ref ToolClaim output)
+{
+    output = ToolClaim.init;
+    if (bytes.length != claimRecordBytes || bytes[18] > 32)
+        return DescriptorStatus.shape;
+    ToolClaim claim;
+    auto status = claimHeader(bytes, claim);
+    if (status != DescriptorStatus.ok)
+        return status;
+    const size_t end = cast(size_t) claimNumber(bytes, 10, 2);
+    size_t at = 72 + claim.nameLength;
+    if (end < at || end > bytes.length)
+        return DescriptorStatus.shape;
+    foreach (i; 0 .. bytes[18])
+    {
+        status = storedField(bytes[0 .. end], at, claim);
+        if (status != DescriptorStatus.ok)
+            return status;
+    }
+    if (claim.accountCount != bytes[19] || claim.argumentCount != bytes[20] || claim.returnCount != bytes[21])
+        return DescriptorStatus.shape;
+    status = storedAccounts(bytes[0 .. end], at, claim);
+    if (status != DescriptorStatus.ok)
+        return status;
+    if (at != end || claimPresence(claim) != DescriptorStatus.ok)
+        return DescriptorStatus.shape;
+    ubyte[claimRecordBytes] canonical = void;
+    if (encodeToolClaim(claim, canonical[]) != DescriptorStatus.ok)
+        return DescriptorStatus.shape;
+    if (!equalBytes(bytes, canonical[]))
+        return DescriptorStatus.shape;
+    output = claim;
+    return DescriptorStatus.ok;
+}

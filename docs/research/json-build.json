@@ -29,8 +29,8 @@
         "source\/aea\/json_unicode.d": "f15764593f644d61b33ef6f6cf4dab3abbf3b11cf9e3ad2eb6427a3087ea2a92",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "70223a9fa68e8fb2982902cab36e229ea48bb56953abe7ebd470751c9ff6674b",
-        "tools\/aea.d": "07d422c6795d5c6ebd3f2223a6d036fef9c4e3c7ca7b7feeab2058c09670f0f9",
+        "source\/aea\/slonad.d": "27135661ba92a8e43e57120a0ef86f628f89f6e6854dda6fd79d9934a82425d9",
+        "tools\/aea.d": "1655f9d96fc667611241d6c96d390d559116f0b2bb798f509ff6cd263a5761fa",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

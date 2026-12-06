@@ -14,13 +14,13 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
-        "detail_expire", "detail_prep_raw", "detail_run_raw"
+        "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit"
     ];
 
     ulong nameSelector(string name)
@@ -124,6 +124,10 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 0x3c:
+                return `"core_r":"pubkey","parent_r":"pubkey","capability_w":"pubkey",` ~
+                    `"detail_r":"pubkey","payer_sw":"pubkey","version":"u8","payload_length":"u16",` ~
+                    `"core_revision":"u64","parent_revision":"u64","detail_revision":"u64","maximum_debit":"u64"`;
             case 0:
                 return creationAccounts ~ `"admin_sw":"pubkey",` ~ creationFields;
             case 0x30:
@@ -176,6 +180,9 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x3c:
+                return "Retain typed inventory from authenticated list/detail evidence. " ~
+                    "v=1, payload_length=32. Classify readonly eligibility or required adapters; no tool execution.";
             case 0x37:
             case 0x3a:
                 return "Fund a detail attempt from an authenticated retained list ordinal; raw uses a legacy loader. " ~

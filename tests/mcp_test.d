@@ -29,7 +29,7 @@ int main()
         const wire = little(fnv(name)) ~ payload;
         assert(commandView(wire, command));
         assert(command.variant == opcodes[i]);
-        const canonical = opcodes[i] == 0x30 ? 0 : opcodes[i] == 0x31 ? 3 : opcodes[i] >= 0x32 ? 4 : opcodes[i];
+        const canonical = canonicalOpcode(opcodes[i]);
         assert(command.opcode == canonical);
         assert(command.wire[1 .. $] == payload);
         assert(command.wire.ptr == wire.ptr + 7);
@@ -67,4 +67,19 @@ int main()
     }
     writeln("PASS ", checks, " MCP selection and publication checks");
     return 0;
+}
+
+private ubyte canonicalOpcode(ubyte opcode)
+{
+    switch (opcode)
+    {
+    case 0x30:
+        return 0;
+    case 0x31:
+        return 3;
+    case 0x32: .. case 0x3b:
+        return 4;
+    default:
+        return opcode;
+    }
 }

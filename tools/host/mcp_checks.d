@@ -56,6 +56,11 @@ string[] parameterNames(size_t i)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcodes[i])
     {
+    case 0x3c:
+        return [
+            "core_r", "parent_r", "capability_w", "detail_r", "payer_sw", "version",
+            "payload_length", "core_revision", "parent_revision", "detail_revision", "maximum_debit"
+        ];
     case 0x37:
     case 0x38:
     case 0x39:

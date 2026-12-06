@@ -62,6 +62,7 @@ enum FxTag : ubyte
     provisionAccount,
     persistDiscovery,
     persistProbe,
+    persistCapability,
 }
 
 /// Owned, inert description. Persistence uses a for revision/sequence and b for

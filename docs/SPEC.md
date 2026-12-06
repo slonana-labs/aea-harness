@@ -85,6 +85,7 @@ explicit length/domain separation and stay within runtime seed limits.
 | ActionPurse | `aea-h2-spend`, agent ID, action sequence | System-owned PDA; only the current action's admitted exposure |
 | ActionJournal | `aea-h2-action`, agent ID | Harness; committed intent, complete bounded execution snapshot, result |
 | CapabilityPage | `aea-h2-caps`, agent ID, page | Harness; verified descriptors and versioned capability records |
+| Capability inventory record | `aea-h2-cap`, agent ID, list nonce plus opcode | Implemented immutable typed claim and source commitments; page indexing remains pending |
 | ReceiptPage | `aea-h2-log`, agent ID, page | Harness; append-only receipts and prior-page commitment |
 | FactPage | `aea-h2-facts`, agent ID, page | Harness; current facts, evidence links, expiry |
 | ProviderPage | `aea-h2-peers`, agent ID, page | Harness; outcome statistics, costs, identity correlations, quarantine |
@@ -404,7 +405,14 @@ same policy and executable commitment. Terminal persistence consumes the queue
 head; failed transactions leave the earlier attempt pending. Detail attempts are
 immutable children of an authenticated observed list: they bind its digest,
 ordinal/opcode and code identity, run in a later slot, and retain their own outcome.
-Typed capability admission remains pending. See the [wire and record contract](PROBING.md).
+The implemented `3c` [inventory admission](CAPABILITIES.md) authenticates both
+records, matches the selected name/opcode, and retains a canonical typed claim
+in a fresh 1,536-byte PDA. It binds observed code identity, policy epoch, source
+digests, schema digest and content identity. Readonly classification requires
+explicit zero fees and bounded argument/return/account layouts; other valid
+claims retain adapter-requirement bits. This inventory is evidence, not execution
+permission: current executable pinning, resolved account authority and economic
+policy are still required before any action. See the [probe wire contract](PROBING.md).
 One malformed tool SHOULD NOT make another valid tool invisible, but malformed
 program-level structure quarantines the whole descriptor version.
 

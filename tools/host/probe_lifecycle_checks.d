@@ -4,6 +4,7 @@ module host.probe_lifecycle_checks;
 import host.creation_checks : harnessImports;
 import host.creation_fixtures : address, seeds, bumps;
 import host.probe_lifecycle_fixtures;
+import host.capability_fixtures;
 import host.mcp_fixtures : agentEnvelope;
 import host.elf;
 import host.vm;
@@ -59,7 +60,8 @@ private class Machine
         const descriptors = memory(args[3], 16, false);
         enforce(readLE(descriptors, 8, 8) == 4, "signer seed count");
         const list = memory(readLE(descriptors, 0, 8), 64, false);
-        const expected = test.input.detail ? detailSeeds(true) : attemptSeeds(true);
+        const expected = test.input.capability ? capabilitySeeds(true) : test.input.detail ? detailSeeds(
+                true) : attemptSeeds(true);
         foreach (i; 0 .. expected.length)
         {
             enforce(readLE(list, i * 16 + 8, 8) == expected[i].length, "seed length");
@@ -113,6 +115,8 @@ private class Machine
         case 1:
             enforce(data[4 .. 36] == test.input.bytes[$ - 32 .. $], "attempt owner assignment");
             bytes[target - 48 .. target - 16] = data[4 .. 36];
+            if (test.input.capability && test.fault == Fault.changeCore)
+                bytes[test.input.offsets[0] + 216] ^= 1;
             break;
         default:
             assert(false);
@@ -192,8 +196,10 @@ private class Machine
         const bool discovery = args[1] == 2;
         const descriptor = memory(args[0], 16, false);
         const domain = memory(readLE(descriptor, 0, 8), readLE(descriptor, 8, 8), false);
-        const child = test.input.detail && domain == detailSeeds(false)[0];
-        const expected = discovery ? seeds(4, false) : child ? detailSeeds(!find) : attemptSeeds(!find);
+        const child = (test.input.detail || test.input.capability) && domain == detailSeeds(false)[0];
+        const capability = test.input.capability && domain == capabilitySeeds(false)[0];
+        const expected = discovery ? seeds(4, false) : capability ? capabilitySeeds(!find) : child ? detailSeeds(
+                !find) : attemptSeeds(!find);
         enforce(args[1] == expected.length, "PDA seed count");
         const descriptors = memory(args[0], expected.length * 16, false);
         foreach (i; 0 .. expected.length)
@@ -202,9 +208,10 @@ private class Machine
             enforce(memory(readLE(descriptors, i * 16, 8), expected[i].length, false) == expected[i], "PDA seed bytes");
         }
         enforce(memory(args[2], 32, false) == test.input.bytes[$ - 32 .. $], "PDA program");
-        memory(args[3], 32, true)[] = discovery ? address(4) : child ? detailAddress() : attemptAddress();
+        memory(args[3], 32, true)[] = discovery ? address(4) : capability ? capabilityAddress()
+            : child ? detailAddress() : attemptAddress();
         if (find)
-            memory(args[4], 1, true)[0] = discovery ? bumps[4] : child ? 255 : 249;
+            memory(args[4], 1, true)[0] = discovery ? bumps[4] : child || capability ? 255 : 249;
         return test.fault == (find ? Fault.find : Fault.derive) ? 7 : 0;
     }
 
@@ -259,6 +266,8 @@ private class Machine
 
 private ubyte aliasOpcode(ref const ProbeFixture f)
 {
+    if (f.capability)
+        return 0x3c;
     if (f.detail)
     {
         if (f.operation == 5)
@@ -294,23 +303,31 @@ private ProbeCase form(ProbeCase original, uint variant)
 JSONValue probeLifecycleChecks()
 {
     auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);
-    size_t runs;
-    ulong maximum;
+    size_t runs, capabilityRuns, capabilityRestartRuns;
+    ulong maximum, capabilityMaximum;
     foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
         foreach (variant; 0 .. 3)
-            foreach (original; probeLifecycleCases())
+            foreach (original; probeLifecycleCases() ~ capabilityCases())
             {
                 auto test = form(original, variant);
                 auto machine = new Machine(test);
                 VmResult result;
                 try
-                    result = execute(image, test.input.bytes, true, fill, 250_000, &machine.syscall, true);
+                    result = execute(image, test.input.bytes, true, fill,
+                            test.input.capability ? 500_000 : 250_000, &machine.syscall, true);
                 catch (Exception error)
                     throw new Exception(test.name ~ ": " ~ error.msg);
                 enforce(result.status == test.status, test.name ~ ": status " ~ to!string(result
                         .status));
                 enforce(result.input == test.expected, test.name ~ ": full account postimage");
                 enforce(result.calls == 0, test.name ~ ": no public return data");
+                if (test.input.capability)
+                {
+                    enforce(machine.targets == 0 && machine.clears == 0 && machine.reads == 0,
+                            "inventory admission never invokes advertised tools");
+                    ++capabilityRuns;
+                    capabilityMaximum = max(capabilityMaximum, result.instructions);
+                }
                 maximum = max(maximum, result.instructions);
                 ++runs;
             }
@@ -325,12 +342,19 @@ JSONValue probeLifecycleChecks()
     report["liveSlonanaExecution"] = false;
     report["actualBankRollbackProven"] = false;
     report["restartRuns"] = restartChecks(image, maximum);
-    report["detailRestartRuns"] = detailRestarts(image, maximum);
+    report["detailRestartRuns"] = detailRestarts(image, maximum, capabilityRestartRuns, capabilityMaximum);
+    maximum = max(maximum, capabilityMaximum);
+    report["capabilityRuns"] = capabilityRuns;
+    report["capabilityRestartRuns"] = capabilityRestartRuns;
+    report["capabilityMaximumVmInstructions"] = capabilityMaximum;
+    report["probeInstructionCeiling"] = 250_000;
+    report["capabilityInstructionCeiling"] = 500_000;
     report["maximum_vm_instructions"] = maximum;
     return report;
 }
 
-private size_t detailRestarts(ref ElfImage image, ref ulong maximum)
+private size_t detailRestarts(ref ElfImage image, ref ulong maximum,
+        ref size_t capabilityRuns, ref ulong capabilityMaximum)
 {
     size_t runs;
     foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
@@ -349,12 +373,18 @@ private size_t detailRestarts(ref ElfImage image, ref ulong maximum)
                     auto prepared = checked(image, form(prepare, variant), fill, maximum);
                     auto next = detailFixture(4, kind);
                     reload(next, initial, prepared.input);
-                    auto reply = cast(ubyte[]) `{"tools":[{"n":"job","d":"2a","p":{}}]}`.dup;
+                    auto reply = cast(ubyte[]) capabilitySamples()[0].json.dup;
                     auto run = ProbeCase("detail run", next,
                             fails ? next.bytes.dup
                             : terminalExpected(next, reply, 109), fails ? 408 : 0,
                             109, reply, fails ? Fault.target : Fault.none);
                     auto executed = checked(image, form(run, variant), fill, maximum);
+                    if (!fails)
+                    {
+                        const admitted = inventoryRestart(image, next, executed.input,
+                                fill, variant, capabilityMaximum);
+                        capabilityRuns += admitted;
+                    }
                     auto timeout = detailFixture(5, kind);
                     reload(timeout, next, executed.input);
                     if (!fails)
@@ -368,14 +398,39 @@ private size_t detailRestarts(ref ElfImage image, ref ulong maximum)
     return runs;
 }
 
+private size_t inventoryRestart(ref ElfImage image, ref const ProbeFixture detail,
+        const(ubyte)[] committed, ubyte fill, uint variant, ref ulong maximum)
+{
+    const sample = capabilitySamples()[0];
+    auto initial = capabilityFixture(sample.json, 0, null, detail.kind);
+    foreach (destination, source; [1, 2])
+    {
+        const at = initial.offsets[destination == 0 ? 1 : 3];
+        const prior = detail.offsets[source];
+        initial.bytes[at .. at + 1536] = committed[prior .. prior + 1536];
+    }
+    auto admission = ProbeCase("inventory admission", initial, capabilityExpected(initial, sample), 0, 110);
+    auto admitted = checked(image, form(admission, variant), fill, maximum);
+    const at = initial.offsets[2];
+    auto replay = capabilityFixture(sample.json, probeRent, admitted.input[at .. at + 1536], detail
+            .kind);
+    auto repeated = ProbeCase("immutable inventory replay", replay, replay.bytes.dup, 841, 111);
+    checked(image, form(repeated, variant), fill, maximum);
+    return 2;
+}
+
 private VmResult checked(ref ElfImage image, ProbeCase test, ubyte fill, ref ulong maximum)
 {
     auto machine = new Machine(test);
-    auto result = execute(image, test.input.bytes, true, fill, 250_000, &machine.syscall, true);
+    auto result = execute(image, test.input.bytes, true, fill,
+            test.input.capability ? 500_000 : 250_000, &machine.syscall, true);
     enforce(result.status == test.status, "restart " ~ test.name ~ ": status " ~ to!string(result
             .status));
     enforce(result.input == test.expected, "restart " ~ test.name ~ ": account postimage");
     enforce(result.calls == 0, "restart: no publication");
+    if (test.input.capability)
+        enforce(machine.targets == 0 && machine.clears == 0 && machine.reads == 0,
+                "inventory restart never invokes advertised tools");
     maximum = max(maximum, result.instructions);
     return result;
 }

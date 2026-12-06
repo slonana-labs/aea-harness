@@ -27,7 +27,7 @@ listings to exact programs, with captured network accounts in its regression
 corpus. Listing authority is kept separate from executable trust. Durable scan
 state is funded at creation: public scans persist an admitted page cursor, cadence,
 coverage counters and eight pending candidates. Owner pause, revision checks and
-queue backpressure guard progress. Capability admission and execution remain pending.
+queue backpressure guard progress. Multi-page coverage and tool execution remain pending.
 
 The [AEA description adapter](docs/PROBING.md) performs accountless list/detail
 CPIs and verifies fresh, bounded return data from the exact target program.
@@ -35,13 +35,16 @@ Public list probes prepare a retained PDA, pin executable identity, run in a lat
 slot, and store the reply or transport outcome before consuming the queue head.
 Expired attempts become unresolved records. Detail attempts authenticate a retained
 list, select one advertised opcode, pin the same code version and retain their own
-reply or timeout. Typed capability admission remains pending.
+reply or timeout. [Capability inventory admission](docs/CAPABILITIES.md) authenticates
+both records, matches the selected name/opcode and persists an immutable typed claim.
 
 The [bounded JSON parser](docs/JSON.md) validates description syntax, Unicode,
 decoded-key uniqueness and exact integers without allocation. The
 [typed descriptor normalizer](docs/DESCRIPTORS.md) copies ordered fields, account
 claims and fees into owned records and rejects conflicting declarations.
-Capability admission still needs executable, account-role and economic checks.
+Inventory records classify explicit zero-fee readonly claims and retain reasons
+when an adapter is required. Execution still needs current executable identity,
+exact account resolution and economic authorization.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
@@ -49,7 +52,7 @@ Durable list attempts enforce this commitment before and after their accountless
 call. Action admission and actual-bank dispatch verification remain pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and nineteen implemented tools, callable through wallet opcodes
+list/detail discovery and twenty implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

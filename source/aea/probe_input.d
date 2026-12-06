@@ -10,7 +10,7 @@ import aea.discovery;
 import aea.detail_state;
 import aea.descriptor;
 import aea.executable;
-import aea.hashing;
+import aea.probe_hash;
 import aea.loader;
 import aea.json;
 import aea.mcp : CommandView, commandView;
@@ -394,7 +394,7 @@ private bool protectedParent(const(ubyte)[] bytes, ref const Context context, re
     if (!equalBytes(canonical[], data))
         return false;
     ubyte[32] digest;
-    return responseDigest(context.parent, reply, digest) && equalBytes(digest[], context.parent
+    return probeResponseHash(context.parent, reply, digest) && equalBytes(digest[], context.parent
             .responseHash[]);
 }
 
@@ -505,22 +505,6 @@ private ulong prepare(ubyte[] bytes, ref Context context) @system nothrow @nogc
     });
 }
 
-private bool responseDigest(ref const ProbeAttempt attempt, const(ubyte)[] bytes, ref ubyte[32] digest)
-@system nothrow @nogc
-{
-    ubyte[128] prefix;
-    static foreach (i, ch; "AEA-H2-PROBE1")
-        prefix[i] = ch;
-    copyBytes(attempt.agent[], prefix[16 .. 48]);
-    put64(prefix[], 48, attempt.nonce);
-    prefix[56] = attempt.method;
-    prefix[57] = attempt.opcode;
-    copyBytes(attempt.code.program[], prefix[64 .. 96]);
-    copyBytes(attempt.code.digest[], prefix[96 .. 128]);
-    HashInput input = HashInput(prefix[], bytes, null);
-    return hashParts(input, digest);
-}
-
 private ulong finish(ubyte[] bytes, ref const Context context, ref const ProbeObservation observed,
         ref const Reply reply) @system nothrow @nogc
 {
@@ -573,7 +557,7 @@ private ulong run(ubyte[] bytes, ref const Context context) @system nothrow @nog
         observed.slot = context.slot;
         observed.transportCode = invoked;
         observed.length = reply.receipt.length;
-        if (invoked == 0 && !responseDigest(context.attempt, reply.data[0 .. observed.length], observed
+        if (invoked == 0 && !probeResponseHash(context.attempt, reply.data[0 .. observed.length], observed
             .responseHash))
             return cast(ulong) AttemptStatus.observation;
         const payload = Reply(reply.data[0 .. observed.length]);

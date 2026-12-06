@@ -122,7 +122,7 @@ truncated documents, token/depth/input boundaries, escaped duplicate names,
 exact token spans and generated hash collisions. Both zero and `0xa5` stack fills
 run through the [compiled probe](../probes/json_entry.d).
 
-The native suite passes 996 checks, and compiled execution passes 1,932 cases.
+The native suite passes 997 checks, and compiled execution passes 1,932 cases.
 The largest observed execution uses 157,038 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 
@@ -132,5 +132,6 @@ exposes test queries; it is not a public harness instruction or descriptor
 admission endpoint. The [descriptor normalizer](DESCRIPTORS.md) consumes this
 boundary to produce owned typed claims and reject conflicting `p`/`a` layouts.
 The [durable list/detail lifecycle](PROBING.md) supplies authenticated observations
-and executable commitments. Combining those observations with normalized claims,
-account authority and economic policy remains capability-admission work.
+and executable commitments. [Capability inventory admission](CAPABILITIES.md)
+combines those observations with normalized claims. Account resolution and economic
+authorization remain action-admission work.

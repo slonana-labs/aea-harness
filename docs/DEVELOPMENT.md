@@ -93,7 +93,7 @@ maps const Core/discovery/attempt observations to `Result!(Plan!ProbeAttempt)`.
 Preparation emits exact provision, attempt and discovery effects; completion emits
 attempt and discovery effects. Its interpreter validates their order, funds only
 the capped deficit, and verifies protected account postimages before persistence.
-Descriptor admission remains a separate boundary.
+Descriptor normalization and inventory admission remain separate boundaries.
 
 The [detail handler](../source/aea/detail_state.d) consumes a const observed list
 and emits child-attempt effects only. Its interpreter authenticates the retained
@@ -101,6 +101,15 @@ parent and selects an advertised ordinal before funding. The parent is readonly;
 its original response digest and header are verified again before child persistence.
 List/detail response commitments include their method and opcode. The pending
 child survives failed transactions and supports independent deadline cleanup.
+
+The [capability handler](../source/aea/capability.d) maps const Core, list, detail
+and authenticated admission observations to `Result!(Plan!CapabilityMeta)`.
+Its assessment retains authority/payment requirements instead of converting claims
+into grants. The interpreter verifies exact list/detail identities and hashes,
+then interprets a capped `provisionAccount` followed by `persistCapability`.
+All three source accounts are hashed before funding and checked again afterward.
+The owned claim has a canonical codec; structural decoding and commitment
+verification are separate operations. No advertised tool is called during admission.
 
 The [harness MCP interface](MCP.md) separates pure instruction selection from
 return-data publication. Compile-time descriptions emit bounded literal bytes;

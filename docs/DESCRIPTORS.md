@@ -2,8 +2,10 @@
 
 The [D normalizer](../source/aea/descriptor.d) turns a validated MCP description
 into an owned `ToolClaim`. The result records what a program advertises. It grants
-no spending, signing or execution authority. Public probing, durable capability
-storage and policy admission still need to connect this boundary to the harness.
+no spending, signing or execution authority. [Public probing](PROBING.md) retains
+list/detail evidence; [capability admission](CAPABILITIES.md) authenticates that
+evidence and stores its normalized claim. Execution policy and account resolution
+remain separate gates.
 
 The accepted profile follows the [AEA document protocol](https://slonana.com/docs/aea).
 It supports ordered wallet fields and compact agent declarations, including legacy
@@ -153,7 +155,7 @@ rent, token transfers, nested calls or other side effects.
 JSON parsing retains its own [syntax errors](JSON.md). A rejected claim cannot
 cause an AEA dispute by itself; it is a compatibility or trust observation.
 
-[Native checks](../tests/descriptor_test.d) cover all nineteen harness descriptors,
+[Native checks](../tests/descriptor_test.d) cover all twenty harness descriptors,
 result replacement and independent golden fixtures. The [compiled probe](../probes/descriptor_entry.d)
 publishes an explicit test encoding of every retained field, rather than compiler
 struct memory. [Independent fixtures](../tools/host/descriptor_fixtures.d) exercise
@@ -161,16 +163,21 @@ fees, conflicts, order, field limits and name storage. The VM compares exact sta
 return bytes, publication count and complete readonly input under two stack fills.
 This probe is a test endpoint, not a public admission instruction.
 
-The native suite passes 724 checks. Compiled verification passes 1,464 executions,
-including 38 round trips that obtain each real harness descriptor under both stack
+The native suite passes 725 checks. Compiled verification passes 1,468 executions,
+including 40 round trips that obtain each real harness descriptor under both stack
 fills and normalize it into an independently expected record. The maximum observed
 normalization is 130,830 VM instructions under the unchanged 200,000 ceiling.
 These local measurements are not chain compute-unit or gas quotes.
 [Build](research/descriptor-build.json) and [execution](research/descriptor-execution.json)
 receipts bind the source, toolchain and artifacts.
 
-The remaining integration must authenticate executable code, resolve dynamic
-accounts, reject protected-account aliases and unauthorized signers, admit the
-complete economic envelope, persist disposition/evidence and consume the discovery
-queue with replay-safe revisions. None of those obligations is satisfied by a
-successful `ToolClaim` result.
+The [canonical claim codec](CAPABILITIES.md#canonical-record) stores an owned
+claim in 1,024 bytes. It preserves omitted layouts, positional unnamed compact
+account roles, ordered fields and fee/payee presence. Decoding checks types,
+counts, duplicate names and padding, and clears its output on failure.
+
+The public inventory interpreter authenticates persisted probe evidence and
+retains that canonical claim. Action preparation must still authenticate current
+executable code, resolve dynamic accounts, reject protected-account aliases and
+unauthorized signers, and admit the complete economic envelope. A successful
+`ToolClaim` result satisfies none of those execution obligations by itself.

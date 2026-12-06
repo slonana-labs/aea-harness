@@ -85,6 +85,7 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `detail_expire` | `39` | Core/parent list readonly; child writable | `1 / 25`, operation `5` |
 | `detail_prep_raw` | `3a` | Detail preparation roles without ProgramData, for legacy loaders | `1 / 34`, operation `3` |
 | `detail_run_raw` | `3b` | Detail run roles without ProgramData, for legacy loaders | `1 / 25`, operation `4` |
+| `cap_admit` | `3c` | Core/parent list readonly; fresh capability writable; detail readonly; payer signer/writable | `1 / 32` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
@@ -104,11 +105,17 @@ Detail aliases use a retained list account and ordinal to select their opcode.
 They verify the parent response hash and preserve both records; a successful
 description fetch confers no capability or spending authority.
 
+`cap_admit` authenticates retained list/detail evidence and persists a canonical
+typed inventory record under a fresh PDA. Its payload binds Core, list and detail
+revisions and a maximum rent debit. The [capability contract](CAPABILITIES.md)
+defines its classifications and commitments. Admission grants no signer or
+execution authority; the payer only funds the inventory account.
+
 No descriptor advertises paid execution, inference, recovery, disputes or swarms
 before those instructions exist. `coordinate` currently performs maintenance;
 it does not install a timer. `expire` does not release reserved funds. `archive`
 cannot bypass recovery. The declared zero service fee does not mean a transaction
-is free: transaction fees and capped creation/probe account funding still apply.
+is free: transaction fees and capped creation/probe/inventory account funding still apply.
 
 Multisig control is an authenticated program signature, not a boolean argument.
 A controller executes the harness instruction through CPI and signs its configured

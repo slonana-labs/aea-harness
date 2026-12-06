@@ -220,7 +220,9 @@ void buildSbf(Tools t)
             "source/aea/probe_state.d", "source/aea/probe_record.d", "source/aea/probe_funding.d",
             "source/aea/probe_input.d", "source/aea/probe.d", "source/aea/executable.d",
             "source/aea/detail_state.d", "source/aea/descriptor.d", "source/aea/json.d",
-            "source/aea/json_unicode.d"
+            "source/aea/json_unicode.d", "source/aea/probe_hash.d", "source/aea/capability.d",
+            "source/aea/capability_hash.d", "source/aea/capability_record.d",
+            "source/aea/capability_input.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -301,7 +303,8 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle"
+        "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
+        "capability"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -454,7 +457,9 @@ void vmChecks(Tools t)
         "tools/host/probe_lifecycle_fixtures.d", "tests/probe_lifecycle_test.d",
         "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
         "tools/host/executable_fixtures.d",
-        "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json", "docs/research/detail-pda.json"
+        "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json", "docs/research/detail-pda.json",
+        "tools/host/capability_fixtures.d", "tests/capability_test.d",
+        "docs/research/capability-pda.json"
     ]);
     save("build/sbf/probe-lifecycle-execution.json", lifecycle);
     writeln(toJSON(lifecycle, true));
