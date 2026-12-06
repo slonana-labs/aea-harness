@@ -24,6 +24,7 @@ import std.stdio : File, writeln, stderr;
 import std.string : split, strip, toLower;
 
 private enum programKey = "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF";
+private enum harnessKey = "YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf";
 private enum loaderKey = "BPFLoaderUpgradeab1e11111111111111111111111";
 private __gshared sig_atomic_t interrupted;
 
@@ -136,7 +137,7 @@ private class LocalRpc
         client.postData = request.toString;
         ubyte[] body;
         client.onReceive = (ubyte[] part) {
-            if (part.length > 8 * 1024 * 1024 - body.length)
+            if (part.length > 16 * 1024 * 1024 - body.length)
                 return cast(size_t) 0;
             body ~= part;
             return part.length;
@@ -197,9 +198,10 @@ private ubyte[] data(JSONValue account)
     return Base64.decode(account["data"][0].str);
 }
 
-private JSONValue immutableArtifact(LocalRpc rpc, const(ubyte)[] artifact)
+private JSONValue immutableArtifact(LocalRpc rpc, const(ubyte)[] artifact,
+        string target = programKey, size_t maximumData = 4 * 1024 * 1024)
 {
-    const program = rpc.account(programKey);
+    const program = rpc.account(target);
     const programBytes = data(program);
     enforce(program["owner"].str == loaderKey && program["executable"].boolean
             && programBytes.length == 36 && programBytes[0 .. 4] == [2, 0, 0, 0], "kernel program linkage");
@@ -208,7 +210,7 @@ private JSONValue immutableArtifact(LocalRpc rpc, const(ubyte)[] artifact)
     const bytes = data(programData);
     enforce(programData["owner"].str == loaderKey && !programData["executable"].boolean,
             "kernel ProgramData owner");
-    enforce(bytes.length >= 45 + artifact.length && bytes.length <= 4 * 1024 * 1024,
+    enforce(bytes.length >= 45 + artifact.length && bytes.length <= maximumData,
             "kernel ProgramData allocation bound");
     enforce(bytes[0 .. 4] == [3, 0, 0, 0] && bytes[12] == 0, "ProgramData not finalized immutable yet");
     enforce(bytes[45 .. 45 + artifact.length] == artifact, "loaded ELF differs from intended artifact");
@@ -217,6 +219,7 @@ private JSONValue immutableArtifact(LocalRpc rpc, const(ubyte)[] artifact)
     auto evidence = parseJSON(`{"address":"","allocatedBytes":0,"elfBytes":0,` ~
             `"programDataSha256":"","loadedElfSha256":"","trailingCapacityZero":true,"authorityNone":true}`);
     evidence["address"] = address;
+    evidence["program"] = target;
     evidence["allocatedBytes"] = bytes.length;
     evidence["elfBytes"] = artifact.length;
     evidence["programDataSha256"] = digest(bytes);
@@ -224,9 +227,9 @@ private JSONValue immutableArtifact(LocalRpc rpc, const(ubyte)[] artifact)
     return evidence;
 }
 
-private void ownDeployment(LocalRpc rpc, string authority)
+private void ownDeployment(LocalRpc rpc, string authority, string target = programKey)
 {
-    const program = rpc.account(programKey);
+    const program = rpc.account(target);
     const bytes = data(program);
     enforce(program["owner"].str == loaderKey && program["executable"].boolean
             && bytes.length == 36 && bytes[0 .. 4] == [2, 0, 0, 0], "owned deployment missing");
@@ -238,12 +241,20 @@ private void ownDeployment(LocalRpc rpc, string authority)
     enforce(encode58(header[13 .. 45]) == authority, "RPC does not belong to this fresh deployment");
 }
 
-private void proof(string artifactPath, string driverPath, ushort port, string mode)
+private void proof(string artifactPath, string driverPath, ushort port, string mode,
+        string harnessPath = null)
 {
     enforce(port >= 1024 && port <= 65_450, "RPC port must leave room for local auxiliary ports");
     const artifact = cast(ubyte[]) read(artifactPath);
-    enforce(artifact.length >= 64 && artifact.length <= 4 * 1024 * 1024 - 45
+    const primaryLimit = (mode == "run-harness" ? 10UL : 4UL) * 1024 * 1024;
+    enforce(artifact.length >= 64 && artifact.length <= primaryLimit - 45
             && artifact[0 .. 4] == [127, 'E', 'L', 'F'], "bounded ELF artifact required");
+    const dual = mode == "run-worker";
+    enforce(dual == (harnessPath.length != 0), "worker suite requires exactly one separate harness artifact");
+    const harnessArtifact = dual ? cast(ubyte[]) read(harnessPath) : null;
+    if (dual)
+        enforce(harnessArtifact.length >= 64 && harnessArtifact.length <= 10 * 1024 * 1024 - 45
+                && harnessArtifact[0 .. 4] == [127, 'E', 'L', 'F'], "bounded harness ELF required");
     const env = localEnvironment();
     string[string] tools;
     auto report = parseJSON(`{"passed":false,"program":"","artifact":"","artifactSha256":"",` ~
@@ -281,6 +292,12 @@ private void proof(string artifactPath, string driverPath, ushort port, string m
     report["program"] = programKey;
     report["artifact"] = artifactPath;
     report["artifactSha256"] = digest(artifact);
+    if (dual)
+    {
+        report["harnessProgram"] = harnessKey;
+        report["harnessArtifact"] = harnessPath;
+        report["harnessArtifactSha256"] = digest(harnessArtifact);
+    }
     report["driverSha256"] = fileDigest(driverPath);
     report["directory"] = directory;
     auto rpc = new LocalRpc(port);
@@ -311,6 +328,8 @@ private void proof(string artifactPath, string driverPath, ushort port, string m
             "--bind-address", "127.0.0.1", "--url", rpc.endpoint, "--mint", authority,
             "--upgradeable-program", programKey, artifactPath, authority
         ];
+        if (dual)
+            command ~= ["--upgradeable-program", harnessKey, harnessPath, authority];
         foreach (account; manifest["accounts"].array)
             command ~= ["--account", account["pubkey"].str, account["file"].str];
         auto log = File(buildPath(directory, "validator.log"), "w");
@@ -326,6 +345,8 @@ private void proof(string artifactPath, string driverPath, ushort port, string m
             {
                 const candidate = rpc.call("getGenesisHash").str;
                 ownDeployment(rpc, authority);
+                if (dual)
+                    ownDeployment(rpc, authority, harnessKey);
                 genesis = candidate;
                 break;
             }
@@ -347,6 +368,11 @@ private void proof(string artifactPath, string driverPath, ushort port, string m
             "program", "set-upgrade-authority", programKey,
             "--upgrade-authority", authorityPath, "--final"
         ], env);
+        if (dual)
+            report["harnessFinalization"] = run(cli ~ [
+            "program", "set-upgrade-authority", harnessKey,
+            "--upgrade-authority", authorityPath, "--final"
+        ], env);
         timer.reset();
         timer.start();
         bool authorityGone;
@@ -356,7 +382,10 @@ private void proof(string artifactPath, string driverPath, ushort port, string m
             active();
             try
             {
-                report["immutableArtifact"] = immutableArtifact(rpc, artifact);
+                report["immutableArtifact"] = immutableArtifact(rpc, artifact, programKey, primaryLimit);
+                if (dual)
+                    report["immutableHarnessArtifact"] = immutableArtifact(rpc,
+                            harnessArtifact, harnessKey, 10 * 1024 * 1024);
                 authorityGone = true;
                 break;
             }
@@ -388,11 +417,14 @@ int main(string[] args)
     signal(SIGTERM, &interrupt);
     try
     {
-        enforce(args.length >= 3 && args.length <= 5,
-                "usage: kernel-bank-run PROGRAM.so LOCAL_BANK_DRIVER [RPC_PORT=14991 [run|run-harness]]");
-        const mode = args.length == 5 ? args[4] : "run";
-        enforce(mode == "run" || mode == "run-harness", "unknown test suite");
-        proof(absolutePath(args[1]), absolutePath(args[2]), args.length >= 4 ? to!ushort(args[3]) : 14_991, mode);
+        enforce(args.length >= 3 && args.length <= 6,
+                "usage: kernel-bank-run PROGRAM.so DRIVER [PORT [run|run-harness|run-worker [HARNESS.so]]]");
+        const mode = args.length >= 5 ? args[4] : "run";
+        enforce(mode == "run" || mode == "run-harness" || mode == "run-worker", "unknown test suite");
+        enforce((mode == "run-worker") == (args.length == 6), "worker suite requires HARNESS.so");
+        proof(absolutePath(args[1]), absolutePath(args[2]), args.length >= 4 ? to!ushort(args[3])
+                : 14_991,
+                mode, args.length == 6 ? absolutePath(args[5]) : null);
         return 0;
     }
     catch (Exception error)

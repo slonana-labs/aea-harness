@@ -155,7 +155,7 @@ rent, token transfers, nested calls or other side effects.
 JSON parsing retains its own [syntax errors](JSON.md). A rejected claim cannot
 cause an AEA dispute by itself; it is a compatibility or trust observation.
 
-[Native checks](../tests/descriptor_test.d) classify all twenty-eight harness descriptors,
+[Native checks](../tests/descriptor_test.d) classify all thirty harness descriptors,
 result replacement and independent golden fixtures. The [compiled probe](../probes/descriptor_entry.d)
 publishes an explicit test encoding of every retained field, rather than compiler
 struct memory. [Independent fixtures](../tools/host/descriptor_fixtures.d) exercise

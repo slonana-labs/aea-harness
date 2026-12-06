@@ -116,7 +116,7 @@ Durable list attempts enforce this commitment before and after their accountless
 call and readonly actions. Actual-bank dispatch verification remains pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and twenty-eight implemented tools, callable through wallet opcodes
+list/detail discovery and thirty implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

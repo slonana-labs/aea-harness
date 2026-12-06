@@ -6,6 +6,7 @@ import host.json_fixtures;
 import probes.json_entry : query;
 import aea.mcp : indexDocument, detailDocument, toolOpcodes;
 import std.conv : to;
+import std.array : replicate;
 import std.stdio : writeln;
 
 extern (C) ulong sol_set_return_data(const(ubyte)*, ulong) nothrow @nogc
@@ -73,6 +74,62 @@ private string[] descriptions()
     return values;
 }
 
+private size_t tokenBoundaries()
+{
+    static assert((Result!JsonView).sizeof <= 1024);
+    Result!JsonView parsed;
+    foreach (count; 160 .. 164)
+    {
+        const text = "[" ~ "0,".replicate(count - 2) ~ "7]";
+        parseJson(cast(const(ubyte)[]) text, parsed);
+        parsed.match!((SlonError error) { assert(false, to!string(error.detail)); },
+                (ref const JsonView view) {
+            JsonNode root, last;
+            assert(view.count == count && view.node(0, root));
+            assert(root.next == count && root.parent == 255 && root.end == text.length);
+            assert(view.node(count - 1, last));
+            assert(last.next == count && last.parent == 0 && last.kind == JsonKind.number);
+            ulong value;
+            assert(unsignedNumber(view, count - 1, value) == JsonStatus.ok && value == 7);
+            assert(!view.node(count, last));
+        });
+    }
+    const excess = "[" ~ "0,".replicate(162) ~ "0]";
+    parseJson(cast(const(ubyte)[]) excess, parsed);
+    assert(parsed.match!((SlonError error) => error.detail == JsonStatus.limit,
+            (ref const JsonView view) => false));
+    return 5;
+}
+
+private size_t catalog()
+{
+    Result!JsonView parsed;
+    enum text = indexDocument!();
+    assert(text.length <= jsonBytes);
+    parseJson(cast(const(ubyte)[]) text, parsed);
+    parsed.match!((SlonError error) { assert(false, to!string(error.detail)); },
+            (ref const JsonView view) {
+        // Canonical index fields and each {n,d} entry remain represented.
+        assert(view.count == 11 + 5 * toolOpcodes.length);
+        size_t index;
+        assert(member(view, 0, "tools", index) == JsonStatus.ok);
+        JsonNode tools;
+        assert(view.node(index, tools) && tools.kind == JsonKind.array);
+        size_t at = index + 1, count;
+        while (at < tools.next)
+        {
+            JsonNode tool;
+            assert(view.node(at, tool) && tool.kind == JsonKind.object);
+            assert(member(view, at, "n", index) == JsonStatus.ok);
+            assert(member(view, at, "d", index) == JsonStatus.ok);
+            at = tool.next;
+            ++count;
+        }
+        assert(count == toolOpcodes.length);
+    });
+    return 1;
+}
+
 int main()
 {
     size_t checks;
@@ -93,12 +150,12 @@ int main()
         assert(test.input == before, test.name ~ ": input unchanged");
         ++checks;
     }
-    checks += accessors();
+    checks += accessors() + tokenBoundaries() + catalog();
     foreach (text; descriptions())
     {
         parseJson(cast(const(ubyte)[]) text, result);
         assert(result.match!((SlonError e) => e.detail,
-                (ref const JsonView v) => v.count > 0 ? 0UL : 760UL) == 0);
+                (ref const JsonView v) => v.count > 0 ? 0UL : 760UL) == 0, text);
         ++checks;
     }
     writeln("PASS ", checks, " bounded JSON checks; syntax, Unicode, duplicate keys and exact integers");

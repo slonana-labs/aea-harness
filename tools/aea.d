@@ -33,6 +33,7 @@ import host.decision_checks;
 import host.decision_choice_checks;
 import host.job_checks;
 import host.kernel_checks;
+import aea.worker_kernel_id : workerKernelBytes, workerKernelSha256;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -236,11 +237,13 @@ private string[] initialSources(string name)
     case "aggregate":
         return ["source/aea/aggregate.d"];
     case "kernel":
+    case "harness":
         string[] imports;
-        foreach (token; readText("build/sbf/kernel.deps").split())
+        foreach (token; readText("build/sbf/" ~ name ~ ".deps").split())
             if (token.startsWith("source/") && !imports.canFind(token))
                 imports ~= token;
-        enforce(imports.canFind("source/aea/job_offer.d"), "missing compiled kernel dependencies");
+        const required = name == "kernel" ? "source/aea/job_offer.d" : "source/aea/worker_job_accounts.d";
+        enforce(imports.canFind(required), "missing compiled program dependencies: " ~ required);
         return imports;
     case "state":
         return [
@@ -264,7 +267,14 @@ private string[] initialSources(string name)
 
 private string[] dependencyFlags(string name)
 {
-    return name == "kernel" ? ["--makedeps=build/sbf/kernel.deps"] : null;
+    return name == "kernel" || name == "harness" ? ["--makedeps=build/sbf/" ~ name ~ ".deps"] : null;
+}
+
+private void verifyWorkerPin(string name, scope const(ubyte)[] elf)
+{
+    if (name == "kernel")
+        enforce(elf.length == workerKernelBytes && digest(elf) == workerKernelSha256,
+                "The harness worker pin must match the independently linked kernel ELF.");
 }
 
 void buildSbf(Tools t)
@@ -300,38 +310,10 @@ void buildSbf(Tools t)
         ];
         run([t.linker] ~ linkerFlags ~ [obj, "-o", artifact]);
         auto image = inspectElf(cast(ubyte[]) read(artifact), artifactImports(name));
+        verifyWorkerPin(name, image.bytes);
         string[] sources = initialSources(name);
         if (name == "cpi")
             sources ~= ["source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/cpi_abi.d"];
-        if (name == "harness")
-            sources = [
-            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
-            "source/aea/state.d", "source/aea/slonad.d", "source/aea/handler.d",
-            "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d",
-            "source/aea/receipt_layout.d", "source/aea/creation.d", "source/aea/creation_policy.d",
-            "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
-            "source/aea/action_record.d", "source/aea/snapshot.d",
-            "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
-            "source/aea/discovery_input.d", "source/aea/cpi_abi.d", "source/aea/mcp.d",
-            "source/aea/probe_state.d", "source/aea/probe_record.d", "source/aea/probe_funding.d",
-            "source/aea/probe_input.d", "source/aea/probe.d", "source/aea/executable.d",
-            "source/aea/detail_state.d", "source/aea/descriptor.d", "source/aea/json.d",
-            "source/aea/json_unicode.d", "source/aea/probe_hash.d", "source/aea/capability.d",
-            "source/aea/capability_hash.d", "source/aea/capability_record.d",
-            "source/aea/capability_input.d", "source/aea/tool_call.d", "source/aea/tool_invoke.d",
-            "source/aea/read_action.d", "source/aea/read_action_input.d",
-            "source/aea/executable_rejection.d", "source/aea/oracle_prepare_input.d",
-            "source/aea/oracle_abandon_input.d",
-            "source/aea/oracle_issue_input.d",
-            "source/aea/oracle_cleanup_input.d",
-            "source/aea/oracle_consumption.d", "source/aea/decision.d", "source/aea/decision_values.d",
-            "source/aea/decision_choice.d",
-            "source/aea/decision_codec.d", "source/aea/decision_record.d",
-            "source/aea/oracle_funding.d", "source/aea/oracle_action.d",
-            "source/aea/oracle_intent.d", "source/aea/oracle_intent_hash.d",
-            "source/aea/oracle_intent_record.d", "source/aea/oracle_response.d",
-            "source/aea/oracle_request.d", "source/aea/oracle_close.d", "source/aea/protocol.d"
-        ];
         if (name == "snapshot")
             sources = [
             "source/aea/bytes.d", "source/aea/state.d", "source/aea/slonad.d",
@@ -459,7 +441,7 @@ void nativeTests(Tools t)
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
         "decision_choice", "job", "job_wire", "job_mcp", "job_read", "job_offer", "job_transition",
-        "job_paid_mcp", "kernel_layout"
+        "job_paid_mcp", "kernel_layout", "worker_job", "worker_bounds", "worker_mcp"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";

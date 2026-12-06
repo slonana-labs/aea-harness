@@ -237,6 +237,7 @@ ulong harnessClaimStatus(size_t index)
     case 10:
         return 781; // Variable bytes need a specialized encoder.
     case 6:
+    case 0x10:
         return 782; // Nine fixed roles exceed the generic adapter's eight.
     default:
         return 0;

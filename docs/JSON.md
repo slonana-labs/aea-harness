@@ -31,7 +31,7 @@ flowchart TB
 |---|---:|---|
 | Input | 1,024 bytes | Includes leading/trailing whitespace and escaped spelling |
 | Open containers | 8 | Objects and arrays share one explicit stack; no recursive descent |
-| Tokens | 160 | Containers, keys and scalar values each consume one token |
+| Tokens | 163 | Containers, keys and scalar values each consume one token |
 | Key comparison work | 256 scalar pairs | Shared across the document; exhaustion is an explicit limit error |
 | Internal token representation | 6 bytes | Packed kind and byte span, parent index and next sibling/subtree index |
 | Heap | None | Owned tape and temporary parser scratch are bounded local storage |
@@ -46,14 +46,18 @@ admitted. Long shared prefixes without hash collisions remain supported.
 
 Parser state and hash scratch are separate bounded aggregates to fit the current
 D/SBF backend. Each owns or borrows only local memory. The parser's scratch slice
-never escapes into the result. The 160-token tape occupies 960 bytes, keeping
-the complete result below its compile-time 1 KiB bound. Internal byte offsets use
+never escapes into the result. The 163-token tape occupies 978 bytes, keeping
+the complete result within its compile-time 1 KiB bound (1,024 bytes with the
+pinned compiler). A 164th token fails explicitly; increasing capacity further
+requires a different representation or result layout. Internal byte offsets use
 11 bits each, enough for the inclusive 1,024-byte boundary; the public node view
 retains 16-bit offsets. Token indices fit in one byte, with 255 reserved for no parent. Packing
 is internal memory layout, not a change to a published wire format. Source order
-is retained, including the encoding order of a tool's `p` fields. The 27-tool
-harness index consumes 146 tokens; publication/consumption tests require every
-published document to parse.
+is retained, including the encoding order of a tool's `p` fields. The 30-tool
+harness index consumes 161 tokens in 971 bytes; publication/consumption tests
+require every published document to parse. The index retains its canonical MCP
+fields. Future catalog growth must satisfy both the byte and token limits;
+meeting the return-data byte ceiling alone does not establish parseability.
 
 ## Text and number semantics
 

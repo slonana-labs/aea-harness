@@ -4,6 +4,7 @@ module aea.snapshot;
 import aea.bytes;
 import aea.state;
 import aea.oracle_keys;
+import aea.slonad : allOf;
 
 @safe pure nothrow @nogc:
 
@@ -30,11 +31,19 @@ enum CallProfile : ubyte
     readOnly,
     boundedPurse,
     nativeOracle,
+    workerJob,
 }
 
 // Keep raw-wire dispatch total without betterC final-switch assertion imports.
 // Adding a profile requires updating both explicit permission matches below.
-static assert(__traits(allMembers, CallProfile).length == 3);
+static assert(__traits(allMembers, CallProfile).length == 4);
+
+void workerJobVerifier(ref ubyte[32] output)
+{
+    output[] = 0;
+    static foreach (i, ch; "AEA-H2-WORKER1")
+        output[i] = ch;
+}
 
 enum SnapshotKey : ubyte
 {
@@ -248,7 +257,7 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
         ref size_t purseCount)
 {
     const profile = view.profile();
-    if (profile > CallProfile.nativeOracle)
+    if (profile > CallProfile.workerJob)
         return SnapshotStatus.permissions;
     const(ubyte)[] key, owner;
     view.accountKey(i, key);
@@ -273,7 +282,16 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
     const flags = view.accountFlags(i);
     if (flags > 3)
         return SnapshotStatus.permissions;
-    switch (profile)
+    return accountProfile(view, i, purseCount);
+}
+
+private SnapshotStatus accountProfile(ref const SnapshotView view, size_t i, ref size_t purseCount)
+{
+    const(ubyte)[] key, owner;
+    view.accountKey(i, key);
+    view.accountOwner(i, owner);
+    const flags = view.accountFlags(i);
+    switch (view.profile())
     {
     case CallProfile.readOnly:
         if (flags != 0)
@@ -291,6 +309,8 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
         break;
     case CallProfile.nativeOracle:
         return nativeOracleAccount(view, i);
+    case CallProfile.workerJob:
+        return workerJobAccount(view, i);
     default:
         return SnapshotStatus.permissions;
     }
@@ -300,7 +320,7 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
 private SnapshotStatus permissions(ref const SnapshotView view)
 {
     const profile = view.profile();
-    if (profile > CallProfile.nativeOracle)
+    if (profile > CallProfile.workerJob)
         return SnapshotStatus.permissions;
     size_t purseCount;
     foreach (size_t i; 0 .. view.count())
@@ -326,9 +346,62 @@ private SnapshotStatus permissions(ref const SnapshotView view)
             return SnapshotStatus.permissions;
         return zeroKey(view, SnapshotKey.targetOwner) ? SnapshotStatus.ok : SnapshotStatus
             .permissions;
+    case CallProfile.workerJob:
+        return allOf!(workerJobShape, workerJobTerms, workerJobArguments)(view)
+            ? SnapshotStatus.ok : SnapshotStatus.permissions;
     default:
         return SnapshotStatus.permissions;
     }
+}
+
+private SnapshotStatus workerJobAccount(ref const SnapshotView view, size_t index)
+{
+    const(ubyte)[] key, owner;
+    view.accountKey(index, key);
+    view.accountOwner(index, owner);
+    switch (index)
+    {
+    case 0:
+        return keyEquals(view, SnapshotKey.job, key) && keyEquals(view, SnapshotKey.target, owner)
+            && view.accountFlags(index) == 1 ? SnapshotStatus.ok : SnapshotStatus.permissions;
+    case 1:
+        return allZero(owner) && view.accountFlags(index) == 2
+            ? SnapshotStatus.ok : SnapshotStatus.permissions;
+    case 2:
+        return allZero(owner) && view.accountFlags(index) == 1
+            ? SnapshotStatus.ok : SnapshotStatus.permissions;
+    default:
+        return SnapshotStatus.permissions;
+    }
+}
+
+private bool workerJobShape(ref const SnapshotView view)
+{
+    const(ubyte)[] arguments;
+    view.arguments(arguments);
+    return view.count() == 3 && view.outputLength() == 0 && arguments.length == 28
+        && zeroKey(view, SnapshotKey.purse)
+        && view.number(SnapshotNumber.maximumDebit) == 0
+        && view.number(SnapshotNumber.maximumLocked) == 0;
+}
+
+private bool workerJobTerms(ref const SnapshotView view)
+{
+    ubyte[32] verifier;
+    workerJobVerifier(verifier);
+    return keyEquals(view, SnapshotKey.verifier, verifier[])
+        && !zeroKey(view, SnapshotKey.job) && !zeroKey(view, SnapshotKey.quote)
+        && !zeroKey(view, SnapshotKey.dependencies)
+        && view.number(SnapshotNumber.minimumOutput) != 0
+        && view.number(SnapshotNumber.quoteExpiry) == view.number(SnapshotNumber.deadlineSlot);
+}
+
+private bool workerJobArguments(ref const SnapshotView view)
+{
+    const(ubyte)[] arguments;
+    view.arguments(arguments);
+    return arguments[0] == 1 && arguments[1] == 0 && read16(arguments, 2) <= 10_000
+        && read64(arguments, 4) != 0 && read64(arguments, 20) != 0;
 }
 
 private SnapshotStatus nativeOracleAccount(ref const SnapshotView view, size_t index)
@@ -461,19 +534,31 @@ package(aea) SnapshotStatus matchObservedSnapshot(ref const SnapshotView view,
     return SnapshotStatus.ok;
 }
 
+private bool permittedCoreAccount(ref const SnapshotView view, ref const Core core, size_t index)
+{
+    const(ubyte)[] key;
+    view.accountKey(index, key);
+    const isolated = !equalBytes(key, core.admin[]) && !equalBytes(key, core.receipts[]);
+    const workerReceiver = view.profile() == CallProfile.workerJob && index == 2
+        && view.accountFlags(index) == 1;
+    return isolated && (!equalBytes(key, core.treasury[]) || workerReceiver);
+}
+
 private SnapshotStatus protectedAccounts(ref const SnapshotView view, ref const Core core)
 {
+    if (view.profile() == CallProfile.workerJob)
+    {
+        const(ubyte)[] treasury;
+        view.accountKey(2, treasury);
+        if (!equalBytes(treasury, core.treasury[]))
+            return SnapshotStatus.permissions;
+    }
     static foreach (name; ["treasury", "receipts", "admin"])
         if (keyEquals(view, SnapshotKey.target, __traits(getMember, core, name)[]))
             return SnapshotStatus.permissions;
-    foreach (size_t i; 0 .. view.count())
-    {
-        const(ubyte)[] key;
-        view.accountKey(i, key);
-        static foreach (name; ["treasury", "receipts", "admin"])
-            if (equalBytes(key, __traits(getMember, core, name)[]))
-                return SnapshotStatus.permissions;
-    }
+    foreach (i; 0 .. view.count())
+        if (!permittedCoreAccount(view, core, i))
+            return SnapshotStatus.permissions;
     return SnapshotStatus.ok;
 }
 

@@ -10,10 +10,11 @@ private ulong raw64(const(ubyte)* p) @system pure nothrow @nogc
     return v;
 }
 
-private bool kernelSpan(const(ubyte)* input, size_t at, size_t length) @system pure nothrow @nogc
+private bool boundedSpan(BoundsProfile bounds)(const(ubyte)* input, size_t at,
+        size_t length) @system pure nothrow @nogc
 {
     const address = cast(size_t) input;
-    return at <= maxKernelInputBytes && length <= maxKernelInputBytes - at
+    return at <= inputBytesLimit!bounds && length <= inputBytesLimit!bounds - at
         && address <= size_t.max - at && length <= size_t.max - address - at;
 }
 
@@ -23,26 +24,26 @@ private DecodeStatus runtimeExtentWith(BoundsProfile bounds)(const(ubyte)* input
     extent = 0;
     if (input is null)
         return DecodeStatus.truncated;
-    static if (bounds == BoundsProfile.kernel)
-        if (!kernelSpan(input, 0, 8))
+    static if (bounds != BoundsProfile.standard)
+        if (!boundedSpan!bounds(input, 0, 8))
             return DecodeStatus.limit;
     const ulong count = raw64(input);
     if (count > maxAccounts)
         return DecodeStatus.limit;
     size_t at = 8;
-    static if (bounds == BoundsProfile.kernel)
+    static if (bounds != BoundsProfile.standard)
         size_t[maxAccounts] lengths;
     foreach (size_t i; 0 .. cast(size_t) count)
     {
-        static if (bounds == BoundsProfile.kernel)
-            if (!kernelSpan(input, at, 8))
+        static if (bounds != BoundsProfile.standard)
+            if (!boundedSpan!bounds(input, at, 8))
                 return DecodeStatus.limit;
         const ubyte marker = input[at];
         if (marker != 255)
         {
             if (marker >= i)
                 return DecodeStatus.malformed;
-            static if (bounds == BoundsProfile.kernel)
+            static if (bounds != BoundsProfile.standard)
             {
                 if (lengths[marker] > accountDataLimit!bounds(cast(size_t) count, i))
                     return DecodeStatus.limit;
@@ -52,30 +53,30 @@ private DecodeStatus runtimeExtentWith(BoundsProfile bounds)(const(ubyte)* input
         }
         else
         {
-            static if (bounds == BoundsProfile.kernel)
-                if (!kernelSpan(input, at, 88))
+            static if (bounds != BoundsProfile.standard)
+                if (!boundedSpan!bounds(input, at, 88))
                     return DecodeStatus.limit;
             const ulong length = raw64(input + at + 80);
             if (length > accountDataLimit!bounds(cast(size_t) count, i))
                 return DecodeStatus.limit;
             const span = 96 + cast(size_t) length + reallocBytes + (8 - cast(size_t) length % 8) % 8;
-            static if (bounds == BoundsProfile.kernel)
+            static if (bounds != BoundsProfile.standard)
             {
-                if (!kernelSpan(input, at, span))
+                if (!boundedSpan!bounds(input, at, span))
                     return DecodeStatus.limit;
                 lengths[i] = cast(size_t) length;
             }
             at += span;
         }
     }
-    static if (bounds == BoundsProfile.kernel)
-        if (!kernelSpan(input, at, 8))
+    static if (bounds != BoundsProfile.standard)
+        if (!boundedSpan!bounds(input, at, 8))
             return DecodeStatus.limit;
     const ulong length = raw64(input + at);
     if (length > maxInstruction)
         return DecodeStatus.limit;
-    static if (bounds == BoundsProfile.kernel)
-        if (!kernelSpan(input, at, 8 + cast(size_t) length + 32))
+    static if (bounds != BoundsProfile.standard)
+        if (!boundedSpan!bounds(input, at, 8 + cast(size_t) length + 32))
             return DecodeStatus.limit;
     extent = at + 8 + cast(size_t) length + 32;
     return DecodeStatus.ok;
@@ -96,4 +97,11 @@ DecodeStatus runtimeExtent(const(ubyte)* input, ref size_t extent) @system pure 
 DecodeStatus kernelRuntimeExtent(const(ubyte)* input, ref size_t extent) @system pure nothrow @nogc
 {
     return runtimeExtentWith!(BoundsProfile.kernel)(input, extent);
+}
+
+/// Harness worker envelope scan. The entrypoint must select the worker adapter
+/// before accepting the enlarged role; all other operations use standard bounds.
+DecodeStatus workerRuntimeExtent(const(ubyte)* input, ref size_t extent) @system pure nothrow @nogc
+{
+    return runtimeExtentWith!(BoundsProfile.worker)(input, extent);
 }

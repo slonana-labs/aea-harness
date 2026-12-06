@@ -1,0 +1,281 @@
+/// Narrow atomic kernel transport: accept signs only a readonly worker PDA;
+/// submit has no signer; pay exposes a writable nonsigner treasury. No Core,
+/// action, receipt, ProgramData, System executable or controller reaches a CPI.
+module aea.worker_job_transport;
+
+import aea.account_layout;
+import aea.bytes;
+import aea.cpi;
+import aea.hashing;
+import aea.job;
+import aea.job_hash;
+import aea.job_record;
+import aea.job_state;
+import aea.loader;
+import aea.slonad;
+import aea.snapshot;
+import aea.state : Settlement;
+import aea.worker_job;
+import aea.worker_job_context;
+import aea.worker_job_trust;
+
+private void protectedPrefix(ref const(ubyte)[] bytes, ref const WorkerContext context,
+        size_t index, ref const ubyte[32] previous, ref ubyte[144] output)
+@safe pure nothrow @nogc
+{
+    ref const AccountView account = context.layout.original.accounts[index];
+    static foreach (i, ch; "AEA-H2-WORKKEEP1")
+        output[i] = ch;
+    copyBytes(previous[], output[16 .. 48]);
+    copyBytes(context.layout.keys[index][], output[48 .. 80]);
+    copyBytes(bytes[account.ownerOffset .. account.ownerOffset + 32], output[80 .. 112]);
+    output[112] = cast(ubyte) index;
+    output[113] = cast(ubyte) account.signer;
+    output[114] = cast(ubyte) account.writable;
+    output[115] = cast(ubyte) account.executable;
+    workerPut(output[], 120, account.dataLength);
+    const amount = index == context.treasuryIndex || index == context.jobIndex
+        ? 0 : workerNumber(bytes, account.lamportsOffset);
+    workerPut(output[], 128, amount);
+    workerPut(output[], 136, workerNumber(bytes, account.rentOffset));
+}
+
+pragma(inline, false)
+private bool protectedHash(const(ubyte)[] bytes, ref const WorkerContext context, ref ubyte[32] output)
+@system nothrow @nogc
+{
+    Frame refreshed;
+    if (refreshFrame(bytes, context.layout, refreshed) != DecodeStatus.ok
+            || !workerKernelMetadata(bytes, context))
+        return false;
+    ubyte[32] previous;
+    foreach (i; 0 .. refreshed.count)
+    {
+        ref const AccountView account = context.layout.original.accounts[i];
+        if (refreshed.accounts[i].dataLength != account.dataLength)
+            return false;
+        ubyte[144] prefix;
+        protectedPrefix(bytes, context, i, previous, prefix);
+        const size_t length = i == context.jobIndex ? 0 : i == 4 ? 45 : account.dataLength;
+        const parts = HashInput(prefix[], bytes[account.dataOffset .. account.dataOffset + length], null);
+        ubyte[32] next;
+        if (!hashParts(parts, next))
+            return false;
+        previous = next;
+    }
+    ref const Frame frame = context.layout.original;
+    const instruction = HashInput(previous[], bytes[frame.instructionOffset .. frame.programOffset],
+            context.layout.program[]);
+    return hashParts(instruction, output);
+}
+
+private void info(ubyte[] bytes, ref const AccountView account, ref SolAccountInfo output)
+@system nothrow @nogc
+{
+    output.key = bytes.ptr + account.keyOffset;
+    output.owner = bytes.ptr + account.ownerOffset;
+    output.lamports = bytes.ptr + account.lamportsOffset;
+    output.data = bytes.ptr + account.dataOffset;
+    output.length = account.dataLength;
+    output.rentEpoch = workerNumber(bytes, account.rentOffset);
+    output.signer = cast(ubyte) account.signer;
+    output.writable = cast(ubyte) account.writable;
+    output.executable = cast(ubyte) account.executable;
+}
+
+pragma(inline, false)
+private ulong invoke(ubyte[] bytes, ref const WorkerContext context, ref const CpiRequest request)
+@system nothrow @nogc
+{
+    Frame frame;
+    const checked = preflight(bytes, context.layout, request, frame);
+    if (checked != CpiStatus.ok)
+        return checked;
+    SolSeed[3] descriptors;
+    SolSigner[1] signers;
+    if (request.signerCount != 0)
+    {
+        ref const PdaSigner signer = context.signer;
+        foreach (i; 0 .. 3)
+            descriptors[i] = SolSeed(signer.seeds[i].ptr, signer.lengths[i]);
+        ubyte[32] derived;
+        if (sol_create_program_address(descriptors.ptr, 3, context.layout.program.ptr, derived.ptr) != 0
+                || !equalBytes(derived[], context.layout.keys[context.workerIndex][]))
+            return CpiStatus.derive;
+        signers[0] = SolSigner(descriptors.ptr, 3);
+    }
+    SolAccountMeta[2] metas;
+    SolAccountInfo[3] infos;
+    foreach (i; 0 .. request.count)
+    {
+        ref const Binding binding = request.accounts[i];
+        ref const AccountView account = frame.accounts[binding.index];
+        metas[i] = SolAccountMeta(bytes.ptr + account.keyOffset,
+                cast(ubyte) binding.writable, cast(ubyte) binding.signer);
+        info(bytes, account, infos[i]);
+    }
+    info(bytes, frame.accounts[3], infos[request.count]);
+    const instruction = SolInstruction(request.targetKey.ptr, metas.ptr, request.count,
+            request.data.ptr, request.data.length);
+    const status = sol_invoke_signed_c(&instruction, infos.ptr, request.count + 1,
+            signers.ptr, request.signerCount);
+    return status == 0 ? 0 : cast(ulong) CpiStatus.calleeFailed;
+}
+
+private void binding(ref const WorkerContext context, ubyte index, bool writable,
+        ref Binding output) @safe pure nothrow @nogc
+{
+    output.index = index;
+    output.key = context.layout.keys[index];
+    output.writable = writable;
+    if (index == context.jobIndex)
+        output.owner = context.layout.keys[3];
+}
+
+private bool expectedBalances(const(ubyte)[] bytes, ref const WorkerContext context,
+        ref const JobPlan expected) @safe pure nothrow @nogc
+{
+    ref const Frame frame = context.layout.original;
+    const job = workerNumber(bytes, frame.accounts[context.jobIndex].lamportsOffset);
+    const treasury = workerNumber(bytes, frame.accounts[context.treasuryIndex].lamportsOffset);
+    switch (expected.payment.kind)
+    {
+    case PaymentKind.none:
+        return job == context.jobBalance && treasury == context.cash;
+    case PaymentKind.earnedPrice:
+        return expected.payment.amount == context.job.meta.price
+            && equalBytes(expected.payment.destination[], context.state.core.treasury[])
+            && job == expected.payment.remaining && treasury == expected.payment.credited;
+    default:
+        return false;
+    }
+}
+
+pragma(inline, false)
+private ulong verifiedPoststate(const(ubyte)[] bytes, ref WorkerContext context,
+        ref const JobPlan expected) @system nothrow @nogc
+{
+    ubyte[32] protectedDigest;
+    if (!protectedHash(bytes, context, protectedDigest)
+            || !equalBytes(protectedDigest[], context.protectedHash[])
+            || !expectedBalances(bytes, context, expected))
+        return WorkerStatus.settlement;
+    ref const AccountView account = context.layout.original.accounts[context.jobIndex];
+    Result!JobState loaded;
+    decodeJob(bytes[account.dataOffset .. account.dataOffset + account.dataLength], loaded);
+    return loaded.match!((ref const SlonError error) => error.detail,
+            (ref const JobState actual) {
+        if (actual.meta != expected.state || verifyJobHashes(actual) != JobStatus.ok)
+            return cast(ulong) WorkerStatus.settlement;
+        context.job = actual;
+        return 0UL;
+    });
+}
+
+pragma(inline, false)
+private ulong invokeExpected(ref ubyte[] bytes, ref WorkerContext context,
+        ref const JobCommand command, ref const JobPlan expected) @system nothrow @nogc
+{
+    ubyte[393] wire;
+    wire[0] = cast(ubyte) command.op;
+    wire[1] = 1;
+    const size_t length = command.op == JobOp.submit ? 46 + command.result.length : 44;
+    workerPut!2(wire[], 2, length - 4);
+    workerPut(wire[], 4, command.revision);
+    copyBytes(command.termsHash[], wire[12 .. 44]);
+    if (command.op == JobOp.submit)
+    {
+        workerPut!2(wire[], 44, command.result.length);
+        copyBytes(command.result, wire[46 .. length]);
+    }
+    CpiRequest request;
+    request.targetIndex = 3;
+    request.targetKey = context.layout.keys[3];
+    const owner = context.layout.original.accounts[3].ownerOffset;
+    copyBytes(bytes[owner .. owner + 32], request.targetOwner[]);
+    request.count = command.op == JobOp.submit ? 1 : 2;
+    binding(context, context.jobIndex, true, request.accounts[0]);
+    switch (command.op)
+    {
+    case JobOp.accept:
+        binding(context, context.workerIndex, false, request.accounts[1]);
+        request.accounts[1].signer = true;
+        request.signerCount = 1;
+        request.signers[0] = context.signer;
+        break;
+    case JobOp.submit:
+        break;
+    case JobOp.pay:
+        binding(context, context.treasuryIndex, true, request.accounts[1]);
+        break;
+    default:
+        return WorkerStatus.policy;
+    }
+    request.data = wire[0 .. length];
+    const status = invoke(bytes, context, request);
+    return status == 0 ? verifiedPoststate(bytes, context, expected) : status;
+}
+
+pragma(inline, false)
+private ulong step(ubyte[] bytes, ref WorkerContext context, JobOp operation,
+        ref const WorkerAdmission admitted) @system nothrow @nogc
+{
+    const result = operation == JobOp.submit ? admitted.result[0 .. admitted.resultLength] : null;
+    const command = JobCommand(operation, context.job.meta.revision, context.job.meta.termsHash, result);
+    JobObservation observation;
+    observation.slot = context.slot;
+    observation.balance = context.jobBalance;
+    observation.currentFloor = context.rentFloor;
+    observation.destinationBalance = context.cash;
+    observation.resultHash = context.resultHash;
+    if (operation == JobOp.accept)
+        observation.actor = context.layout.keys[context.workerIndex];
+    Result!JobPlan planned;
+    planJob(context.job, command, observation, planned);
+    return planned.match!((ref const SlonError error) => error.detail,
+            (ref const JobPlan expected) => invokeExpected(bytes, context, command, expected));
+}
+
+private bool completion(const(ubyte)[] bytes, ref const WorkerContext context, ref WorkerPayment output)
+@system nothrow @nogc
+{
+    ref const Frame frame = context.layout.original;
+    output.slot = context.slot;
+    output.jobBefore = context.jobBalance;
+    output.treasuryBefore = context.cash;
+    output.jobAfter = workerNumber(bytes, frame.accounts[context.jobIndex].lamportsOffset);
+    output.treasuryAfter = workerNumber(bytes, frame.accounts[context.treasuryIndex].lamportsOffset);
+    ubyte[152] prefix;
+    static foreach (i, ch; "AEA-H2-WORKDONE1")
+        prefix[i] = ch;
+    copyBytes(context.state.journal.intentHash[], prefix[16 .. 48]);
+    copyBytes(context.job.meta.termsHash[], prefix[48 .. 80]);
+    copyBytes(context.resultHash[], prefix[80 .. 112]);
+    static foreach (i, field; ["slot", "jobBefore", "jobAfter", "treasuryBefore", "treasuryAfter"])
+        workerPut(prefix[], 112 + i * 8, __traits(getMember, output, field));
+    ref const AccountView account = frame.accounts[context.jobIndex];
+    const parts = HashInput(prefix[], bytes[account.dataOffset .. account.dataOffset + account
+            .dataLength], null);
+    return hashParts(parts, output.completionHash);
+}
+
+/// Every failure propagates out of the enclosing harness instruction; the bank
+/// must roll back all earlier kernel CPIs. No partial-success retry is permitted.
+package(aea) void executeWorkerJob(ubyte[] bytes, ref WorkerContext context,
+        ref const WorkerAdmission admitted, ref Result!Settlement output) @system nothrow @nogc
+{
+    if (!jobContentHash(true, admitted.result[0 .. admitted.resultLength], context.resultHash)
+            || !keyEquals(context.snapshot, SnapshotKey.output, context.resultHash[])
+            || !protectedHash(bytes, context, context.protectedHash))
+        return fail(ErrKind.badState, WorkerStatus.result, output);
+    foreach (operation; [JobOp.accept, JobOp.submit, JobOp.pay])
+    {
+        const status = step(bytes, context, operation, admitted);
+        if (status != 0)
+            return fail(ErrKind.badState, status, output);
+    }
+    WorkerPayment payment;
+    if (!completion(bytes, context, payment))
+        return fail(ErrKind.badState, WorkerStatus.settlement, output);
+    settleWorkerJob(admitted, context.job, payment, output);
+}

@@ -37,6 +37,8 @@ private DecodeStatus captureLayoutWith(BoundsProfile bounds)(const(ubyte)[] byte
     Frame frame;
     static if (bounds == BoundsProfile.kernel)
         const status = decodeKernelFrame(bytes, profile, frame);
+    else static if (bounds == BoundsProfile.worker)
+        const status = decodeWorkerFrame(bytes, profile, frame);
     else
         const status = decodeFrame(bytes, profile, frame);
     if (status != DecodeStatus.ok)
@@ -61,6 +63,12 @@ DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref Ac
 DecodeStatus captureKernelLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref AccountLayout output)
 {
     return captureLayoutWith!(BoundsProfile.kernel)(bytes, profile, output);
+}
+
+/// Worker-only structural bounds survive CPI preflight/postflight refresh.
+DecodeStatus captureWorkerLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref AccountLayout output)
+{
+    return captureLayoutWith!(BoundsProfile.worker)(bytes, profile, output);
 }
 
 private DecodeStatus validatePlacement(BoundsProfile bounds)(const(ubyte)[] bytes,
@@ -118,8 +126,8 @@ private DecodeStatus validateEnvelope(BoundsProfile bounds)(const(ubyte)[] bytes
     ref const Frame original = layout.original;
     if (original.count > maxAccounts || original.instructionLength > maxInstruction)
         return DecodeStatus.limit;
-    static if (bounds == BoundsProfile.kernel)
-        if (bytes.length > maxKernelInputBytes)
+    static if (bounds != BoundsProfile.standard)
+        if (bytes.length > inputBytesLimit!bounds)
             return DecodeStatus.limit;
     if (bytes.length != layout.extent || !fits(bytes, 0, 8))
         return DecodeStatus.truncated;
@@ -158,7 +166,7 @@ private DecodeStatus refreshAccounts(BoundsProfile bounds)(const(ubyte)[] bytes,
             foreach (size_t j; 1 .. 8)
                 if (bytes[at + j] != 0)
                     return DecodeStatus.malformed;
-            static if (bounds == BoundsProfile.kernel)
+            static if (bounds != BoundsProfile.standard)
                 if (frame.accounts[old.canonicalIndex].dataLength > accountDataLimit!bounds(original
                         .count, i))
                     return DecodeStatus.limit;
@@ -239,6 +247,8 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
         return refreshFrameWith!(BoundsProfile.standard)(bytes, layout, output);
     case BoundsProfile.kernel:
         return refreshFrameWith!(BoundsProfile.kernel)(bytes, layout, output);
+    case BoundsProfile.worker:
+        return refreshFrameWith!(BoundsProfile.worker)(bytes, layout, output);
     default:
         output = Frame.init;
         return DecodeStatus.malformed;

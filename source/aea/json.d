@@ -7,7 +7,8 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 160;
+// Maximum packed tape retaining Result!JsonView within one 1 KiB value.
+enum size_t jsonNodes = 163;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 

@@ -1,5 +1,4 @@
-/// Funded creation, discovery, readonly exact-result actions and maintenance/admin.
-/// Paid execution remains disabled until authenticated custody adapters exist.
+/// Funded creation, discovery, verified actions, and the fixed-price worker adapter.
 module harness;
 
 import aea.loader;
@@ -15,24 +14,32 @@ import aea.oracle_prepare_input;
 import aea.oracle_abandon_input;
 import aea.oracle_issue_input;
 import aea.oracle_cleanup_input;
+import aea.worker_job_accounts;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
     size_t extent;
-    const status = runtimeExtent(input, extent);
+    const status = workerRuntimeExtent(input, extent);
     if (status != DecodeStatus.ok)
         return cast(ulong) status;
     auto bytes = input[0 .. extent];
     Frame frame;
-    const decoded = decodeFrame(bytes, EnvelopeProfile.standard, frame);
+    const decoded = decodeWorkerFrame(bytes, EnvelopeProfile.standard, frame);
     if (decoded != DecodeStatus.ok)
         return cast(ulong) decoded;
     const wire = bytes[frame.instructionOffset .. frame.programOffset];
+    CommandView command;
+    const selected = commandView(wire, command);
+    if (selected && (command.opcode == 0x10 || command.opcode == 0x11))
+        return runWorkerJobInstruction(bytes);
+    // decodeWorkerFrame checks the ordinary limit for every role except 4.
+    // Restoring that one limit makes the captured frame valid for older calls.
+    if (frame.count > 4 && frame.accounts[4].dataLength > maxAccountData)
+        return DecodeStatus.limit;
     const hash = selector(wire);
     if (hash == toolsList || hash == toolsDetail)
         return describe(wire, frame.count);
-    CommandView command;
-    if (!commandView(wire, command))
+    if (!selected)
         return runPersistedInstruction(bytes);
     switch (command.opcode)
     {

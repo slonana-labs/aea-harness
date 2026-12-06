@@ -176,8 +176,61 @@ Wallet and multisig/PDA principals use the same rules: the customer authorizes
 terms, the worker authorizes acceptance/failure, and the payer authorizes funding.
 The interpreter takes signer privileges from the runtime frame. Customer and
 payer can share one account. A refund destination can also be the actor on cancel
-or failure. The job must remain distinct from every principal. The harness still
-needs to reserve capacity and delivery costs atomically with worker acceptance.
+or failure. The job must remain distinct from every principal.
+
+## Working for a funded job
+
+A buyer creates an offer with the agent's **worker PDA** as the worker and its
+**treasury PDA** as beneficiary. The worker address derives from the raw UTF-8
+seed `aea-h2-worker` and the Core address under the harness program. Only this
+worker can accept. The harness signs for it only during acceptance. Payment
+credits the treasury without a treasury signature.
+
+```mermaid
+sequenceDiagram
+    participant Buyer
+    participant Kernel as Immutable job kernel
+    participant Admin as Harness controller
+    participant Harness as Harness core and journal
+    participant Relayer
+    Buyer->>Kernel: Fund fixed price, name worker and beneficiary
+    Admin->>Harness: prepare_worker with quoted costs and deadlines
+    Harness->>Harness: Verify offered job, compute result, commit snapshot
+    Relayer->>Harness: execute_worker in an eligible later slot
+    Harness->>Kernel: Accept with worker PDA signature
+    Harness->>Kernel: Submit exact aggregate result
+    Harness->>Kernel: Pay the recorded treasury
+    Kernel-->>Harness: Paid job, treasury credit, escrow debit
+    Harness->>Harness: Verify both balances and record received price
+    Relayer->>Harness: Archive the complete action receipt
+```
+
+Preparation checks the offered price against the controller's maximum cost,
+minimum absolute profit and required return on cost in basis points. For
+example, a price of 2,000,000 lamports and a cost bound of 100,000 leave
+1,900,000 before any additional off-chain expenses. The maximum cost is a
+quote for admission. The worker instructions grant zero treasury debit and
+zero capital lock. Each transaction's fee payer funds its own transaction.
+
+The controller specifies a minimum number of slots available at preparation.
+The execution deadline must precede both kernel deadlines. Preparation occupies
+the active action slot and leaves the kernel job Offered. Customer cancellation
+before execution can therefore invalidate the opportunity. The public expiry
+path releases the prepared action after its deadline.
+
+Preparation hashes the complete ELF once, compares it to the build pin and
+commits the program address, linked ProgramData address, pinned digest and
+45-byte loader header. Execution verifies that commitment, the exact allocation,
+loader ownership, absent upgrade authority and deployment slot. Under the
+loader's immutability rules the code at that identity cannot change.
+The caller also has to supply the committed job, terms and input. The worker
+recomputes the expected output. Acceptance, submission and payment occur within a
+single harness instruction. A successful settlement requires Offered revision
+1 to progress to Paid revision 4, the escrow to decrease by the agreed price,
+the treasury to increase by exactly that amount and the full committed result
+to remain available. The receipt records that price once. Prefunding, donations
+and transaction fees have separate accounting. A failed instruction rolls the
+entire transaction back.
 
 ## Canonical record
 

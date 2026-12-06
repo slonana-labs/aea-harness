@@ -5,13 +5,14 @@ module local_kernel_bank;
 
 import core.thread : Thread;
 import core.time : dur;
-import host.elf : little, readLE, writeLE;
+import host.elf : little, readLE;
 import host.job_fixtures : jobInput, jobOutput, bindJobTerms, jobContentDigest;
 import std.algorithm : startsWith;
 import std.base64 : Base64;
 import std.conv : to;
 import std.exception : enforce;
 import std.file : mkdirRecurse, write;
+import std.format : format;
 import std.json : JSONValue, JSONType, parseJSON;
 import std.net.curl : HTTP;
 import std.path : buildPath;
@@ -25,6 +26,7 @@ extern (C) int crypto_sign_detached(ubyte* signature, ulong* signatureLength,
 
 private enum alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 private enum programKey = "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF"; // [6;32]
+private enum harnessKey = "YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf"; // [8;32]
 private enum systemKey = "11111111111111111111111111111111";
 private enum loaderKey = "BPFLoaderUpgradeab1e11111111111111111111111";
 private enum budgetKey = "ComputeBudget111111111111111111111111111111";
@@ -255,11 +257,12 @@ private struct Transaction
 }
 
 private Transaction transaction(ref const TestKey payer, ref const TestKey worker,
-        const(Role)[] roles, const(ubyte)[] instruction, string blockhash, uint sequence, bool rollback)
+        const(Role)[] roles, const(ubyte)[] instruction, string blockhash, uint sequence,
+        bool rollback, string target = programKey)
 {
     const payerKey = encode58(payer.publicKey[]), workerKey = encode58(worker.publicKey[]);
     Role[] merged = [Role(payerKey, true, true)];
-    foreach (role; roles ~ [Role(programKey), Role(budgetKey)])
+    foreach (role; roles ~ [Role(target), Role(budgetKey)])
     {
         size_t found = merged.length;
         foreach (i, previous; merged)
@@ -305,14 +308,14 @@ private Transaction transaction(ref const TestKey payer, ref const TestKey worke
     // even when the latest blockhash and kernel instruction are unchanged.
     message ~= [indexOf(budgetKey), cast(ubyte) 0, cast(ubyte) 5, cast(ubyte) 2];
     message ~= little(1_400_000 - sequence)[0 .. 4];
-    message ~= indexOf(programKey);
+    message ~= indexOf(target);
     message ~= compact(roles.length);
     foreach (role; roles)
         message ~= indexOf(role.key);
     message ~= compact(instruction.length);
     message ~= instruction;
     if (rollback)
-        message ~= [indexOf(programKey), cast(ubyte) 0, cast(ubyte) 1, cast(ubyte) 255];
+        message ~= [indexOf(target), cast(ubyte) 0, cast(ubyte) 1, cast(ubyte) 255];
     ubyte[] signatures;
     foreach (i; 0 .. signers)
     {
@@ -329,11 +332,11 @@ private Transaction transaction(ref const TestKey payer, ref const TestKey worke
     return Transaction(Base64.encode(wire), encode58(signatures[0 .. 64]));
 }
 
-private string derivedAddress(string[] seeds)
+private string derivedAddress(string[] seeds, string target = programKey)
 {
     const result = execute([
         "solana", "--config", "/dev/null", "find-program-derived-address",
-        "--output", "json", programKey
+        "--output", "json", target
     ] ~ seeds);
     enforce(result.status == 0, "offline PDA derivation failed: " ~ result.output);
     const address = parseJSON(result.output)["address"].str;
@@ -354,12 +357,15 @@ private ubyte[] framed(ubyte opcode, const(ubyte)[] payload)
     return [opcode, cast(ubyte) 1] ~ little(payload.length)[0 .. 2] ~ payload;
 }
 
-private ubyte[] offerWire(ulong nonce, ulong slot, string worker)
+private ubyte[] offerWire(ulong nonce, ulong slot, string worker, string beneficiary = null,
+        string refund = null)
 {
     ubyte[] payload;
     foreach (value; [nonce, price, slot + 10_000, slot + 20_000, 20_000_000UL, 25_000_000UL])
         payload ~= little(value);
-    payload ~= decode58(worker) ~ decode58(repeatedKey(4)) ~ decode58(repeatedKey(5));
+    payload ~= decode58(worker) ~ decode58(beneficiary.length ? beneficiary
+            : repeatedKey(4))
+        ~ decode58(refund.length ? refund : repeatedKey(5));
     const input = jobInput(true);
     return framed(0, payload ~ little(input.length)[0 .. 2] ~ input);
 }
@@ -396,6 +402,293 @@ private const(ubyte)[] jobRecord(LocalBank bank, string job, ubyte phase)
 }
 
 private alias Transact = ulong delegate(string, const(Role)[], const(ubyte)[], bool, bool);
+
+private const(ubyte)[] harnessRecord(LocalBank bank, string address, size_t size)
+{
+    const account = bank.account(address);
+    const bytes = dataOf(account);
+    enforce(account["owner"].str == harnessKey && !account["executable"].boolean
+            && bytes.length == size && bytes[0 .. 8] == cast(const(ubyte)[]) "AEAHARN2",
+            "harness account binding/shape");
+    return bytes;
+}
+
+private ubyte[] maintenance(ubyte opcode, const(ubyte)[] core, const(ubyte)[] action,
+        const(ubyte)[] arguments = null)
+{
+    return framed(opcode, core[20 .. 28] ~ action[20 .. 28] ~ arguments);
+}
+
+private void verifyHarnessDeployment(LocalBank bank)
+{
+    // Public test addresses are separate, so the real runtime must perform CPI
+    // into the independently finalized kernel rather than recurse into itself.
+    const harnessProgram = bank.account(harnessKey);
+    const executable = dataOf(harnessProgram);
+    enforce(harnessProgram["owner"].str == loaderKey && harnessProgram["executable"].boolean
+            && executable.length == 36 && readLE(executable, 0, 4) == 2, "harness loader binding");
+    const header = dataOf(bank.account(encode58(executable[4 .. 36]), true));
+    enforce(header.length == 45 && readLE(header, 0, 4) == 3 && header[12] == 0,
+            "harness must be immutable in local worker proof");
+}
+
+private void waitForWorkerSlot(LocalBank bank, ulong earliest, size_t attempts = 100)
+{
+    foreach (_; 0 .. attempts)
+    {
+        if (unsignedValue(bank.rpc("getSlot", [parseJSON(`{"commitment":"confirmed"}`)])) >= earliest)
+            return;
+        Thread.sleep(dur!"msecs"(100));
+    }
+    throw new Exception("worker earliest slot timeout");
+}
+
+private void verifyWorkerPayment(const(ubyte)[] completed, const(ubyte)[] terminalAction,
+        ulong treasuryBefore, ulong treasuryAfter, ulong escrowBefore, ulong escrowAfter)
+{
+    enforce(completed[210] == 2 && readLE(completed, 344, 8) == price
+            && readLE(completed, 336, 8) == 0 && readLE(completed, 280, 8) == 0, "earned harness accounting");
+    enforce(terminalAction[128] == 2 && terminalAction[336] == 1
+            && readLE(terminalAction, 192, 8) == 0 && readLE(terminalAction, 200, 8) == price,
+            "terminal successVerified action");
+    enforce(treasuryAfter == treasuryBefore + price && escrowAfter == escrowBefore - price,
+            "fixed-price CPI conservation");
+}
+
+private void verifyWorkerArchive(const(ubyte)[] archived, const(ubyte)[] cleared,
+        const(ubyte)[] receipts, const(ubyte)[] terminalAction)
+{
+    enforce(archived[210] == 0 && readLE(archived, 296, 8) == 1
+            && readLE(archived, 344, 8) == price && cleared[128] == 0, "archived worker state");
+    enforce(readLE(receipts, 64, 8) == 1 && receipts[112 .. 1552] == terminalAction,
+            "receipt must retain complete paid worker action");
+}
+
+private JSONValue cancelledWorker(LocalBank bank, string payerKey, string kernelData,
+        const(string)[] keys, Transact kernelTransaction, Transact harnessTransaction)
+{
+    const agent = keys[0], action = keys[1], receipts = keys[2], treasury = keys[3], worker = keys[4];
+    const job = jobAddress(payerKey, 2002);
+    enforce(bank.account(job).type == JSONType.null_, "fresh cancellation job required");
+    const offeredAt = unsignedValue(bank.rpc("getSlot"));
+    const offerRoles = [
+        Role(job, false, true), Role(payerKey, true), Role(payerKey, true, true),
+        Role(programKey), Role(kernelData), Role(systemKey)
+    ];
+    kernelTransaction("cancelled-worker-offer", offerRoles,
+            offerWire(2002, offeredAt, worker, treasury, payerKey), true, false);
+    const offered = jobRecord(bank, job, 1);
+    const coreBefore = harnessRecord(bank, agent, 352);
+    const actionBefore = harnessRecord(bank, action, 1440);
+    const receiptBefore = harnessRecord(bank, receipts, 9136);
+    const deadline = unsignedValue(bank.rpc("getSlot")) + 60;
+    ubyte[] payload = coreBefore[20 .. 28].dup ~ actionBefore[20 .. 28] ~ offered[20 .. 28];
+    foreach (value; [deadline, 1_500_000UL, 100_000UL, 1UL])
+        payload ~= little(value);
+    payload ~= little(1000)[0 .. 2] ~ little(0)[0 .. 2] ~ offered[224 .. 256];
+    const prepareRoles = [
+        Role(agent, false, true), Role(action, false, true), Role(receipts), Role(programKey),
+        Role(kernelData), Role(treasury), Role(job), Role(worker), Role(payerKey, true)
+    ];
+    harnessTransaction("cancelled-worker-prepare", prepareRoles, framed(0x10, payload), true, false);
+    const prepared = harnessRecord(bank, agent, 352);
+    const preparedAction = harnessRecord(bank, action, 1440);
+    const treasuryBefore = unsignedValue(bank.account(treasury)["lamports"]);
+    // The customer is also the fixed refund recipient. Runtime privilege
+    // merging exercises the legitimate signer/writable duplicate alias.
+    kernelTransaction("cancelled-worker-customer-cancel",
+            [Role(job, false, true), Role(payerKey, false, true), Role(payerKey, true)],
+            transitionWire(5, offered), true, false);
+    const cancelled = jobRecord(bank, job, 5);
+    enforce(cancelled[452] == 3, "customer cancellation reason");
+    waitForWorkerSlot(bank, readLE(preparedAction, 160, 8));
+    const executeRoles = [
+        Role(agent, false, true), Role(action, false, true), Role(treasury, false, true),
+        Role(programKey), Role(kernelData), Role(job, false, true), Role(worker)
+    ];
+    enforce(unsignedValue(bank.rpc("getSlot")) <= deadline, "cancellation refusal must precede deadline");
+    harnessTransaction("cancelled-worker-execute", executeRoles,
+            maintenance(0x11, prepared, preparedAction), false, false);
+    enforce(harnessRecord(bank, agent, 352) == prepared
+            && harnessRecord(bank, action, 1440) == preparedAction
+            && harnessRecord(bank, receipts, 9136) == receiptBefore
+            && jobRecord(bank, job, 5) == cancelled
+            && unsignedValue(bank.account(treasury)["lamports"]) == treasuryBefore,
+            "refused cancelled work must not credit treasury or persist completion evidence");
+    waitForWorkerSlot(bank, deadline + 1, 600);
+    const maintenanceRoles = [
+        Role(agent, false, true), Role(action, false, true), Role(receipts, false, true),
+        Role(treasury)
+    ];
+    harnessTransaction("cancelled-worker-expire", maintenanceRoles,
+            maintenance(7, prepared, preparedAction), true, false);
+    const expired = harnessRecord(bank, agent, 352);
+    const expiredAction = harnessRecord(bank, action, 1440);
+    enforce(expired[210] == 2 && expiredAction[336] == 2
+            && readLE(expiredAction, 200, 8) == 0 && readLE(
+                expiredAction, 192, 8) == 0,
+            "expiry must record no revenue or expense for refused work");
+    harnessTransaction("cancelled-worker-archive", maintenanceRoles,
+            maintenance(15, expired, expiredAction), true, false);
+    const archived = harnessRecord(bank, agent, 352);
+    const cleared = harnessRecord(bank, action, 1440);
+    const history = harnessRecord(bank, receipts, 9136);
+    enforce(archived[210] == 0 && readLE(archived, 296, 8) == 2 && readLE(archived, 344, 8) == price
+            && readLE(archived, 336, 8) == 0 && cleared[128] == 0 && readLE(history, 64, 8) == 2,
+            "expired worker intent must archive without changing previous earned income");
+    // Receipt slots are a 1440-byte action record plus a 64-byte hash trailer.
+    enforce(history[112 .. 1616] == receiptBefore[112 .. 1616], "recovery must preserve paid history");
+    enforce(history[1616 .. 3056] == expiredAction, "recovery must archive the expired intent verbatim");
+    const treasuryAfter = unsignedValue(bank.account(treasury)["lamports"]);
+    enforce(treasuryAfter == treasuryBefore,
+            format("recovery must not move treasury funds: %s -> %s", treasuryBefore, treasuryAfter));
+    enforce(jobRecord(bank, job, 5) == cancelled, "recovery must preserve the refunded job");
+    auto proof = parseJSON(`{"job":"","deadline":0,"recovered":true,"accounts":{}}`);
+    proof["job"] = job;
+    proof["deadline"] = deadline;
+    foreach (key; [agent, action, receipts, treasury, job])
+        proof["accounts"][key] = bank.account(key);
+    return proof;
+}
+
+private JSONValue runWorker(LocalBank bank, string payerKey, string kernelData,
+        Transact kernelTransaction, Transact harnessTransaction, Transact systemTransaction)
+{
+    verifyHarnessDeployment(bank);
+    const agent = derivedAddress(["string:aea-h2-agent", "pubkey:" ~ payerKey, "u64le:101"], harnessKey);
+    const seed = "pubkey:" ~ agent;
+    const actionKey = derivedAddress(["string:aea-h2-action", seed], harnessKey);
+    const receiptKey = derivedAddress(["string:aea-h2-log", seed, "u64le:0"], harnessKey);
+    const treasury = derivedAddress(["string:aea-h2-vault", seed], harnessKey);
+    const discovery = derivedAddress(["string:aea-h2-discovery", seed], harnessKey);
+    const worker = derivedAddress(["string:aea-h2-worker", seed], harnessKey);
+    foreach (key; [agent, actionKey, receiptKey, treasury, discovery, worker])
+        enforce(bank.account(key).type == JSONType.null_, "fresh worker fixture requires absent PDAs");
+    const slot = unsignedValue(bank.rpc("getSlot"));
+    ubyte[] creation = [cast(ubyte) 0, 2, 112, 0];
+    foreach (value; [
+        101UL, 30_000_000, 250_000_000, 2_000_000, 10_000_000,
+        20_000_000, 20, slot + 10_000, slot + 20_000
+    ])
+        creation ~= little(value);
+    creation ~= decode58("CztdTavXgvQGpFD3yqmKEVE3GDHXkcgqtGv82oRbxJGk") ~ little(20);
+    const createRoles = [
+        Role(agent, false, true), Role(actionKey, false, true),
+        Role(receiptKey, false, true), Role(treasury, false, true), Role(discovery, false, true),
+        Role(payerKey, true, true), Role(systemKey)
+    ];
+    harnessTransaction("worker-create", createRoles, creation, true, false);
+    const created = harnessRecord(bank, agent, 352);
+    const emptyAction = harnessRecord(bank, actionKey, 1440);
+    enforce(created[208] == 0 && created[210] == 0 && readLE(created, 344, 8) == 0, "fresh paused harness");
+    const maintenanceRoles = [
+        Role(agent, false, true), Role(actionKey, false, true),
+        Role(receiptKey, false, true), Role(treasury), Role(payerKey, true)
+    ];
+    const resume = maintenance(11, created, emptyAction, [cast(ubyte) 0]);
+    harnessTransaction("worker-resume", maintenanceRoles, resume, true, false);
+    const resumed = harnessRecord(bank, agent, 352);
+    enforce(resumed[208] == 1, "harness must resume active");
+
+    const job = jobAddress(payerKey, 2001);
+    enforce(bank.account(job).type == JSONType.null_, "fresh worker job required");
+    const offeredAt = unsignedValue(bank.rpc("getSlot"));
+    const offer = offerWire(2001, offeredAt, worker, treasury);
+    const offerRoles = [
+        Role(job, false, true), Role(payerKey, true), Role(payerKey, true, true),
+        Role(programKey), Role(kernelData), Role(systemKey)
+    ];
+    kernelTransaction("worker-offer", offerRoles, offer, true, false);
+    const offered = jobRecord(bank, job, 1);
+    enforce(offered[96 .. 128] == decode58(worker) && offered[128 .. 160] == decode58(treasury),
+            "worker and beneficiary terms");
+    const actionBefore = harnessRecord(bank, actionKey, 1440);
+    ubyte[] preparePayload = resumed[20 .. 28].dup ~ actionBefore[20 .. 28] ~ offered[20 .. 28];
+    foreach (value; [offeredAt + 5000, 1_500_000UL, 100_000UL, 10UL])
+        preparePayload ~= little(value);
+    preparePayload ~= little(1000)[0 .. 2] ~ little(0)[0 .. 2] ~ offered[224 .. 256];
+    enforce(preparePayload.length == 92, "worker preparation wire length");
+    const prepare = framed(0x10, preparePayload);
+    const prepareRoles = [
+        Role(agent, false, true), Role(actionKey, false, true), Role(receiptKey),
+        Role(programKey), Role(kernelData), Role(treasury), Role(job), Role(worker),
+        Role(payerKey, true)
+    ];
+    harnessTransaction("worker-prepare", prepareRoles, prepare, true, false);
+    const prepared = harnessRecord(bank, agent, 352);
+    const preparedAction = harnessRecord(bank, actionKey, 1440);
+    enforce(prepared[210] == 1 && preparedAction[128] == 1
+            && preparedAction[362] == 3, "dedicated prepared worker snapshot");
+    const escrowOriginal = unsignedValue(bank.account(job)["lamports"]);
+    const treasuryOriginal = unsignedValue(bank.account(treasury)["lamports"]);
+    enum ulong escrowDonation = 1_234_567, treasuryDonation = 2_345_678;
+    foreach (donation; [Role(job), Role(treasury)])
+    {
+        const amount = donation.key == job ? escrowDonation : treasuryDonation;
+        const transfer = little(2)[0 .. 4] ~ little(amount);
+        systemTransaction("worker-donate-" ~ (donation.key == job ? "escrow" : "treasury"),
+                [Role(payerKey, true, true), Role(donation.key, false, true)], transfer, true, false);
+    }
+    enforce(unsignedValue(bank.account(job)["lamports"]) == escrowOriginal + escrowDonation
+            && unsignedValue(bank.account(treasury)["lamports"]) == treasuryOriginal + treasuryDonation,
+            "signed System transfers must create both donation baselines");
+    enforce(harnessRecord(bank, agent, 352) == prepared
+            && harnessRecord(bank, actionKey, 1440) == preparedAction,
+            "donations must not alter approved intent or earned accounting");
+    waitForWorkerSlot(bank, readLE(preparedAction, 160, 8));
+    const executeRoles = [
+        Role(agent, false, true), Role(actionKey, false, true), Role(treasury, false, true),
+        Role(programKey), Role(kernelData), Role(job, false, true), Role(worker)
+    ];
+    const executeWire = maintenance(0x11, prepared, preparedAction);
+    const treasuryBefore = unsignedValue(bank.account(treasury)["lamports"]);
+    const escrowBefore = unsignedValue(bank.account(job)["lamports"]);
+    harnessTransaction("rollback-worker-execute", executeRoles, executeWire, false, true);
+    enforce(harnessRecord(bank, agent, 352) == prepared
+            && harnessRecord(bank, actionKey, 1440) == preparedAction && jobRecord(bank, job, 1) == offered,
+            "transaction rollback must restore worker and kernel state");
+    enforce(unsignedValue(bank.account(treasury)["lamports"]) == treasuryBefore
+            && unsignedValue(
+                bank.account(job)["lamports"]) == escrowBefore, "transaction rollback moved money");
+    harnessTransaction("worker-execute", executeRoles, executeWire, true, false);
+    const completed = harnessRecord(bank, agent, 352);
+    const terminalAction = harnessRecord(bank, actionKey, 1440);
+    const paid = jobRecord(bank, job, 4);
+    verifyWorkerPayment(completed, terminalAction, treasuryBefore,
+            unsignedValue(bank.account(
+            treasury)["lamports"]), escrowBefore,
+            unsignedValue(bank.account(job)["lamports"]));
+    enforce(unsignedValue(bank.account(job)["lamports"]) == escrowOriginal - price + escrowDonation
+            && unsignedValue(bank.account(treasury)["lamports"]) == treasuryOriginal + treasuryDonation + price,
+            "paid job must retain escrow surplus and count only its fixed price as earnings");
+    harnessTransaction("replay-worker-execute", executeRoles, executeWire, false, false);
+    enforce(harnessRecord(bank, agent, 352) == completed
+            && harnessRecord(bank, actionKey, 1440) == terminalAction && jobRecord(bank, job, 4) == paid,
+            "worker replay changed durable state");
+    const archive = maintenance(15, completed, terminalAction);
+    harnessTransaction("worker-archive", maintenanceRoles[0 .. 4], archive, true, false);
+    const archived = harnessRecord(bank, agent, 352);
+    const cleared = harnessRecord(bank, actionKey, 1440);
+    const receipts = harnessRecord(bank, receiptKey, 9136);
+    verifyWorkerArchive(archived, cleared, receipts, terminalAction);
+    harnessTransaction("replay-archived-worker", executeRoles, executeWire, false, false);
+    enforce(harnessRecord(bank, agent, 352) == archived && harnessRecord(bank, receiptKey, 9136) == receipts
+            && unsignedValue(bank.account(treasury)["lamports"]) == treasuryBefore + price,
+            "archived worker replay changed history or funds");
+    auto proof = parseJSON(`{"harness":"","kernel":"","worker":"","accounts":{}}`);
+    proof["harness"] = harnessKey;
+    proof["kernel"] = programKey;
+    proof["worker"] = worker;
+    foreach (key; [agent, actionKey, receiptKey, treasury, job, worker])
+        proof["accounts"][key] = bank.account(key);
+    proof["terminalActionBase64"] = Base64.encode(terminalAction);
+    proof["escrowDonation"] = escrowDonation;
+    proof["treasuryDonation"] = treasuryDonation;
+    proof["cancelledPreparation"] = cancelledWorker(bank, payerKey, kernelData,
+            [agent, actionKey, receiptKey, treasury, worker], kernelTransaction, harnessTransaction);
+    proof["price"] = price;
+    return proof;
+}
 
 private void createHarnesses(LocalBank bank, string payerKey, string workerKey, Transact transact)
 {
@@ -457,7 +750,7 @@ private void createHarnesses(LocalBank bank, string payerKey, string workerKey, 
 
 }
 
-private void runBank(string endpoint, string genesis, string reportPath, bool harness)
+private void runBank(string endpoint, string genesis, string reportPath, string mode)
 {
     enforce(decode58(genesis).length == 32, "genesis hash length");
     enforce(genesis != "91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n", "production genesis prohibited");
@@ -491,18 +784,19 @@ private void runBank(string endpoint, string genesis, string reportPath, bool ha
         write(reportPath, report.toPrettyString);
     }
 
-    ulong transact(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
-            bool rollback = false)
+    ulong transactProgram(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
+            bool rollback, string target)
     {
         const latest = bank.rpc("getLatestBlockhash", [parseJSON(`{"commitment":"confirmed"}`)]);
         const blockhash = latest["value"]["blockhash"].str;
-        const tx = transaction(payer, worker, roles, instruction, blockhash, ++sequence, rollback);
+        const tx = transaction(payer, worker, roles, instruction, blockhash, ++sequence, rollback, target);
         const simulation = bank.rpc("simulateTransaction", [
             JSONValue(tx.wire),
             parseJSON(`{"encoding":"base64","commitment":"confirmed","sigVerify":true}`)
         ])["value"];
         auto evidence = parseJSON(`{"label":"","signature":"","expectedSuccess":false}`);
         evidence["label"] = label;
+        evidence["program"] = target;
         evidence["signature"] = tx.signature;
         evidence["expectedSuccess"] = expectSuccess;
         evidence["simulation"] = simulation;
@@ -529,7 +823,7 @@ private void runBank(string endpoint, string genesis, string reportPath, bool ha
         transactions[$ - 1]["transaction"] = included;
         if (rollback)
             enforce(included["meta"]["err"]["InstructionError"][0].integer == 2,
-                    "funded offer must have succeeded before the later instruction failed");
+                    "target instruction must have succeeded before the later instruction failed");
         enforce((included["meta"]["err"].type == JSONType.null_) == expectSuccess, label ~ ": bank result " ~ included
                 .toString);
         writeln(label, ": ", expectSuccess ? "accepted" : "rejected", "; CU=", included["meta"]["computeUnitsConsumed"]
@@ -537,10 +831,36 @@ private void runBank(string endpoint, string genesis, string reportPath, bool ha
         return unsignedValue(included["meta"]["fee"]);
     }
 
-    if (harness)
+    ulong transact(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
+            bool rollback = false)
+    {
+        return transactProgram(label, roles, instruction, expectSuccess, rollback, programKey);
+    }
+
+    ulong transactHarness(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
+            bool rollback)
+    {
+        return transactProgram(label, roles, instruction, expectSuccess, rollback, harnessKey);
+    }
+
+    ulong transactSystem(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
+            bool rollback)
+    {
+        return transactProgram(label, roles, instruction, expectSuccess, rollback, systemKey);
+    }
+
+    if (mode == "run-harness")
     {
         report["fixture"] = "aea-harness-local-creation-v1";
         createHarnesses(bank, payerKey, workerKey, &transact);
+        report["passed"] = true;
+        return;
+    }
+    if (mode == "run-worker")
+    {
+        report["fixture"] = "aea-harness-kernel-local-worker-v1";
+        report["workerProof"] = runWorker(bank, payerKey, programDataKey, &transact, &transactHarness,
+                &transactSystem);
         report["passed"] = true;
         return;
     }
@@ -636,8 +956,8 @@ int main(string[] args)
         fixture(args[2]);
         return 0;
     }
-    enforce(args.length == 5 && (args[1] == "run" || args[1] == "run-harness"),
-            "usage: local-kernel-bank fixture DIR | run|run-harness LOOPBACK_URL GENESIS REPORT.json");
-    runBank(args[2], args[3], args[4], args[1] == "run-harness");
+    enforce(args.length == 5 && (args[1] == "run" || args[1] == "run-harness" || args[1] == "run-worker"),
+            "usage: local-kernel-bank fixture DIR | run|run-harness|run-worker LOOPBACK_URL GENESIS REPORT.json");
+    runBank(args[2], args[3], args[4], args[1]);
     return 0;
 }

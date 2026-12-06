@@ -17,6 +17,7 @@ enum BoundsProfile : ubyte
 {
     standard,
     kernel,
+    worker,
 }
 
 enum size_t maxKernelProgramData = 4 * 1024 * 1024;
@@ -25,11 +26,17 @@ private enum size_t kernelDataBound = maxAccounts * maxAccountData > 5 * maxAcco
 private enum size_t maximumRecordOverhead = 96 + reallocBytes + 7;
 private enum size_t maximumTrailer = maxInstruction + 48 + 7 + maxAccounts * 8;
 enum size_t maxKernelInputBytes = kernelDataBound + maxAccounts * maximumRecordOverhead + maximumTrailer;
+enum size_t maxWorkerInputBytes = 8 * maxAccountData + maxKernelProgramData
+    + maxAccounts * maximumRecordOverhead + maximumTrailer;
+enum size_t inputBytesLimit(BoundsProfile bounds) = bounds == BoundsProfile.worker
+    ? maxWorkerInputBytes : maxKernelInputBytes;
 
 size_t accountDataLimit(BoundsProfile bounds)(size_t count, size_t index)
 {
     static if (bounds == BoundsProfile.kernel)
         return count == 6 && index == 4 ? maxKernelProgramData : maxAccountData;
+    else static if (bounds == BoundsProfile.worker)
+        return (count == 7 || count == 9) && index == 4 ? maxKernelProgramData : maxAccountData;
     else
         return maxAccountData;
 }
@@ -118,7 +125,7 @@ private DecodeStatus decodeAccount(BoundsProfile bounds)(const(ubyte)[] bytes,
     {
         if (marker >= i || !zero(bytes, at + 1, 7))
             return DecodeStatus.malformed;
-        static if (bounds == BoundsProfile.kernel)
+        static if (bounds != BoundsProfile.standard)
             if (frame.accounts[marker].dataLength > accountDataLimit!bounds(frame.count, i))
                 return DecodeStatus.limit;
         frame.accounts[i] = frame.accounts[marker];
@@ -208,8 +215,8 @@ private DecodeStatus decodeFrameWith(BoundsProfile bounds)(const(ubyte)[] bytes,
     output = Frame.init;
     if (profile != EnvelopeProfile.standard && profile != EnvelopeProfile.slonanaPointers)
         return DecodeStatus.malformed;
-    static if (bounds == BoundsProfile.kernel)
-        if (bytes.length > maxKernelInputBytes)
+    static if (bounds != BoundsProfile.standard)
+        if (bytes.length > inputBytesLimit!bounds)
             return DecodeStatus.limit;
     if (!available(bytes, 0, 8))
         return DecodeStatus.truncated;
@@ -243,6 +250,14 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
 DecodeStatus decodeKernelFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
 {
     return decodeFrameWith!(BoundsProfile.kernel)(bytes, profile, output);
+}
+
+/// Worker prepare/execute only: role four may hold four MiB in an exact nine-
+/// or seven-role frame. The caller still authenticates the pinned kernel and
+/// linked immutable ProgramData. This structural allowance grants no authority.
+DecodeStatus decodeWorkerFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+{
+    return decodeFrameWith!(BoundsProfile.worker)(bytes, profile, output);
 }
 
 /// A binding comes from trusted caller policy, never from a tool descriptor.

@@ -14,7 +14,7 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e, 9, 10
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e, 9, 10, 0x10, 0x11
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
@@ -22,7 +22,7 @@ module aea.mcp;
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
         "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
         "execute_read", "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer",
-        "consume_infer", "admit_decision"
+        "consume_infer", "admit_decision", "prepare_worker", "execute_worker"
     ];
 
     ulong nameSelector(string name)
@@ -109,6 +109,8 @@ private enum policyFields = `"reserve_floor":"u64","action_cap":"u64","window_ca
     `"window_slots":"u64","last_admission":"u64","mandate_end":"u64"`;
 private enum revisions = `"version":"u8","payload_length":"u16",` ~
     `"core_revision":"u64","journal_revision":"u64"`;
+private enum workerRevisions = `"version":"u8","payload_length":"u16",` ~
+    `"core_revision":"u64","action_revision":"u64"`;
 private enum discoveryRevisions = `"version":"u8","payload_length":"u16",` ~
     `"core_revision":"u64","discovery_revision":"u64","operation":"u8"`;
 private enum probeAccounts = `"core_r":"pubkey","discovery_w":"pubkey","attempt_w":"pubkey"`;
@@ -126,6 +128,15 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 0x10:
+                return `"core_w":"pubkey","action_w":"pubkey","receipts_r":"pubkey","kernel_r":"pubkey",` ~
+                    `"programdata_r":"pubkey","treasury_r":"pubkey","job_r":"pubkey","worker_r":"pubkey",` ~
+                    `"admin_s":"pubkey",` ~ workerRevisions ~ `,"job_revision":"u64","deadline":"u64",` ~
+                    `"minimum_profit":"u64","maximum_cost":"u64","minimum_slack":"u64",` ~
+                    `"minimum_margin_bps":"u16","reserved_zero":"u16","terms_hash":"pubkey"`;
+            case 0x11:
+                return `"core_w":"pubkey","action_w":"pubkey","treasury_w":"pubkey","kernel_r":"pubkey",` ~
+                    `"programdata_r":"pubkey","job_w":"pubkey","worker_r":"pubkey",` ~ workerRevisions;
             case 10:
                 return `"core_w":"pubkey","action_w":"pubkey","receipts_r":"pubkey","treasury_r":"pubkey",` ~
                     `"capability_r":"pubkey","target_r":"pubkey","programdata_r":"pubkey","decision_r":"pubkey",` ~
@@ -224,6 +235,16 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x10:
+                return "Admin admits one fixed-price BoundedAggregate job for the dedicated worker PDA. " ~
+                    "v=1; payload_length=92; job_revision=1; reserved_zero=0. " ~
+                    "terms_hash is opaque bytes32. Profit and cost are lamports; deadlines and slack are slots. " ~
+                    "Requires pinned immutable kernel and an authorized mutation adapter; no CPI or custody debit.";
+            case 0x11:
+                return "Execute the prepared job: accept, submit the complete verified result, then collect price. " ~
+                    "v=1; payload_length=16. No caller signature. Dedicated worker signs acceptance only; " ~
+                    "treasury receives fixed payment. Atomic CPI failure rejects the instruction. " ~
+                    "Requires the committed worker profile and authorized mutation adapter.";
             case 10:
                 return "Admit the model-selected exact readonly choice after inference archive. " ~
                     "v=1; explicit delegation and matching committed choices required. " ~

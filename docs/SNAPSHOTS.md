@@ -55,7 +55,7 @@ must refresh and reauthenticate observations after external IO.
 |---:|---:|---|
 | 0 | 8 | ASCII `AEASNAP1` |
 | 8 | 2 | Schema version 1 |
-| 10 | 1 | Permission profile: 0 readonly, 1 bounded purse, 2 native oracle |
+| 10 | 1 | Permission profile: 0 readonly, 1 bounded purse, 2 native oracle, 3 fixed-price worker |
 | 11 | 1 | Ordered callee account count, 0–4 |
 | 12 | 2 | Instruction-data length, 0–256 |
 | 14 | 2 | Expected return length, 0–1,024 |
@@ -105,13 +105,16 @@ argument encodings and receipt-page schemes require an explicit profile change.
 | Readonly | Zero purse and debit/locked-capital caps; no signer or writable callee accounts |
 | Bounded purse | Exactly one matching purse binding, System owner and signer+writable flags; no other callee signer |
 | Native oracle | Fixed native HTTP-oracle target; exactly purse signer+writable, fixed registry writable, derived response writable; no other accounts or signers |
+| Fixed-price worker | Kernel-owned writable job, readonly worker PDA signer for acceptance, writable nonsigner treasury for payment. The adapter supplies only the roles each kernel instruction needs. |
 
 All profiles exclude the harness program, Core, Journal and target from the
 callee account list, and reject harness-owned callee data. Core binding also
-excludes Treasury, receipt storage and the admin from both the target role and
-callee accounts. This protects those named roles even when a descriptor falsely
-advertises a harmless call. Other writable accounts in the purse profile still
-need adapter-specific authority and asset checks.
+excludes receipt storage and the admin from both the target role and callee
+accounts. Profile 3 permits the bound treasury only as account 2 in the snapshot,
+where it receives the agreed price. All other profiles exclude the treasury
+from callee accounts. The [worker adapter](OBLIGATIONS.md#working-for-a-funded-job)
+commits the immutable kernel, job, terms, complete output, cost bounds and slot
+window. The generic readonly executor rejects worker snapshots.
 
 The [native-oracle snapshot adapter](ORACLE_INTENTS.md#native-oracle-action-profile)
 commits a request hash, response address and storage cost instead of copying up to

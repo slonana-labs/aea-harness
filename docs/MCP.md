@@ -55,6 +55,15 @@ with accounts are rejected. Discovery performs no CPI, clock read or state write
 Publication failure is an error. Literal bytes are emitted into bounded stack
 storage; descriptions require no heap or runtime JSON generation.
 
+The 30-tool index uses 971 bytes and 161 JSON tokens. The harness's bounded
+[JSON parser](JSON.md) accepts at most 163 tokens within the same 1,024-byte input
+ceiling. Catalog tests check both limits and parse every published document;
+adding a tool requires preserving both bounds without dropping canonical fields.
+Syntax acceptance is separate from generic capability admission: `prepare_worker`
+has nine accounts and requires its specialized worker adapter. The generic
+descriptor adapter retains its eight-account limit and rejects that layout with
+an explicit capacity error. Its public MCP description remains discoverable.
+
 Agent selection borrows a view of the existing instruction. It neither rewrites
 the instruction buffer nor moves account data. The effective opcode is separate
 from that view's opaque prefix byte. Both paths retain all exact-length, version,
@@ -97,6 +106,16 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `abandon_infer` | `0e` | Core/action/question writable; receipts/treasury readonly; no signer | `1 / 24` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
+| `prepare_worker` | `10` | Core/action writable, receipts/kernel/ProgramData/treasury/job/worker readonly, admin signer | `1 / 92` |
+| `execute_worker` | `11` | Core/action/treasury writable, kernel/ProgramData readonly, job writable, worker readonly | `1 / 16` |
+
+Both worker instructions begin their payload with the expected Core and action
+revisions (LE64). Preparation appends five LE64 values in sequence. These are the offered-job
+revision, last execution slot, minimum profit in lamports, maximum quoted cost
+in lamports and minimum preparation slack in slots. Two LE16 values follow
+(minimum margin in basis points and reserved zero), then the 32-byte terms hash.
+The worker accepts the exact compiled kernel under an immutable upgradeable-loader
+ProgramData account with exact ELF capacity. See [funded work](OBLIGATIONS.md#working-for-a-funded-job).
 
 The creation fields and derivations are specified in [CREATION](CREATION.md).
 Maintenance uses [PERSISTENCE](PERSISTENCE.md), and discovery uses

@@ -16,7 +16,11 @@ import std.string : format, indexOf, endsWith;
 /// Shared independent ABI expectation for MCP publication and consumption tests.
 string parameterType(string name)
 {
-    if (name.endsWith("_w", "_r", "_s", "_sw"))
+    const keys = [
+        "policy_hash", "discovery_page", "expected_output", "profile_hash", "candidates_hash",
+        "terms_hash"
+    ];
+    if (name.endsWith("_w", "_r", "_s", "_sw") || keys.canFind(name))
         return "pubkey";
     switch (name)
     {
@@ -33,15 +37,11 @@ string parameterType(string name)
     case "instruction_length":
     case "request_length":
     case "choices_length":
+    case "minimum_margin_bps":
+    case "reserved_zero":
         return "u16";
     case "paused":
         return "bool";
-    case "policy_hash":
-    case "discovery_page":
-    case "expected_output":
-    case "profile_hash":
-    case "candidates_hash":
-        return "pubkey";
     case "instruction_and_bindings":
     case "request":
     case "choices":
@@ -63,6 +63,25 @@ private JSONValue document(const(ubyte)[] bytes)
 
 string[] parameterNames(size_t i)
 {
+    const workerRevisions = ["version", "payload_length", "core_revision", "action_revision"];
+    switch (opcodes[i])
+    {
+    case 0x10:
+        return [
+            "core_w", "action_w", "receipts_r", "kernel_r", "programdata_r", "treasury_r",
+            "job_r", "worker_r", "admin_s"
+        ] ~ workerRevisions ~ [
+            "job_revision", "deadline",
+            "minimum_profit", "maximum_cost", "minimum_slack", "minimum_margin_bps", "reserved_zero",
+            "terms_hash"
+        ];
+    case 0x11:
+        return [
+            "core_w", "action_w", "treasury_w", "kernel_r", "programdata_r", "job_w", "worker_r"
+        ] ~ workerRevisions;
+    default:
+        break;
+    }
     if (opcodes[i] >= 0x37 && opcodes[i] <= 0x3b)
         return detailParameters(opcodes[i]);
     if (opcodes[i] >= 0x32 && opcodes[i] <= 0x36)
