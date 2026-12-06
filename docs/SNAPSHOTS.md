@@ -7,10 +7,10 @@ keeps that snapshot alongside its lifecycle metadata, and the
 These components compile to SBF and execute in native and D-VM tests.
 
 They are not yet connected to public `PrepareAction` or `ExecuteAction` handlers.
-The current harness still creates the [288-byte metadata journal](STATE.md) and
-archives metadata receipts. Account allocation, receipt retention, authenticated
-capability admission, purse funding and actual tool execution must adopt the full
-record together. A successfully parsed snapshot does not authorize spending.
+The harness creates full action accounts and six-slot [receipt pages](PERSISTENCE.md),
+authenticates the exact intent on load, retains it on expiry and archives it before
+clearing the journal. Authenticated capability admission, purse funding and actual
+tool execution remain incomplete. A successfully parsed snapshot does not authorize spending.
 
 ## From a candidate to an executable record
 
@@ -31,8 +31,9 @@ flowchart TB
 ```
 
 Canonical parsing, commitment, Core/metadata binding, pure admission and full-record
-encoding/reload are implemented. Authentication of the candidate, actual account
-commit, external execution and full receipt retention remain integration work.
+encoding/reload are implemented, including account creation, maintenance writes
+and full-record archival. Authentication of the candidate, external execution and
+provider outcome evidence remain integration work.
 The probe's scratch-buffer write demonstrates serialization, not bank persistence.
 
 ## Snapshot wire format
@@ -41,8 +42,10 @@ The version-1 snapshot is exactly **1,088 bytes**. Integers use little endian;
 keys and hashes are raw 32-byte values. Compiler struct layout is never serialized.
 Unknown versions, profiles, flag bits, excessive lengths and nonzero unused bytes
 reject. The `SnapshotView` borrows immutable bytes instead of copying the whole
-snapshot onto each handler's stack. Binding operations revalidate those bytes;
-a caller must also refresh observations after external IO.
+snapshot onto each handler's stack. Public binding operations revalidate those
+bytes. Internal maintenance helpers reuse a successfully authenticated view only
+while its backing account stays unchanged and no external CPI intervenes. Callers
+must refresh and reauthenticate observations after external IO.
 
 | Offset | Bytes | Field |
 |---:|---:|---|
@@ -171,10 +174,11 @@ flowchart LR
 
 An idle record has an entirely zero snapshot area. A prepared or terminal record
 must contain a canonical snapshot matching its agent, capability, policy, sequence,
-preparation/earliest/deadline slots and debit/locked caps. Loading recomputes both
-hashes before releasing the metadata or view to its caller. Terminal records keep
-the original snapshot and action ID so later receipt retention can preserve the
-intent behind an outcome.
+preparation/earliest/deadline slots and debit/locked caps. Loading recomputes the
+intent commitment before releasing metadata or a view. The full load also derives
+the action ID; maintenance omits that unused second hash. Terminal records retain
+the original snapshot and commitment, from which the action ID remains derivable.
+Receipt archival copies this entire record before journal reuse.
 
 Encoding stages metadata, header and two bounded snapshot halves before writing.
 The output may overlap the input snapshot. Any validation error leaves the output
@@ -198,15 +202,16 @@ program-replay and hash-failure cases under zero and `0xa5` stack fill. Full inp
 postimages and returned bytes are checked. [Build](research/snapshot-build.json)
 and [execution](research/snapshot-execution.json) receipts bind results to the
 artifact and source hashes. These tests do not prove actual bank persistence,
-cryptographic code identity, CPI authorization or receipt retention.
+cryptographic code identity or CPI authorization. The separate maintenance suite
+checks full account postimages, including exact snapshot retention on expiry and
+archival through all six receipt slots; actual bank execution remains unverified.
 
 The current suite passes 5,905 native checks and 3,872 compiled executions. The
-largest probe execution uses 156,913 D-VM instructions, below its 300,000-instruction
+largest probe execution uses 78,902 D-VM instructions, below its 300,000-instruction
 test ceiling. SHA syscall cost is not modeled, so this is not a chain CU quote.
 
-The next integration must allocate full action records and enough receipt storage
-for their contents, preserve them on expiry/settlement, and archive before reuse.
-The current metadata page cannot silently discard the snapshot. Its sixteen-slot
-capacity must be recalculated for full records against rent and realloc limits.
-Only then can authenticated registry admission feed public preparation, followed
-by purse-isolated execution, result verification and recovery.
+The next integration is authenticated registry admission feeding public preparation,
+followed by purse-isolated execution, result verification and recovery. Funded
+receipt-page rotation must extend the six-action lifetime without erasing history
+or loosening journal identity checks. Complete provider evidence and dispute
+attachments need their own bounded, funded storage.

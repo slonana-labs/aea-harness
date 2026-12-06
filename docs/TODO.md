@@ -158,7 +158,7 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Implement canonical executable snapshot and full-record codecs, intent/action
   hashes, permission/identity/metadata binding and serialized restart checks.
   [Snapshot evidence](SNAPSHOTS.md) is a tested component, not public execution.
-- [ ] Adopt full action records in funded creation, account loading and lifecycle
+- [x] Adopt full action records in funded creation, account loading and lifecycle
   writes; resize receipt storage to retain complete intent before journal reuse.
 - [ ] Implement remaining account codecs, authenticated admission and role alias checks.
 - [ ] Implement AgentCore, Policy, Treasury, TimerBond, purses, and account creation.
@@ -173,7 +173,7 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Enforce pinned D formatting and lint across source, probes, tests and tooling.
 - [x] Bind supported maintenance/admin handlers to initialized accounts, runtime
   clock, treasury observations and the exact administrative signer; stage writes
-  and append hash-linked terminal metadata receipts with full postimage tests.
+  and append hash-linked complete terminal records with full postimage tests.
 - [x] Implement funded canonical PDA creation, rent-qualified capped top-ups,
   prefunding preservation and wallet/controller origins with a separate payer;
   test System CPI ABI, failure postimages and serialized reload.

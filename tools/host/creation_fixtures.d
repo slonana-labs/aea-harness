@@ -13,8 +13,8 @@ enum string[4] addressHex = [
 ];
 enum ubyte[4] bumps = [254, 253, 254, 254];
 enum string[4] domains = ["aea-h2-agent", "aea-h2-action", "aea-h2-log", "aea-h2-vault"];
-enum size_t[4] sizes = [352, 288, 5744, 0];
-enum ulong[4] targets = [33_600, 29_120, 411_040, 100_000];
+enum size_t[4] sizes = [352, 1440, 9136, 0];
+enum ulong[4] targets = [33_600, 109_760, 648_480, 100_000];
 
 ubyte[] address(size_t role)
 {
@@ -114,7 +114,7 @@ CreationFixture creationFixture(bool multisig = false, ulong[4] prefunding = [0,
         f.bytes ~= record(key, controller ? 99 : 0, flags, length, balance);
     }
     ubyte[] instruction = [0, 1, 72, 0];
-    foreach (value; [7UL, 100_000, 600_000, 20_000, 10_000, 40_000, 20, 1000, 1100])
+    foreach (value; [7UL, 100_000, 1_000_000, 20_000, 10_000, 40_000, 20, 1000, 1100])
         instruction ~= little(value);
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(instruction.length) ~ instruction ~ new ubyte[32];
@@ -187,7 +187,7 @@ ubyte[] createdExpected(ref const CreationFixture f)
     core[128 .. 160] = address(1);
     core[160 .. 192] = address(2);
     core[209] = 1;
-    core[211] = 16;
+    core[211] = 6;
     foreach (pair; [
             [192UL, 1UL], [200UL, 1UL], [216UL, 20_000UL], [224UL, 10_000UL],
             [232UL, 40_000UL], [248UL, 105UL], [256UL, 20UL], [264UL, 1000UL], [272UL, 1100UL]
@@ -199,8 +199,10 @@ ubyte[] createdExpected(ref const CreationFixture f)
     const hash = sha256Of(prefix ~ f.bytes[f.instruction + 28 .. f.instruction + 76]);
     core[304 .. 336] = hash[];
     bytes[f.offsets[0] .. f.offsets[0] + 352] = core;
-    bytes[f.offsets[1] .. f.offsets[1] + 288] = header(288, 2);
-    bytes[f.offsets[2] .. f.offsets[2] + 5744] = header(5744, 3);
+    auto action = header(1440, 4);
+    action[64 .. 352] = header(288, 2);
+    bytes[f.offsets[1] .. f.offsets[1] + 1440] = action;
+    bytes[f.offsets[2] .. f.offsets[2] + 9136] = header(9136, 5);
     return bytes;
 }
 
@@ -307,13 +309,13 @@ CreationCase[] creationCases()
         reject("wrong PDA", bad, 644);
     }
     bad = creationFixture();
-    writeLE(bad.bytes, bad.instruction + 20, 573_759, 8);
+    writeLE(bad.bytes, bad.instruction + 20, 891_839, 8);
     reject("maximum funding debit", bad, 645);
     bad = creationFixture();
-    writeLE(bad.bytes, bad.offsets[4] - 16, 573_759, 8);
+    writeLE(bad.bytes, bad.offsets[4] - 16, 891_839, 8);
     reject("insufficient payer", bad, 645);
     bad = creationFixture();
-    writeLE(bad.bytes, bad.offsets[4] - 16, 573_761, 8);
+    writeLE(bad.bytes, bad.offsets[4] - 16, 891_841, 8);
     reject("payer would become rent-paying", bad, 643);
     bad = creationFixture();
     writeLE(bad.bytes, bad.instruction + 28, 8959, 8);

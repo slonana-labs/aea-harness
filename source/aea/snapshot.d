@@ -156,7 +156,7 @@ private size_t read16(const(ubyte)[] bytes, size_t at)
 private ulong read64(const(ubyte)[] bytes, size_t at)
 {
     ulong value;
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         value |= cast(ulong) bytes[at + i] << (i * 8);
     return value;
 }
@@ -356,6 +356,16 @@ SnapshotStatus snapshotMatchesJournal(ref const SnapshotView view, ref const Jou
     if (inspectSnapshot(view.wire, checked) != SnapshotStatus.ok)
         return SnapshotStatus.shape;
     if (validateJournal(journal) != StateStatus.ok)
+        return SnapshotStatus.shape;
+    return matchObservedSnapshot(view, journal, digest);
+}
+
+/// Internal fast path for a validated snapshot and metadata, whose backing
+/// bytes have not changed since inspection. Callers may not cross external CPI.
+package(aea) SnapshotStatus matchObservedSnapshot(ref const SnapshotView view,
+        ref const Journal journal, ref const ubyte[32] digest)
+{
+    if (!view.valid())
         return SnapshotStatus.shape;
     if (journal.phase == Phase.idle)
         return SnapshotStatus.phase;

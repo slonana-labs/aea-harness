@@ -8,6 +8,8 @@ import aea.loader;
 import aea.receipts;
 import aea.slonad;
 import aea.state;
+import aea.action_record;
+import aea.snapshot;
 
 enum PersistenceStatus : ulong
 {
@@ -29,6 +31,7 @@ private struct Loaded
     AgentState state;
     ReceiptContext context;
     ReceiptHead head;
+    SnapshotView snapshot;
     ulong cash;
     bool adminAuthorized;
 }
@@ -50,7 +53,7 @@ private enum EffectPhase : ubyte
 private ulong read64(const(ubyte)[] bytes, size_t offset) @safe pure nothrow @nogc
 {
     ulong value;
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         value |= cast(ulong) bytes[offset + i] << (8 * i);
     return value;
 }
@@ -70,7 +73,7 @@ private bool keyMatches(const(ubyte)[] bytes, ref const Frame frame, size_t inde
     return equalBytes(bytes[offset .. offset + 32], key[]);
 }
 
-/// Exact roles: core, journal metadata, receipt page, System-owned treasury,
+/// Exact roles: core, complete action record, receipt page, System-owned treasury,
 /// then optional administrative signer. No aliased roles or extra accounts.
 private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system nothrow @nogc
 {
@@ -78,6 +81,7 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
     output.state = AgentState.init;
     output.context = ReceiptContext.init;
     output.head = ReceiptHead.init;
+    output.snapshot = SnapshotView.init;
     output.cash = 0;
     output.adminAuthorized = false;
     Frame frame;
@@ -110,12 +114,18 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
     auto status = decodeCore(coreData, output.state.core);
     if (status != StateStatus.ok)
         return cast(ulong) status;
-    status = decodeJournal(journalData, output.state.journal);
-    if (status != StateStatus.ok)
-        return cast(ulong) status;
+    copyBytes(bytes[frame.programOffset .. frame.programOffset + 32], output.context.program[]);
+    ActionState action;
+    const loaded = authenticateActionRecord(journalData, output.context.program, action);
+    if (loaded != SnapshotStatus.ok)
+        return cast(ulong) loaded;
+    output.state.journal = action.journal;
+    output.snapshot = action.snapshot;
     if (validatePair(output.state.core, output.state.journal) != StateStatus.ok)
         return StateStatus.invalid;
     ref const Core core = output.state.core;
+    if (core.phase != Phase.idle && !keyEquals(output.snapshot, SnapshotKey.journal, core.journal[]))
+        return PersistenceStatus.account;
     if (!keyMatches(bytes, frame, 0, core.agent))
         return PersistenceStatus.account;
     if (!keyMatches(bytes, frame, 1, core.journal))
@@ -124,9 +134,9 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
         return PersistenceStatus.account;
     if (!keyMatches(bytes, frame, 3, core.treasury))
         return PersistenceStatus.account;
-    copyBytes(bytes[frame.programOffset .. frame.programOffset + 32], output.context.program[]);
     output.context.page = core.receipts;
     output.context.agent = core.agent;
+    output.context.journal = core.journal;
     const receipts = validateReceiptPage(pageData, output.context, output.head);
     if (receipts != ReceiptStatus.ok)
         return cast(ulong) receipts;
@@ -300,15 +310,25 @@ private ulong applyPlan(ubyte[] bytes, ref const Loaded loaded, ref const Plan!A
     if (writes.receipt && !frame.accounts[2].writable)
         return PersistenceStatus.account;
     ubyte[coreBytes] core;
-    ubyte[journalBytes] journal;
+    ubyte[actionRecordBytes] journal = void;
     if (encodeCore(plan.state.core, core[]) != StateStatus.ok)
         return StateStatus.invalid;
-    if (encodeJournal(plan.state.journal, journal[]) != StateStatus.ok)
-        return StateStatus.invalid;
+    if (writes.journal)
+    {
+        SnapshotView snapshot = loaded.snapshot;
+        ubyte[32] digest = plan.state.journal.intentHash;
+        if (plan.state.journal.phase == Phase.idle)
+            snapshot = SnapshotView.init;
+        const status = encodeObservedAction(plan.state.journal, snapshot, digest, journal[]);
+        if (status != SnapshotStatus.ok)
+            return StateStatus.invalid;
+    }
     ReceiptAppend append;
     if (writes.receipt)
     {
-        const status = stageValidatedAppend(loaded.context, loaded.head, loaded.state.journal, append);
+        const size_t at = frame.accounts[1].dataOffset;
+        const status = stageValidatedAppend(loaded.context, loaded.head,
+                bytes[at .. at + actionRecordBytes], append);
         if (status != ReceiptStatus.ok)
             return cast(ulong) status;
     }
@@ -318,13 +338,16 @@ private ulong applyPlan(ubyte[] bytes, ref const Loaded loaded, ref const Plan!A
     if (writes.receipt)
     {
         const size_t page = frame.accounts[2].dataOffset;
-        copyBytes(append.receipt[], bytes[page + append.offset .. page + append.offset + receiptBytes]);
+        const size_t at = page + append.offset;
+        copyBytes(append.record, bytes[at .. at + actionRecordBytes]);
+        copyBytes(append.previous[], bytes[at + actionRecordBytes .. at + actionRecordBytes + 32]);
+        copyBytes(append.digest[], bytes[at + actionRecordBytes + 32 .. at + receiptBytes]);
         copyBytes(append.header[], bytes[page .. page + receiptHeaderBytes]);
     }
     if (writes.journal)
     {
         const size_t offset = frame.accounts[1].dataOffset;
-        copyBytes(journal[], bytes[offset .. offset + journalBytes]);
+        copyBytes(journal[], bytes[offset .. offset + actionRecordBytes]);
     }
     const size_t offset = frame.accounts[0].dataOffset;
     copyBytes(core[], bytes[offset .. offset + coreBytes]);

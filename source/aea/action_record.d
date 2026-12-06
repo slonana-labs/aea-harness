@@ -6,8 +6,7 @@ import aea.snapshot;
 import aea.snapshot_hash;
 import aea.state;
 
-enum size_t actionRecordBytes = headerBytes + journalBytes + snapshotBytes;
-enum size_t actionSnapshotOffset = headerBytes + journalBytes;
+public import aea.action_layout;
 
 private void recordHeader(ref const Journal journal, ref ubyte[headerBytes] output)
 @safe pure nothrow @nogc
@@ -30,6 +29,24 @@ private void recordHeader(ref const Journal journal, ref ubyte[headerBytes] outp
 SnapshotStatus encodeActionRecord(ref const Journal journal, ref const SnapshotView view,
         ref const ubyte[32] digest, ubyte[] output) @safe pure nothrow @nogc
 {
+    if (journal.phase != Phase.idle)
+    {
+        const(ubyte)[] bytes;
+        view.bytes(bytes);
+        SnapshotView checked;
+        const status = inspectSnapshot(bytes, checked);
+        if (status != SnapshotStatus.ok)
+            return status;
+    }
+    return encodeObservedAction(journal, view, digest, output);
+}
+
+/// Internal encoding with a previously authenticated snapshot, unchanged since
+/// loading. The new metadata is still validated and bound before any write.
+package(aea) SnapshotStatus encodeObservedAction(ref const Journal journal,
+        ref const SnapshotView view, ref const ubyte[32] digest, ubyte[] output)
+@safe pure nothrow @nogc
+{
     if (output.length != actionRecordBytes || validateJournal(journal) != StateStatus.ok)
         return SnapshotStatus.shape;
     const(ubyte)[] snapshot;
@@ -48,11 +65,7 @@ SnapshotStatus encodeActionRecord(ref const Journal journal, ref const SnapshotV
     }
     else
     {
-        SnapshotView checked;
-        auto status = inspectSnapshot(snapshot, checked);
-        if (status != SnapshotStatus.ok)
-            return status;
-        status = snapshotMatchesJournal(checked, journal, digest);
+        const status = matchObservedSnapshot(view, journal, digest);
         if (status != SnapshotStatus.ok)
             return status;
         copyBytes(snapshot[0 .. first.length], first[]);
@@ -105,32 +118,58 @@ struct ActionLoad
     ubyte[32] actionId;
 }
 
+struct ActionState
+{
+    Journal journal;
+    SnapshotView snapshot;
+}
+
 /// Recompute the commitment on restart, including terminal records. No state or
 /// view escapes on a failed hash, identity check or metadata/snapshot mismatch.
-SnapshotStatus loadActionRecord(const(ubyte)[] bytes, ref const ubyte[32] program,
-        ref ActionLoad output)
+SnapshotStatus authenticateActionRecord(const(ubyte)[] bytes, ref const ubyte[32] program,
+        ref ActionState output)
 @system nothrow @nogc
 {
-    output = ActionLoad.init;
+    output = ActionState.init;
     Journal journal;
     SnapshotView view;
     auto status = decodeActionRecord(bytes, journal, view);
     if (status != SnapshotStatus.ok)
         return status;
-    ubyte[32] digest, identifier;
+    ubyte[32] digest;
     if (journal.phase != Phase.idle)
     {
-        const(ubyte)[] snapshotBytes;
-        view.bytes(snapshotBytes);
-        status = commitSnapshot(snapshotBytes, program, digest, identifier);
+        status = hashObservedSnapshot(view, program, digest);
         if (status != SnapshotStatus.ok)
             return status;
-        status = snapshotMatchesJournal(view, journal, digest);
+        status = matchObservedSnapshot(view, journal, digest);
         if (status != SnapshotStatus.ok)
             return status;
     }
     output.journal = journal;
     output.snapshot = view;
+    return SnapshotStatus.ok;
+}
+
+/// Public full load also derives the action ID. Maintenance authenticates the
+/// same intent through authenticateActionRecord without computing an unused ID.
+SnapshotStatus loadActionRecord(const(ubyte)[] bytes, ref const ubyte[32] program,
+        ref ActionLoad output) @system nothrow @nogc
+{
+    output = ActionLoad.init;
+    ActionState state;
+    auto status = authenticateActionRecord(bytes, program, state);
+    if (status != SnapshotStatus.ok)
+        return status;
+    ubyte[32] identifier;
+    if (state.journal.phase != Phase.idle)
+    {
+        status = observedActionId(state.snapshot, program, state.journal.intentHash, identifier);
+        if (status != SnapshotStatus.ok)
+            return status;
+    }
+    output.journal = state.journal;
+    output.snapshot = state.snapshot;
     output.actionId = identifier;
     return SnapshotStatus.ok;
 }

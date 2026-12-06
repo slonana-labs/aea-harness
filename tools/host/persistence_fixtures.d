@@ -4,6 +4,7 @@ module host.persistence_fixtures;
 
 import host.elf : little, readLE, writeLE;
 import std.digest.sha : sha256Of;
+import host.snapshot_fixtures : snapshotFixture, snapshotDigest;
 
 struct AccountFixture
 {
@@ -62,7 +63,7 @@ AccountFixture accountFixture(ubyte phase, ubyte opcode, const(ubyte)[] argument
     core[160 .. 192] = 5;
     core[304 .. 336] = 6;
     core[209] = 1;
-    core[211] = 16;
+    core[211] = 6;
     foreach (pair; [
             [192UL, 1UL], [200UL, 1UL], [216UL, 100UL], [224UL, 80UL],
             [232UL, 120UL], [248UL, 100UL], [256UL, 20UL], [264UL, 1000UL], [272UL, 1100UL]
@@ -76,7 +77,7 @@ AccountFixture accountFixture(ubyte phase, ubyte opcode, const(ubyte)[] argument
         journalRevision = coreRevision - 1;
         core[208] = 1;
         core[210] = phase == 1 ? 1 : 2;
-        core[211] = 15;
+        core[211] = 5;
         writeLE(core, 200, 2, 8);
         writeLE(core, 280, phase == 1 || phase == 3 ? 50 : 0, 8);
         writeLE(core, 288, 1, 8);
@@ -108,13 +109,16 @@ AccountFixture accountFixture(ubyte phase, ubyte opcode, const(ubyte)[] argument
     }
     writeLE(core, 20, coreRevision, 8);
     writeLE(journal, 20, journalRevision, 8);
-    auto page = header(5744, 3);
+    auto action = header(1440, 4, journalRevision);
+    action[64 .. 352] = journal;
+    sealAction(action);
+    auto page = header(9136, 5);
     AccountFixture fixture;
     fixture.bytes = little(admin ? 5 : 4);
     const ubyte[5] keys = [1, 4, 5, 3, 2];
     const ubyte[5] owners = [42, 42, 42, 0, 0];
     const ubyte[5] flags = [2, 2, 2, 0, 1];
-    ubyte[][] data = [core, journal, page, [], []];
+    ubyte[][] data = [core, action, page, [], []];
     foreach (size_t i; 0 .. (admin ? 5 : 4))
     {
         fixture.offsets[i] = fixture.bytes.length + 88;
@@ -128,26 +132,93 @@ AccountFixture accountFixture(ubyte phase, ubyte opcode, const(ubyte)[] argument
     return fixture;
 }
 
+/// Rebuild the independent canonical snapshot after changing fixture metadata.
+private void sealAction(ubyte[] action)
+{
+    if (action[128] == 0)
+        return;
+    auto snapshot = snapshotFixture();
+    snapshot[464 .. 520] = action[64 + 72 .. 64 + 128];
+    // Keep quote expiry at the admitted deadline as fixture sequences advance.
+    snapshot[528 .. 536] = snapshot[496 .. 504];
+    snapshot[272 .. 304] = action[64 + 176 .. 64 + 208];
+    snapshot[240 .. 272] = action[64 + 208 .. 64 + 240];
+    action[64 + 144 .. 64 + 176] = snapshotDigest(snapshot);
+    action[352 .. 1440] = snapshot;
+}
+
+/// Largest account set, with either the longest zero tail or full arguments.
+private void expandAction(ubyte[] action, size_t arguments)
+{
+    auto snapshot = action[352 .. 1440];
+    snapshot[11] = 4;
+    writeLE(snapshot, 12, arguments, 2);
+    writeLE(snapshot, 14, 1024, 2);
+    foreach (size_t i; 2 .. 4)
+    {
+        snapshot[536 + i * 72 .. 568 + i * 72] = cast(ubyte)(20 + i);
+        snapshot[600 + i * 72] = 1;
+    }
+    snapshot[824 .. 1080] = 0;
+    snapshot[824 .. 824 + arguments] = 0xa5;
+    action[64 + 144 .. 64 + 176] = snapshotDigest(snapshot);
+}
+
+private void expandHistory(ref AccountFixture fixture, size_t arguments)
+{
+    const size_t p = fixture.offsets[2];
+    const size_t count = cast(size_t) readLE(fixture.bytes, p + 64, 8);
+    foreach (size_t i; 0 .. count)
+    {
+        const size_t at = p + 112 + i * 1504;
+        expandAction(fixture.bytes[at .. at + 1440], arguments);
+    }
+    rehashPage(fixture);
+}
+
+/// Recompute a superficially consistent chain after a malicious history edit.
+/// The program must still reject an invalid embedded intent or journal binding.
+private void rehashPage(ref AccountFixture fixture)
+{
+    const size_t p = fixture.offsets[2];
+    const size_t count = cast(size_t) readLE(fixture.bytes, p + 64, 8);
+    auto previous = new ubyte[32];
+    foreach (size_t i; 0 .. count)
+    {
+        const size_t at = p + 112 + i * 1504;
+        fixture.bytes[at + 1440 .. at + 1472] = previous;
+        auto prefix = new ubyte[88];
+        prefix[0 .. 15] = cast(const(ubyte)[]) "AEA-H2-RECEIPT2";
+        prefix[16 .. 48] = 42;
+        prefix[48 .. 80] = 5;
+        writeLE(prefix, 80, i, 8);
+        previous = sha256Of(prefix ~ fixture.bytes[at .. at + 1472])[].dup;
+        fixture.bytes[at + 1472 .. at + 1504] = previous;
+    }
+    fixture.bytes[p + 80 .. p + 112] = previous;
+}
+
 /// Independently apply exactly one archive to an expected postimage.
 void archiveExpected(ref AccountFixture fixture, ulong sequence = 1)
 {
-    const c = fixture.offsets[0], j = fixture.offsets[1], p = fixture.offsets[2];
+    const c = fixture.offsets[0], r = fixture.offsets[1], j = r + 64, p = fixture.offsets[2];
     auto bytes = fixture.bytes;
     const size_t index = cast(size_t) sequence - 1;
-    auto receipt = bytes[j .. j + 288].dup ~ bytes[p + 80 .. p + 112].dup ~ new ubyte[32];
+    auto receipt = bytes[r .. r + 1440].dup ~ bytes[p + 80 .. p + 112].dup ~ new ubyte[32];
     auto prefix = new ubyte[88];
-    prefix[0 .. 15] = cast(const(ubyte)[]) "AEA-H2-RECEIPT1";
+    prefix[0 .. 15] = cast(const(ubyte)[]) "AEA-H2-RECEIPT2";
     prefix[16 .. 48] = 42;
     prefix[48 .. 80] = 5;
     writeLE(prefix, 80, index, 8);
-    const hash = sha256Of(prefix ~ receipt[0 .. 320]);
-    receipt[320 .. 352] = hash[];
-    bytes[p + 112 + index * 352 .. p + 112 + (index + 1) * 352] = receipt;
+    const hash = sha256Of(prefix ~ receipt[0 .. 1472]);
+    receipt[1472 .. 1504] = hash[];
+    bytes[p + 112 + index * 1504 .. p + 112 + (index + 1) * 1504] = receipt;
     writeLE(bytes, p + 20, sequence + 1, 8);
     writeLE(bytes, p + 64, sequence, 8);
     writeLE(bytes, p + 72, sequence, 8);
     bytes[p + 80 .. p + 112] = hash[];
     const ulong revision = readLE(bytes, j + 20, 8) + 1;
+    bytes[r .. r + 1440] = header(1440, 4, revision);
     bytes[j .. j + 288] = header(288, 2, revision);
     writeLE(bytes, c + 20, readLE(bytes, c + 20, 8) + 1, 8);
     bytes[c + 210] = 0;
@@ -232,7 +303,7 @@ PersistenceCase[] persistenceCases()
     expected = expire.bytes.dup;
     foreach (role; 0 .. 2)
     {
-        const size_t length = role == 0 ? 352 : 288;
+        const size_t length = role == 0 ? 352 : 1440;
         const size_t offset = expire.offsets[role];
         expected[offset .. offset + length] = expired.bytes[offset .. offset + length];
     }
@@ -253,8 +324,28 @@ PersistenceCase[] persistenceCases()
         bad.bytes[bad.offsets[role] - 86] = 0;
         reject("readonly archive destination", bad, 602);
     }
-    reject("hash fails after output write", accountFixture(2, 0x0f), 623, 111, 1);
-    foreach (at; [0, 10, 20, 64, 72, 80, 112, 5743])
+    reject("hash fails after output write", accountFixture(2, 0x0f), 667, 111, 1);
+    reject("append hash fails after record staging", accountFixture(2, 0x0f), 623, 111, 2);
+    bad = accountFixture(1, 0x07);
+    bad.bytes[bad.offsets[1] + 352 + 824] ^= 1;
+    reject("changed active arguments", bad, 665, 111);
+    bad = accountFixture(1, 0x07);
+    bad.bytes[bad.offsets[1] + 352 + 16] ^= 1;
+    reject("cross-program snapshot", bad, 661, 111);
+    bad = accountFixture(1, 0x07);
+    auto recordStart = bad.offsets[1];
+    bad.bytes[recordStart + 352 + 80 .. recordStart + 352 + 112] = 18;
+    bad.bytes[recordStart + 64 + 144 .. recordStart + 64 + 176]
+        = snapshotDigest(
+                bad.bytes[recordStart + 352 .. recordStart + 1440]);
+    reject("snapshot binds another journal", bad, 602, 111);
+    bad = accountFixture(0, 0x02);
+    bad.bytes[bad.offsets[1] + 10] = 2;
+    reject("metadata-only journal kind", bad, 660);
+    bad = accountFixture(0, 0x02);
+    bad.bytes[bad.offsets[2] + 10] = 3;
+    reject("metadata-only receipt kind", bad, 620);
+    foreach (at; [0, 10, 20, 64, 72, 80, 112, 9135])
     {
         bad = accountFixture(0, 0x02);
         bad.bytes[bad.offsets[2] + at] ^= 128;
@@ -282,16 +373,16 @@ PersistenceCase[] persistenceCases()
     cases ~= PersistenceCase("authorized configuration", configure.bytes, expected, 0);
     reject("unsigned configuration", accountFixture(0, 0x01, policy, false), 601);
 
-    // Accumulate all sixteen receipts. Later fixtures import the complete prior
+    // Accumulate all six complete receipts. Later fixtures import the complete prior
     // page; expected roots are calculated independently from production hashing.
     AccountFixture previous;
-    foreach (size_t sequence; 1 .. 17)
+    foreach (size_t sequence; 1 .. 7)
     {
         auto next = accountFixture(2, 0x0f, null, false);
-        const c = next.offsets[0], j = next.offsets[1], p = next.offsets[2];
+        const c = next.offsets[0], r = next.offsets[1], j = r + 64, p = next.offsets[2];
         if (sequence > 1)
-            next.bytes[p .. p + 5744] = previous.bytes[p .. p + 5744];
-        next.bytes[c + 211] = cast(ubyte)(16 - sequence);
+            next.bytes[p .. p + 9136] = previous.bytes[p .. p + 9136];
+        next.bytes[c + 211] = cast(ubyte)(6 - sequence);
         writeLE(next.bytes, c + 200, sequence + 1, 8);
         writeLE(next.bytes, c + 288, sequence, 8);
         writeLE(next.bytes, c + 296, sequence - 1, 8);
@@ -302,20 +393,33 @@ PersistenceCase[] persistenceCases()
         foreach (at; [88UL, 96UL, 104UL, 280UL])
             writeLE(next.bytes, j + cast(size_t) at,
                     readLE(next.bytes, j + cast(size_t) at, 8) + 20 * (sequence - 1), 8);
+        sealAction(next.bytes[r .. r + 1440]);
         const ulong clockSlot = 111 + 20 * (sequence - 1);
         auto post = next;
         post.bytes = next.bytes.dup;
         archiveExpected(post, sequence);
         cases ~= PersistenceCase("append with full prior history", next.bytes, post.bytes, 0, clockSlot);
-        if (sequence == 16)
+        if (sequence == 6)
         {
-            foreach (failure; [1UL, 15UL, 16UL])
+            foreach (failure; [2UL, 11UL, 12UL])
                 reject("late hash failure preserves all accounts", next, 623, clockSlot, failure);
+            foreach (size_t arguments; [0, 256])
+            {
+                auto expanded = next;
+                expanded.bytes = next.bytes.dup;
+                expandAction(expanded.bytes[r .. r + 1440], arguments);
+                expandHistory(expanded, arguments);
+                auto expandedPost = expanded;
+                expandedPost.bytes = expanded.bytes.dup;
+                archiveExpected(expandedPost, sequence);
+                cases ~= PersistenceCase("maximum account set and complete history",
+                        expanded.bytes, expandedPost.bytes, 0, clockSlot);
+            }
         }
         previous = post;
     }
     // Replaying the already committed archive cannot overwrite a receipt.
-    reject("replayed archive", previous, 605, 411);
+    reject("replayed archive", previous, 605, 211);
     auto full = previous;
     full.bytes = previous.bytes.dup;
     const size_t instructionOffset = full.instructionOffset;
@@ -324,25 +428,49 @@ PersistenceCase[] persistenceCases()
     writeLE(full.bytes, instructionOffset + 12, 4, 8);
     expected = full.bytes.dup;
     expected[full.offsets[0] + 20] = 6;
-    cases ~= PersistenceCase("maintenance at full receipt capacity", full.bytes, expected, 0, 411);
-    foreach (at; [112 + 72, 112 + 240, 112 + 288, 112 + 320, 80])
+    cases ~= PersistenceCase("maintenance at full receipt capacity", full.bytes, expected, 0, 211);
+    foreach (size_t arguments; [0, 256])
+    {
+        auto expanded = full;
+        expanded.bytes = full.bytes.dup;
+        expandHistory(expanded, arguments);
+        auto expandedPost = expanded.bytes.dup;
+        expandedPost[expanded.offsets[0] + 20] = 6;
+        cases ~= PersistenceCase("maintenance with maximum account set in full history",
+                expanded.bytes, expandedPost, 0, 211);
+    }
+    foreach (at; [112 + 64 + 72, 112 + 64 + 240, 112 + 1440, 112 + 1472, 80])
     {
         bad = full;
         bad.bytes = full.bytes.dup;
         bad.bytes[bad.offsets[2] + at] ^= 1;
-        reject("old receipt corruption", bad, at == 112 + 72 ? 620 : 623, 411);
+        reject("old receipt corruption", bad, at == 112 + 64 + 72 ? 620 : 623, 211);
     }
+    bad = full;
+    bad.bytes = full.bytes.dup;
+    bad.bytes[bad.offsets[2] + 112 + 352 + 824] ^= 1;
+    rehashPage(bad);
+    reject("rehashed receipt cannot hide changed intent", bad, 623, 211);
+    bad = full;
+    bad.bytes = full.bytes.dup;
+    recordStart = bad.offsets[2] + 112;
+    bad.bytes[recordStart + 352 + 80 .. recordStart + 352 + 112] = 18;
+    bad.bytes[recordStart + 64 + 144 .. recordStart + 64 + 176]
+        = snapshotDigest(
+                bad.bytes[recordStart + 352 .. recordStart + 1440]);
+    rehashPage(bad);
+    reject("rehashed history cannot change journal binding", bad, 621, 211);
     bad = full;
     bad.bytes = full.bytes.dup;
     bad.bytes[bad.offsets[2] - 80 .. bad.offsets[2] - 48] = 7;
     bad.bytes[bad.offsets[0] + 160 .. bad.offsets[0] + 192] = 7;
-    reject("receipt page substitution", bad, 623, 411);
+    reject("receipt page substitution", bad, 623, 211);
     foreach (offset; [336UL, 344UL])
     {
         bad = full;
         bad.bytes = full.bytes.dup;
         bad.bytes[bad.offsets[0] + cast(size_t) offset] ^= 1;
-        reject("metrics do not reconcile to receipts", bad, 502, 411);
+        reject("metrics do not reconcile to receipts", bad, 502, 211);
     }
     return cases;
 }

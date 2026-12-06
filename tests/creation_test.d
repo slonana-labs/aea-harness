@@ -25,7 +25,7 @@ CreationInput initial()
     input.slot = 105;
     input.rentPerByte = 35;
     input.treasuryTarget = 100_000;
-    input.maximumDebit = 600_000;
+    input.maximumDebit = 1_000_000;
     input.payerBalance = 2_000_000;
     return input;
 }
@@ -34,11 +34,11 @@ int main()
 {
     const AgentState absent;
     size_t checks;
-    enum ulong[4] required = [33_600, 29_120, 411_040, 100_000];
+    enum ulong[4] required = [33_600, 109_760, 648_480, 100_000];
     foreach (ulong prefund; [0UL, 1, 10_000, 50_000, 500_000, ulong.max])
-        foreach (ulong cap; [0UL, 1, 573_759, 573_760, 600_000, ulong.max])
+        foreach (ulong cap; [0UL, 1, 891_839, 891_840, 1_000_000, ulong.max])
             foreach (ulong wallet; [
-                0UL, 1, 573_759, 573_760, 573_761, 582_720, 2_000_000, ulong.max
+                0UL, 1, 891_839, 891_840, 891_841, 900_800, 2_000_000, ulong.max
     ])
             {
                 auto input = initial();
@@ -56,6 +56,7 @@ int main()
                 creationHandler(absent, input, result);
                 const accepted = result.match!((SlonError _) => false, (ref const Plan!AgentState plan) {
                     assert(plan.effectCount == 4 && plan.state.core.mode == Mode.paused);
+                    assert(plan.state.core.receiptSlots == 6);
                     assert(plan.state.core.totalEarned == 0 && plan.state.core.totalSpent == 0);
                     ulong total;
                     foreach (size_t i; 0 .. 4)
@@ -69,7 +70,7 @@ int main()
                 assert(accepted == admitted, "funding admission model");
                 checks++;
             }
-    foreach (size; [0UL, 352UL, 288UL, 5744UL])
+    foreach (size; [0UL, 352UL, 1440UL, 9136UL])
     {
         ulong rent;
         const ulong maximumRate = (1UL << 53) / (size + 128);

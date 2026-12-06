@@ -17,7 +17,7 @@ resume after creation. The program has not run through Slonana's actual bank.
 ```mermaid
 flowchart TB
     Envelope["Runtime account envelope"] --> Roles["Exact keys, owners, flags, lengths and distinct roles"]
-    Roles --> Records["Decode Core and Journal; verify receipt history"]
+    Roles --> Records["Decode Core and full action record; authenticate intent and receipt history"]
     Records --> Totals["Reconcile sequences, capacity, spending and revenue"]
     Totals --> Command["Decode supported command and expected revisions"]
     Command --> Clock["Read runtime Clock; observe treasury lamports"]
@@ -37,7 +37,7 @@ accounts; duplicate records and duplicate keys reject. Extra accounts reject.
 | Position | Role | Binding and permission |
 |---:|---|---|
 | 0 | Core | Owned by the invoking program; key equals Core.agent; writable |
-| 1 | Journal metadata | Same program owner; key equals Core.journal; writable when changed |
+| 1 | Full action record | Same program owner; key equals Core.journal; writable when changed |
 | 2 | Receipt page | Same program owner; key equals Core.receipts; writable when appending |
 | 3 | Treasury | System-owned, empty data; key equals Core.treasury; balance observed only |
 | 4 | Optional admin | Exact Core.admin key and runtime signer flag for administrative operations |
@@ -79,7 +79,8 @@ Input/account errors
 can be returned earlier. In particular, callers cannot invoke the pure core's
 completion or recovery transition through a public proof boolean. Future execution
 adapters must derive those observations from bound settlement/resource accounts.
-The metadata journal alone cannot authorize external tool execution.
+Even a valid full action record cannot replace authenticated tool admission or
+the execution adapter's runtime authority checks.
 
 Errors retain existing codec/lifecycle statuses and add `600` malformed command,
 `601` authority, `602` account binding/permission, `603` Clock failure, `604`
@@ -90,32 +91,35 @@ failure and `624` capacity. No error path reports success or returns a partial p
 ## Receipt storage
 
 [receipts.d](../source/aea/receipts.d) implements one fixed page, numbered zero in
-the creation scheme. The page is **5,744 bytes**: a 112-byte header plus
-sixteen 352-byte entries. It uses common-header kind 3 and schema 1. This metadata
-profile preserves terminal state and commitments; it does not replace the future
-complete executable snapshot, provider evidence or dispute attachments.
+the creation scheme. The page is **9,136 bytes**: a 112-byte header plus
+six 1,504-byte entries. It uses common-header kind 5 and schema 1, within the
+decoder's 10,240-byte allocation allowance. Each receipt retains the complete
+executable snapshot and terminal lifecycle metadata. Provider evidence and dispute
+attachments still require separate bounded storage.
 
 | Offset | Bytes | Field |
 |---:|---:|---|
 | 0 | 64 | Common header; revision must equal count + 1; agent identity bound to Core |
-| 64 | 8 | Occupied count, LE64, at most sixteen |
+| 64 | 8 | Occupied count, LE64, at most six |
 | 72 | 8 | Last archived sequence, LE64; equals count in this first-page profile |
 | 80 | 32 | Chain root; all zero for an empty page |
-| 112 | 16 × 352 | Fixed receipt slots; all unused bytes must remain zero |
+| 112 | 6 × 1,504 | Fixed receipt slots; all unused bytes must remain zero |
 
-Each occupied slot contains the exact 288-byte terminal journal, the previous
-32-byte digest, and its own 32-byte digest. Journals must be valid terminal records,
-have the correct agent and occupy sequence `index + 1`. Every occupied slot is
-decoded, hashed and linked on load; checking only the newest root is insufficient.
+Each occupied slot contains the exact 1,440-byte terminal action record, the
+previous 32-byte digest, and its own 32-byte digest. Records must be terminal,
+have the correct agent and journal identities and occupy sequence `index + 1`.
+Every occupied slot is decoded, its snapshot commitment authenticated, and its
+receipt digest linked on load. Rehashing a forged receipt chain cannot bypass the
+intent check. Checking only the newest root is insufficient.
 
 The SHA-256 preimage is exactly:
 
 ```text
-"AEA-H2-RECEIPT1" padded with one zero byte to 16 bytes
+"AEA-H2-RECEIPT2" padded with one zero byte to 16 bytes
 | invoking_program_key (32)
 | receipt_page_key (32)
 | zero_based_slot_index (LE64)
-| terminal_journal (288)
+| terminal_action_record (1440)
 | previous_digest (32)
 ```
 
@@ -126,9 +130,9 @@ descriptors; a failed syscall cannot expose a partially filled digest.
 
 ```mermaid
 flowchart LR
-    Zero["Zero predecessor"] --> R1["Journal 1 + previous + hash 1"]
-    R1 --> R2["Journal 2 + previous + hash 2"]
-    R2 --> RN["Up to Journal 16"]
+    Zero["Zero predecessor"] --> R1["Full record 1 + previous + hash 1"]
+    R1 --> R2["Full record 2 + previous + hash 2"]
+    R2 --> RN["Up to full record 6"]
     RN --> Root["Page root and archived count"]
     R1 --> Sum["Checked sum of spent and earned"]
     R2 --> Sum
@@ -138,7 +142,7 @@ flowchart LR
 ```
 
 Page count must equal Core.archivedSequence. Remaining receipt capacity must equal
-sixteen minus archived count minus one for an active journal. Checked receipt sums
+six minus archived count minus one for an active journal. Checked receipt sums
 plus the unarchived journal's amounts must equal Core.totalSpent/totalEarned.
 These checks establish ledger consistency; proving eligible revenue still requires
 the future settlement adapter. Full capacity blocks new admissions in the core;
@@ -154,11 +158,26 @@ change through this profile. Generic Slonad composition remains available, but
 plans containing intermediate persistence steps cannot silently collapse into
 one final account state.
 
-Core and journal encodings plus one receipt/header are staged in bounded buffers.
-The receipt page is never copied onto the SBF stack. The verified page observation
-is reused for append, so history is scanned once, with at most sixteen SHA calls.
+Core and changed journal encodings plus a receipt header/digest are staged in
+bounded buffers. The receipt body borrows the authenticated journal prestate;
+commit copies it before clearing that journal. The receipt page is never copied
+onto the SBF stack. Each record is authenticated once per load; append reuses the
+verified observations. At most twelve SHA calls cover pending intent, history
+and append. Maintenance does not compute an unused action ID.
 No external CPI or untrusted callback occurs between loading and committing.
 Adding one requires refreshed account bindings and postconditions before writes.
+
+```mermaid
+flowchart TB
+    Load["Authenticate terminal record and receipt history"] --> Stage["Stage next Core, idle record, receipt header and digest"]
+    Stage --> Copy["Copy all 1,440 terminal bytes into the next receipt slot"]
+    Copy --> Chain["Write predecessor, digest and page header"]
+    Chain --> Clear["Write idle journal with zero snapshot"]
+    Clear --> Core["Write next Core revision and archived sequence"]
+```
+
+These are unreleased storage profiles. Metadata-only kind-2 journal accounts and
+kind-3 receipt pages reject; they are not silently reinterpreted or migrated.
 
 All protocol rejection and syscall failures precede account mutation. Native and
 D-VM tests compare the full account envelope and require no changed bytes on those
@@ -172,21 +191,26 @@ links do not make upgradeable storage independently immutable.
 
 The [independent fixtures](../tools/host/persistence_fixtures.d) construct account
 bytes, commands, expected postimages and hashes without importing production code.
-The [native suite](../tests/persistence_test.d) runs 321 cases; the
+The [native suite](../tests/persistence_test.d) runs 323 cases; the
 [compiled checks](../tools/host/persistence_checks.d) run all of them with zero and
-`0xa5` stack fill, for 642 executions. They include administrative authority,
+`0xa5` stack fill, for 646 executions. They include administrative authority,
 wrong keys/owners, readonly destinations, all unsupported opcode bytes, stale
-replays, deadline edges, all sixteen receipt positions, old-history corruption,
-page substitution, ledger mismatches and early/late SHA failures after output
-mutation. Failed calls preserve the entire input envelope.
+replays, deadline edges, all six receipt positions, four-account snapshots with
+empty/full argument buffers, snapshot retention, old-history
+corruption even after an attacker recomputes the receipt chain, program/journal
+substitution, old storage kinds, ledger mismatches and early/late SHA failures
+after output mutation. Failed calls preserve the entire input envelope.
 
-The largest observed run uses 168,247 D-VM instructions and at most sixteen SHA
-calls, under the 200,000 test-instruction limit. SHA/Clock hooks do not charge real
+The largest observed run uses 183,425 D-VM instructions and at most twelve SHA
+calls, under the unchanged 200,000 test-instruction limit. This includes six
+four-account snapshots with empty argument buffers, which maximize zero-tail
+checking, and full argument buffers. Fixed-width byte operations use bounded
+groups without alignment assumptions or unsafe pointer casts. SHA/Clock hooks do not charge real
 syscall CU, so this is **not** a chain cost or timer-budget measurement.
 [Build](research/harness-build.json) and [execution](research/harness-execution.json)
 receipts bind this evidence to exact source and artifact hashes.
 
-Next requirements are actual-bank creation/funding proof, complete executable
-snapshots, verified completion/recovery, full receipt/evidence retention,
+Next requirements are actual-bank creation/funding proof, authenticated action
+admission, verified completion/recovery, funded page rotation and outcome evidence,
 actual bank fault injection, timer/oracle integration, dynamic tool admission and
 the first paid service. This program does not yet satisfy the autonomous-agent goal.

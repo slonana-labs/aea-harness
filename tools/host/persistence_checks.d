@@ -47,7 +47,8 @@ JSONValue persistenceChecks()
                     {
                         const pointer = readLE(descriptors, i * 16, 8);
                         const size_t length = cast(size_t) readLE(descriptors, i * 16 + 8, 8);
-                        digest.put(memory(pointer, length, false));
+                        if (length)
+                            digest.put(memory(pointer, length, false));
                     }
                     const result = digest.finish();
                     output[] = result[];

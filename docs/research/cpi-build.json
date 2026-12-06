@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "fb50b203b22608eb091b729fc7e9030edfff00c9b499ad4f3205373ff225351e",
+    "artifactSha256": "8b243e597505f1d4bbb80baafec7a690809c9f15b042876e37f44157cd8e5e86",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/cpi_entry.d"
     ],
     "inspection": {
-        "bytes": 144192,
+        "bytes": 146360,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -21,18 +21,18 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 138048
+        "textBytes": 140216
     },
     "profile": "C ABI probe; no custody or live-runtime attestation",
     "sourceDigests": {
         "probes\/cpi_entry.d": "2075c73d9ab756c23699f98e5504989f15c5a4f58d911ed69d0f5e4f1c634b53",
         "source\/aea\/account_layout.d": "40e298f67ffddb7d5374ce5a60001537a1767ff2083e6a54feeef48b92ffc810",
-        "source\/aea\/bytes.d": "96737f5a2e1d461ec352fe7587a3395535e2bb3628c1f06f83a976f8f2ecd0c6",
+        "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
         "source\/aea\/cpi.d": "faa6aa9fdef19a8c7a8f96047724830802bfdfc0bfe65aebd6e6b94760e74ddc",
         "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
         "source\/aea\/protocol.d": "fda209fc4bf5c5a287cae4a73be22882286731362fcd8d5a84b41d6d0c73f131",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "tools\/aea.d": "3c0263e743f42a0b6f812566c1b888c359ef1326cc1ec042ee24008ce485adaf",
+        "tools\/aea.d": "7fa32b34a6aa060b72957de2650a067fd90439507f2ec621fcbb7d0beef960a6",
         "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

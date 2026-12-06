@@ -18,8 +18,9 @@ separate tested behavior from the full vision.
 
 Executable intent snapshots now bind tool arguments, account permissions, policy,
 costs and deadlines, with hash verification after serialized reload. Their
-[full-record codec](docs/SNAPSHOTS.md) is tested; public action admission, execution
-and receipt-storage integration remain pending.
+[full records](docs/SNAPSHOTS.md) are allocated during creation, authenticated on
+load, preserved on expiry and archived before journal reuse. Public action
+admission and execution remain pending.
 
 ```sh
 make format           # apply the pinned D formatter and run lint

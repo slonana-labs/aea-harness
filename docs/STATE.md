@@ -11,10 +11,10 @@ This is part of the eventual harness core. The [executable probe](../probes/stat
 uses a test ABI and returns new serialized records; it does not create or modify
 on-chain agent accounts. The [funded creation path](CREATION.md) initializes bound
 Core, Journal, receipt-page and treasury PDAs. [Full action snapshots](SNAPSHOTS.md)
-have codecs, commitments and tested restart validation; adopting them in actual
-account storage and receipt retention remains implementation work. The separate
+have codecs, commitments and tested restart validation; creation and maintenance
+use their complete records. The separate
 [account interpreter](PERSISTENCE.md) persists supported maintenance/admin
-transitions and chained terminal metadata receipts on initialized account buffers.
+transitions and chained terminal action records on initialized account buffers.
 The metadata commitment alone is deliberately insufficient to execute a tool.
 
 ## The transaction boundary
@@ -117,8 +117,9 @@ bindings, argument bytes, executable identity, postconditions and their bounded
 execution snapshot. Those fields are not represented by this metadata layout.
 The [kind-4 full action record](SNAPSHOTS.md#durable-action-record) embeds this
 metadata together with exact bounded execution bytes. Creation and persistence
-currently use kind 2; public action execution remains disabled until storage and
-admission use the full record.
+use kind 4; kind 2 remains the embedded lifecycle codec, not an accepted journal
+account. Public action execution remains disabled pending authenticated admission
+and the execution adapter.
 No ExecuteAction instruction may use this metadata alone. Any layout extension
 must retain exact-length/version checks and rerun native and compiled fixtures
 before an account ABI is released.
@@ -182,11 +183,13 @@ evidence. The [account interpreter](PERSISTENCE.md) stages and applies those wri
 actual bank writeback and rollback remain unverified.
 
 Each preparation consumes a receipt slot. Neither expiry nor successful archival
-replenishes it. The current profile stops after sixteen admitted actions until a
-separate, authenticated page-allocation mechanism exists. This prevents successful
+replenishes it. The pure state model supports at most sixteen slots; the funded
+account profile initializes six because each receipt retains a complete executable
+record. Work stops after those six admissions until a separate, authenticated
+page-allocation mechanism exists. This prevents successful
 cleanup from silently granting unlimited unrecorded work. Additional page allocation,
 capacity funding and complete evidence retention are still pending. The implemented first
-page stores sixteen hash-linked terminal metadata records and reconciles their
+page stores six hash-linked terminal action records and reconciles their
 amounts with the core's lifetime counters.
 
 Sequence, policy epoch, revisions, cumulative spending and cumulative revenue use
@@ -222,15 +225,15 @@ unknown mode/phase/outcome byte, and reload returned bytes between lifecycle
 steps. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 41,997 instructions in the D test interpreter, not chain CU.
+The observed maximum is 25,124 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and
 bounded signatures; native compilation alone did not establish this compatibility.
 
 Before release, the program must prove funded creation through the actual bank
-and a verified multisig controller, and integrate complete intent records,
+and a verified multisig controller, and integrate authenticated action admission,
 verified settlement and cleanup, timer recovery and actual-runtime fault
 injection. The account interpreter supplies initialized-account binding, runtime
-clock observation and staged metadata receipt writes; test-model execution cannot
+clock observation and staged full-record receipt writes; test-model execution cannot
 establish real bank authorization, custody or rollback.

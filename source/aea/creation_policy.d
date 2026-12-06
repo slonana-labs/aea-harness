@@ -2,7 +2,8 @@
 module aea.creation_policy;
 
 import aea.handler;
-import aea.receipt_layout : receiptPageBytes;
+import aea.receipt_layout : receiptPageBytes, receiptCapacity;
+import aea.action_layout : actionRecordBytes;
 import aea.slonad;
 import aea.state;
 
@@ -34,7 +35,7 @@ package(aea) size_t accountSize(size_t role) @safe pure nothrow @nogc
     case 0:
         return coreBytes;
     case 1:
-        return journalBytes;
+        return actionRecordBytes;
     case 2:
         return receiptPageBytes;
     default:
@@ -119,6 +120,7 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
     core.receipts = input.receipts;
     core.treasury = input.treasury;
     core.policyHash = input.policy.hash;
+    core.receiptSlots = receiptCapacity;
     core.reserveFloor = input.policy.reserveFloor;
     core.actionCap = input.policy.actionCap;
     core.windowCap = input.policy.windowCap;

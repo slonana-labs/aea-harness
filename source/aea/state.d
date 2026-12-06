@@ -91,21 +91,30 @@ struct Settlement
 private ulong read64(const(ubyte)[] b, size_t at)
 {
     ulong v;
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         v |= cast(ulong) b[at + i] << (8 * i);
     return v;
 }
 
 private void put64(ubyte[] b, size_t at, ulong v)
 {
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         b[at + i] = cast(ubyte)(v >> (8 * i));
 }
 
 bool allZero(const(ubyte)[] b)
 {
     uint v;
-    foreach (x; b)
+    size_t i;
+    // Fixed-width groups amortize loop control over large account zero tails.
+    // Byte loads keep this safe for unaligned slices on every target.
+    while (b.length - i >= 32)
+    {
+        static foreach (j; 0 .. 32)
+            v |= b[i + j];
+        i += 32;
+    }
+    foreach (x; b[i .. $])
         v |= x;
     return v == 0;
 }

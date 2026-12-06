@@ -110,8 +110,8 @@ and System-program invocation.
 | Account | Data bytes | Required balance |
 |---|---:|---|
 | Core | 352 | Runtime rent minimum |
-| Journal | 288 | Runtime rent minimum |
-| Receipt page | 5,744 | Runtime rent minimum |
+| Full action record | 1,440 | Runtime rent minimum |
+| Receipt page | 9,136 | Runtime rent minimum |
 | Treasury | 0 | Requested target, positive and at least reserve floor |
 
 Reserve floor must cover the empty treasury's rent. Each top-up is only the
@@ -177,7 +177,9 @@ break this contract.
 
 Initial Core/Journal revisions and policy epoch are one. Next sequence is one;
 archived sequence, active action, reservations, spending and earnings are zero.
-All sixteen receipt slots are available. The treasury balance is contributed
+All six complete-record receipt slots are available. The action account contains
+a kind-4 header, idle lifecycle metadata and a zero snapshot; the kind-5 receipt
+page contains an empty header and six zero slots. Both are schema 1. The treasury balance is contributed
 capital, with no automatic claim to shares or returns. Activation requires a
 separate authenticated pause/resume command. Paid execution remains unsupported.
 
@@ -213,11 +215,11 @@ validate the fixture addresses; they do not establish that an actual bank accept
 a harness-signed CPI. [Execution evidence](research/creation-execution.json) and
 [the harness build](research/harness-build.json) bind results to source hashes.
 The current suite has 293 pure checks and 136 compiled executions. The largest
-creation run uses 348,217 D-VM instructions under a separate 1,000,000-instruction
+creation run uses 291,612 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 
 Actual-runtime creation, authorized controller CPI, prefunding races, bank rollback,
-rent enforcement and measured worst-case CU remain release gates. Complete action
-snapshots, custody/settlement, oracle/timer integration and dynamic tool admission
+rent enforcement and measured worst-case CU remain release gates. Authenticated
+action admission, custody/settlement, oracle/timer integration and dynamic tool admission
 remain separate implementation work.

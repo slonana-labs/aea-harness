@@ -13,6 +13,8 @@ import aea.slonad;
 import aea.state;
 
 import aea.creation_policy;
+import aea.action_record;
+import aea.snapshot;
 
 extern (C) ulong sol_get_rent_sysvar(ubyte* output) nothrow @nogc;
 extern (C) ulong sol_try_find_program_address(const(SolSeed)* seeds, ulong count,
@@ -293,11 +295,13 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
         if (plan.effects[i].tag != FxTag.provisionAccount || plan.effects[i].a != i)
             return CreationStatus.postcondition;
     ubyte[coreBytes] core;
-    ubyte[journalBytes] journal;
+    ubyte[actionRecordBytes] journal = void;
     ubyte[receiptHeaderBytes] page;
     if (encodeCore(plan.state.core, core[]) != StateStatus.ok)
         return StateStatus.invalid;
-    if (encodeJournal(plan.state.journal, journal[]) != StateStatus.ok)
+    SnapshotView empty;
+    ubyte[32] zero;
+    if (encodeActionRecord(plan.state.journal, empty, zero, journal[]) != SnapshotStatus.ok)
         return StateStatus.invalid;
     initialReceiptHeader(plan.state.core.agent, page);
     Progress progress;
@@ -340,7 +344,7 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
     const size_t j = frame.accounts[1].dataOffset;
     const size_t p = frame.accounts[2].dataOffset;
     copyBytes(core[], bytes[c .. c + coreBytes]);
-    copyBytes(journal[], bytes[j .. j + journalBytes]);
+    copyBytes(journal[], bytes[j .. j + actionRecordBytes]);
     copyBytes(page[], bytes[p .. p + receiptHeaderBytes]);
     return 0;
 }

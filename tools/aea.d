@@ -196,13 +196,15 @@ void buildSbf(Tools t)
             "source/aea/state.d", "source/aea/slonad.d", "source/aea/handler.d",
             "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d",
             "source/aea/receipt_layout.d", "source/aea/creation.d", "source/aea/creation_policy.d",
-            "source/aea/account_layout.d", "source/aea/cpi.d"
+            "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
+            "source/aea/action_record.d", "source/aea/snapshot.d",
+            "source/aea/snapshot_hash.d"
         ];
         if (name == "snapshot")
             sources = [
             "source/aea/bytes.d", "source/aea/state.d", "source/aea/slonad.d",
             "source/aea/handler.d", "source/aea/hashing.d", "source/aea/snapshot.d",
-            "source/aea/snapshot_hash.d", "source/aea/action_record.d"
+            "source/aea/snapshot_hash.d", "source/aea/action_record.d", "source/aea/action_layout.d"
         ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
@@ -243,7 +245,7 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "account_layout", "cpi", "state", "slonad", "persistence", "creation", "snapshot"
+        "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation", "snapshot"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -277,7 +279,7 @@ void vmChecks(Tools t)
     state["artifactSha256"] = fileDigest("build/sbf/state_entry.so");
     state["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/state_checks.d",
-        "tests/state_test.d", "tests/slonad_test.d"
+        "tests/bytes_test.d", "tests/state_test.d", "tests/slonad_test.d"
     ]);
     save("build/sbf/state-execution.json", state);
     writeln(toJSON(state, true));
@@ -286,7 +288,8 @@ void vmChecks(Tools t)
     persistence["artifactSha256"] = fileDigest("build/sbf/harness.so");
     persistence["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/persistence_checks.d",
-        "tools/host/persistence_fixtures.d", "tests/persistence_test.d"
+        "tools/host/persistence_fixtures.d", "tools/host/snapshot_fixtures.d",
+        "tests/persistence_test.d"
     ]);
     save("build/sbf/harness-execution.json", persistence);
     writeln(toJSON(persistence, true));

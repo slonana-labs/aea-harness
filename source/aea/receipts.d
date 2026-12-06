@@ -1,9 +1,10 @@
-/// Fixed-capacity, append-only terminal metadata receipts. Full executable
-/// snapshots and evidence retention require a separate versioned extension.
+/// Append-only receipts retaining each complete terminal action and snapshot.
 module aea.receipts;
 
+import aea.action_record;
 import aea.bytes;
 import aea.hashing;
+import aea.snapshot;
 import aea.state;
 
 public import aea.receipt_layout;
@@ -23,6 +24,7 @@ struct ReceiptContext
     ubyte[32] program;
     ubyte[32] page;
     ubyte[32] agent;
+    ubyte[32] journal;
 }
 
 struct ReceiptHead
@@ -33,30 +35,37 @@ struct ReceiptHead
     ulong earned;
 }
 
-/// Only the new slot and header are staged, never a whole page on the SBF stack.
+/// Record bytes borrow the authenticated journal prestate until commit. Copy the
+/// receipt before overwriting that journal. No CPI may intervene after staging.
 struct ReceiptAppend
 {
     size_t offset;
     ubyte[receiptHeaderBytes] header;
-    ubyte[receiptBytes] receipt;
+    const(ubyte)[] record;
+    ubyte[32] previous;
+    ubyte[32] digest;
+}
+
+private struct ReceiptBody
+{
+    const(ubyte)[] record;
+    const(ubyte)[] previous;
 }
 
 private ulong read64(const(ubyte)[] bytes, size_t offset) @safe pure nothrow @nogc
 {
     ulong value;
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         value |= cast(ulong) bytes[offset + i] << (8 * i);
     return value;
 }
 
 private void put64(ubyte[] bytes, size_t offset, ulong value) @safe pure nothrow @nogc
 {
-    foreach (size_t i; 0 .. 8)
+    static foreach (i; 0 .. 8)
         bytes[offset + i] = cast(ubyte)(value >> (8 * i));
 }
 
-/// Creates only a header value. Account allocation, PDA checks and funding belong
-/// to authenticated initialization; this helper never grants an identity.
 void initialReceiptHeader(ref const ubyte[32] agent, ref ubyte[receiptHeaderBytes] output)
 @safe pure nothrow @nogc
 {
@@ -64,7 +73,7 @@ void initialReceiptHeader(ref const ubyte[32] agent, ref ubyte[receiptHeaderByte
     static foreach (i, ch; "AEAHARN2")
         output[i] = ch;
     output[8] = 1;
-    output[10] = 3;
+    output[10] = 5;
     output[12] = 64;
     enum uint payload = receiptPageBytes - headerBytes;
     static foreach (i; 0 .. 4)
@@ -80,6 +89,8 @@ private ReceiptStatus readHead(const(ubyte)[] page, ref const ReceiptContext con
     if (page.length != receiptPageBytes)
         return ReceiptStatus.shape;
     if (allZero(context.agent[]) || allZero(context.page[]) || allZero(context.program[]))
+        return ReceiptStatus.binding;
+    if (allZero(context.journal[]))
         return ReceiptStatus.binding;
     const count = read64(page, 64);
     if (count > receiptCapacity)
@@ -101,23 +112,42 @@ private ReceiptStatus readHead(const(ubyte)[] page, ref const ReceiptContext con
 }
 
 private bool receiptHash(ref const ReceiptContext context, ulong index,
-        const(ubyte)[] record, ref ubyte[32] output) @system nothrow @nogc
+        ref const ReceiptBody body, ref ubyte[32] output) @system nothrow @nogc
 {
-    // Exact preimage: 16-byte zero-padded domain, program, page, index LE64,
-    // 288-byte journal and previous digest. The stored digest is excluded.
     ubyte[88] prefix;
-    static foreach (i, ch; "AEA-H2-RECEIPT1")
+    static foreach (i, ch; "AEA-H2-RECEIPT2")
         prefix[i] = ch;
     copyBytes(context.program[], prefix[16 .. 48]);
     copyBytes(context.page[], prefix[48 .. 80]);
     put64(prefix[], 80, index);
-    HashInput input = HashInput(prefix[], record[0 .. journalBytes],
-            record[journalBytes .. journalBytes + 32]);
+    HashInput input = HashInput(prefix[], body.record, body.previous);
     return hashParts(input, output);
 }
 
-/// Verify every occupied receipt and chain link. Corrupt history and unused
-/// nonzero slots cannot be hidden by supplying a consistent-looking header.
+private ReceiptStatus recordError(SnapshotStatus status) @safe pure nothrow @nogc
+{
+    // Sparse numeric status codes need an explicit fallback. With this backend,
+    // a final switch retains an unsupported __assert import even behind a guard.
+    switch (status)
+    {
+    case SnapshotStatus.hash:
+    case SnapshotStatus.commitment:
+        return ReceiptStatus.hash;
+    case SnapshotStatus.identity:
+        return ReceiptStatus.binding;
+    case SnapshotStatus.ok:
+    case SnapshotStatus.shape:
+    case SnapshotStatus.permissions:
+    case SnapshotStatus.policy:
+    case SnapshotStatus.temporal:
+    case SnapshotStatus.phase:
+        return ReceiptStatus.shape;
+    default:
+        return ReceiptStatus.shape;
+    }
+}
+
+/// Every occupied slot verifies both the intent commitment and receipt chain.
 ReceiptStatus validateReceiptPage(const(ubyte)[] page, ref const ReceiptContext context,
         ref ReceiptHead output) @system nothrow @nogc
 {
@@ -131,12 +161,16 @@ ReceiptStatus validateReceiptPage(const(ubyte)[] page, ref const ReceiptContext 
     {
         const size_t offset = receiptHeaderBytes + i * receiptBytes;
         auto record = page[offset .. offset + receiptBytes];
-        Journal journal;
-        if (decodeJournal(record[0 .. journalBytes], journal) != StateStatus.ok)
-            return ReceiptStatus.shape;
+        ActionState action;
+        const loaded = authenticateActionRecord(record[0 .. actionRecordBytes], context.program, action);
+        if (loaded != SnapshotStatus.ok)
+            return recordError(loaded);
+        ref const Journal journal = action.journal;
         if (journal.phase != Phase.terminal || journal.sequence != i + 1)
             return ReceiptStatus.sequence;
         if (!equalBytes(journal.agent[], context.agent[]))
+            return ReceiptStatus.binding;
+        if (!keyEquals(action.snapshot, SnapshotKey.journal, context.journal[]))
             return ReceiptStatus.binding;
         if (journal.spent > ulong.max - head.spent)
             return ReceiptStatus.shape;
@@ -144,12 +178,13 @@ ReceiptStatus validateReceiptPage(const(ubyte)[] page, ref const ReceiptContext 
             return ReceiptStatus.shape;
         head.spent += journal.spent;
         head.earned += journal.received;
-        if (!equalBytes(record[journalBytes .. journalBytes + 32], previous[]))
+        if (!equalBytes(record[actionRecordBytes .. actionRecordBytes + 32], previous[]))
             return ReceiptStatus.hash;
+        ReceiptBody body = ReceiptBody(record[0 .. actionRecordBytes], previous[]);
         ubyte[32] digest;
-        if (!receiptHash(context, i, record, digest))
+        if (!receiptHash(context, i, body, digest))
             return ReceiptStatus.hash;
-        if (!equalBytes(record[journalBytes + 32 .. $], digest[]))
+        if (!equalBytes(record[actionRecordBytes + 32 .. $], digest[]))
             return ReceiptStatus.hash;
         previous = digest;
     }
@@ -159,45 +194,38 @@ ReceiptStatus validateReceiptPage(const(ubyte)[] page, ref const ReceiptContext 
     return ReceiptStatus.ok;
 }
 
-/// All validation and hashing precede the interpreter's account writes.
-ReceiptStatus stageReceiptAppend(const(ubyte)[] page, ref const ReceiptContext context,
-        ref const Journal journal, ref ReceiptAppend output) @system nothrow @nogc
-{
-    output = ReceiptAppend.init;
-    ReceiptHead head;
-    const status = validateReceiptPage(page, context, head);
-    if (status != ReceiptStatus.ok)
-        return status;
-    return stageValidatedAppend(context, head, journal, output);
-}
-
-/// Internal fast path: head must be the result of validateReceiptPage for this
-/// exact context, with no intervening external effect or account mutation.
-/// The account interpreter holds that observation across only Clock/SHA syscalls.
+/// Internal staging: head came from validateReceiptPage, and record came from a
+/// successful authenticateActionRecord under the same program. Neither backing account
+/// may change or undergo external CPI between those observations and commit.
 package(aea) ReceiptStatus stageValidatedAppend(ref const ReceiptContext context,
-        ref const ReceiptHead head, ref const Journal journal, ref ReceiptAppend output)
+        ref const ReceiptHead head, const(ubyte)[] record, ref ReceiptAppend output)
 @system nothrow @nogc
 {
     output = ReceiptAppend.init;
     if (head.count >= receiptCapacity)
         return ReceiptStatus.capacity;
+    if (record.length != actionRecordBytes)
+        return ReceiptStatus.shape;
+    Journal journal;
+    if (decodeJournal(record[headerBytes .. actionSnapshotOffset], journal) != StateStatus.ok)
+        return ReceiptStatus.shape;
     if (journal.phase != Phase.terminal || journal.sequence != head.count + 1)
         return ReceiptStatus.sequence;
     if (!equalBytes(journal.agent[], context.agent[]))
         return ReceiptStatus.binding;
+    if (!equalBytes(record[actionSnapshotOffset + 80 .. actionSnapshotOffset + 112], context.journal[]))
+        return ReceiptStatus.binding;
     ReceiptAppend staged;
-    if (encodeJournal(journal, staged.receipt[0 .. journalBytes]) != StateStatus.ok)
-        return ReceiptStatus.shape;
-    copyBytes(head.root[], staged.receipt[journalBytes .. journalBytes + 32]);
-    ubyte[32] digest;
-    if (!receiptHash(context, head.count, staged.receipt[], digest))
+    staged.record = record;
+    staged.previous = head.root;
+    ReceiptBody body = ReceiptBody(record, head.root[]);
+    if (!receiptHash(context, head.count, body, staged.digest))
         return ReceiptStatus.hash;
-    copyBytes(digest[], staged.receipt[journalBytes + 32 .. $]);
     initialReceiptHeader(context.agent, staged.header);
     put64(staged.header[], 20, head.count + 2);
     put64(staged.header[], 64, head.count + 1);
     put64(staged.header[], 72, head.count + 1);
-    copyBytes(digest[], staged.header[80 .. 112]);
+    copyBytes(staged.digest[], staged.header[80 .. 112]);
     staged.offset = receiptHeaderBytes + cast(size_t) head.count * receiptBytes;
     output = staged;
     return ReceiptStatus.ok;

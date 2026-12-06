@@ -126,9 +126,13 @@ MUST be rejected until explicitly supported by migration.
 
 Initial *proposed* allocation ceilings, subject to measured compute/rent gates:
 AgentCore 4 KiB; Policy 4 KiB; ActionJournal 8 KiB; capability/fact/provider pages
-8 KiB each; receipt pages 64-byte header plus sixteen 512-byte receipt slots.
-Records MUST use fixed bounds and a separately calculated rent reserve. These
-sizes are design targets, not measured deployable layouts.
+8 KiB each. The implemented bounded profile uses a 352-byte Core, 1,440-byte action
+record and a 9,136-byte receipt page: a 112-byte header plus six 1,504-byte slots.
+Each slot retains the full action record and two chain digests. Larger evidence
+and page rotation require separately funded, bounded storage.
+Records MUST use fixed bounds and a separately calculated rent reserve.
+Broader account ceilings remain design targets; the bounded layouts have D-VM
+coverage but no actual-bank cost or deployment proof.
 
 The journal MUST contain enough execution data that Act does not need a separate
 capability page or receipt page. A completed journal MUST be appended to durable
@@ -478,8 +482,9 @@ required preconditions, and any deadline-sensitive acceptance state.
 
 The implemented [snapshot profile](SNAPSHOTS.md) defines 1,088 canonical bytes,
 four ordered account bindings, 256 instruction bytes, intent/action hashes and
-a 1,440-byte full-record codec. Its tested pure admission and restart checks do
-not replace authenticated capability admission or actual account integration.
+a 1,440-byte full-record codec integrated with creation, maintenance and archival.
+Its tested pure admission and restart checks do not replace authenticated
+capability admission or actual-bank execution proof.
 The current public harness still rejects PrepareAction and ExecuteAction.
 
 The purse contains no other job's funds, token approvals, owned assets, or reusable

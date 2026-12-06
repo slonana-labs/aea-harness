@@ -37,7 +37,8 @@ direct primitive calls are reserved for internal construction and regression tes
 
 The [account interpreter](PERSISTENCE.md) derives authority, cash and time from
 initialized runtime accounts, interprets supported maintenance/admin plans and
-appends terminal metadata receipts. The [creation handler](CREATION.md) produces
+appends complete terminal action records, retaining their executable snapshots.
+The [creation handler](CREATION.md) produces
 four bounded `provisionAccount` effects from authenticated rent, address and balance
 observations. Its interpreter stages records, executes System CPIs and checks each
 postimage before committing headers. Maintenance rejects provisioning effects.
@@ -53,7 +54,11 @@ after selecting a successful plan.
 them at binding boundaries. Their accessors retain explicit bounds even if backing
 bytes change. Durable-record encoding stages source bytes before writing, including
 when input and output overlap. Slice getters use output parameters, and grouped
-load results keep SBF calls within the backend's register limit.
+load results keep SBF calls within the backend's register limit. Maintenance
+reuses validated observations only within one invocation, with unchanged backing
+bytes and no intervening external CPI. The receipt append borrows the terminal
+record until commit, where it must be copied before the journal is overwritten.
+Public codec boundaries still validate their inputs independently.
 
 | Value | Meaning | Enforced boundary |
 |---|---|---|
