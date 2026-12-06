@@ -215,17 +215,17 @@ wire vectors, truncations and reserved bytes, rejection without writes, restart
 between phases, replay, deadline boundaries, owner pause, resource recovery,
 receipt exhaustion, counter overflow, all byte-valued mode/phase/outcome tags and
 a grid of cash/locked-capital boundaries. The [Slonad tests](../tests/slonad_test.d)
-add 5,258 checks for composition, default errors, unknown commands, authority
+add 70,794 checks for composition, default errors, unknown commands, authority
 requirements, ordered effects and input preservation.
 
 The [compiled expected-state checks](../tools/host/state_checks.d) independently
 construct expected serialized poststates without importing the production module.
-They execute 2,100 SBF cases across zero and `0xa5` stack fill, including every
+They execute 2,612 SBF cases across zero and `0xa5` stack fill, including every
 unknown mode/phase/outcome byte, and reload returned bytes between lifecycle
 steps. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 25,124 instructions in the D test interpreter, not chain CU.
+The observed maximum is 26,321 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

@@ -34,6 +34,28 @@ ulong run(ubyte[] code)
 
 int main()
 {
+    // Signed and unsigned branches must disagree at the sign boundary. Check
+    // both register and immediate forms against explicit expected outcomes.
+    foreach (pair; [
+            [0x15, 0], [0x25, 1], [0x35, 1], [0x45, 1], [0x55, 1],
+            [0x65, 0], [0x75, 0], [0xa5, 0], [0xb5, 0], [0xc5, 1], [0xd5, 1]
+        ])
+        foreach (registerOperand; [false, true])
+        {
+            const opcode = cast(ubyte)(pair[0] | (registerOperand ? 8 : 0));
+            auto branch = ins(0xb7, 1, 0, 0, -1) ~ ins(0xb7, 2, 0, 0, 1)
+                ~ ins(opcode, 1, registerOperand ? 2 : 0, 1, registerOperand ? 0 : 1)
+                ~ ins(0xb7, 0, 0, 0, 1);
+            assert(run(branch) == (pair[1] ? 0 : 1), "signed/unsigned branch semantics");
+        }
+    foreach (width; [0, 8, 15, 17, 31, 33, 63, 65])
+        assertThrown!Exception(run(ins(0xdc, 0, 0, 0, width)));
+    foreach (offset; [size_t.max, 9UL])
+    {
+        auto buffer = new ubyte[8];
+        assertThrown!Exception(readLE(buffer, offset, 1));
+        assertThrown!Exception(writeLE(buffer, offset, 0, 1));
+    }
     assert(run(ins(0xb4, 0, 0, 0, -1)) == uint.max); // MOV32 zero extends
     assert(run(ins(0x04, 0, 0, 0, -1)) == ulong.max); // ADD32 sign extends on v0
     assert(run(ins(0x14, 0, 0, 0, 1)) == ulong.max);

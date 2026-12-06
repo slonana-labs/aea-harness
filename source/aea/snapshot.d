@@ -122,10 +122,17 @@ public:
         return read64(wire, 464 + cast(size_t) field * 8);
     }
 
+    private bool containsAccount(size_t index) const
+    {
+        if (!valid())
+            return false;
+        return index < snapshotAccounts && index < count();
+    }
+
     void accountKey(size_t index, ref const(ubyte)[] output) const
     {
         output = null;
-        if (!valid() || index >= snapshotAccounts || index >= count())
+        if (!containsAccount(index))
             return;
         const size_t at = 536 + index * 72;
         output = wire[at .. at + 32];
@@ -134,7 +141,7 @@ public:
     void accountOwner(size_t index, ref const(ubyte)[] output) const
     {
         output = null;
-        if (!valid() || index >= snapshotAccounts || index >= count())
+        if (!containsAccount(index))
             return;
         const size_t at = 568 + index * 72;
         output = wire[at .. at + 32];
@@ -142,7 +149,7 @@ public:
 
     ubyte accountFlags(size_t index) const
     {
-        if (!valid() || index >= snapshotAccounts || index >= count())
+        if (!containsAccount(index))
             return 0;
         return wire[600 + index * 72];
     }

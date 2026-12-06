@@ -113,7 +113,10 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
         }
         if (!available(bytes, at, 88))
             return DecodeStatus.truncated;
-        if (bytes[at + 1] > 1 || bytes[at + 2] > 1 || bytes[at + 3] > 1 || !zero(bytes, at + 4, 4))
+        foreach (size_t flag; 1 .. 4)
+            if (bytes[at + flag] > 1)
+                return DecodeStatus.malformed;
+        if (!zero(bytes, at + 4, 4))
             return DecodeStatus.malformed;
         const ulong length = read64(bytes, at + 80);
         if (length > maxAccountData)

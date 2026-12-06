@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "d62d8a2693a66c5126bf6c16229806f7cce06337e6c665b1b138db98bf34d015",
+    "artifactSha256": "d4ab1dd430cf2696d00c7442afcd16ca31f5c51b47e2cf7523c8734fb64e246d",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,23 +13,23 @@
         "probes\/protocol_entry.d"
     ],
     "inspection": {
-        "bytes": 52208,
+        "bytes": 52224,
         "imports": [
             "sol_set_return_data"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 45968
+        "textBytes": 45984
     },
     "profile": "protocol probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
-        "probes\/protocol_entry.d": "5f5f2722638f964a25cab61bc51f553e2d326b3bcfe95b6c2791f7f7be1329b5",
+        "probes\/protocol_entry.d": "da063c77a476e7055dccf66a265ae28cdbbdd5ded48b228b1281c2bde1dcc443",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
-        "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
-        "source\/aea\/protocol.d": "fda209fc4bf5c5a287cae4a73be22882286731362fcd8d5a84b41d6d0c73f131",
+        "source\/aea\/loader.d": "dc80cd9babce1d3ab75f1246476bfc5f55e0e11d8211bed679497bdfc2084007",
+        "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "tools\/aea.d": "be9f47af895e253972026520dde5f86559931e5b782d20f5a64ea8dc36ca8cf9",
-        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
+        "tools\/aea.d": "97dfd2710713fc8c84267a49650acb1c344a855b4e4e0bb873311eecf2d9cdf9",
+        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

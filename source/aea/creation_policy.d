@@ -28,17 +28,27 @@ struct CreationInput
     ulong[4] balances;
 }
 
+package(aea) enum CreationRole : ubyte
+{
+    core,
+    action,
+    receipts,
+    treasury,
+}
+
 package(aea) size_t accountSize(size_t role) @safe pure nothrow @nogc
 {
-    switch (role)
+    if (role > CreationRole.treasury)
+        return size_t.max;
+    final switch (cast(CreationRole) role)
     {
-    case 0:
+    case CreationRole.core:
         return coreBytes;
-    case 1:
+    case CreationRole.action:
         return actionRecordBytes;
-    case 2:
+    case CreationRole.receipts:
         return receiptPageBytes;
-    default:
+    case CreationRole.treasury:
         return 0;
     }
 }
@@ -143,7 +153,7 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
             reject(CreationStatus.rent, output);
             return;
         }
-        if (role == 3)
+        if (role == CreationRole.treasury)
             target = input.treasuryTarget;
         const ulong topUp = input.balances[role] >= target ? 0 : target - input.balances[role];
         if (topUp > ulong.max - debit)
@@ -160,7 +170,8 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
         return;
     }
     const ulong remaining = input.payerBalance - debit;
-    if (debit != 0 && remaining != 0 && remaining < walletRent)
+    const leavesFundedWallet = debit != 0 && remaining != 0;
+    if (leavesFundedWallet && remaining < walletRent)
     {
         reject(CreationStatus.rent, output);
         return;

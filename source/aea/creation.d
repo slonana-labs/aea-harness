@@ -51,34 +51,34 @@ private void domain(string value)(ref PdaSigner signer) @safe pure nothrow @nogc
 
 private bool derive(size_t role, ref CreationContext context) @system nothrow @nogc
 {
+    if (role > CreationRole.treasury)
+        return false;
     ref PdaSigner signer = context.signers[role];
     signer = PdaSigner.init;
     signer.accountIndex = cast(ubyte) role;
     signer.lengths[1] = 32;
     signer.seeds[1] = context.input.agent;
     signer.count = 2;
-    switch (role)
+    final switch (cast(CreationRole) role)
     {
-    case 0:
+    case CreationRole.core:
         domain!"aea-h2-agent"(signer);
         signer.seeds[1] = context.input.origin;
         signer.lengths[2] = 8;
         put64(signer.seeds[2][], 0, context.input.nonce);
         signer.count = 3;
         break;
-    case 1:
+    case CreationRole.action:
         domain!"aea-h2-action"(signer);
         break;
-    case 2:
+    case CreationRole.receipts:
         domain!"aea-h2-log"(signer);
         signer.lengths[2] = 8; // page zero, explicit LE64
         signer.count = 3;
         break;
-    case 3:
+    case CreationRole.treasury:
         domain!"aea-h2-vault"(signer);
         break;
-    default:
-        return false;
     }
     SolSeed[4] seeds;
     foreach (size_t i; 0 .. signer.count)
@@ -320,7 +320,7 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
             if (status != 0)
                 return status;
         }
-        if (i == 3)
+        if (i == CreationRole.treasury)
             continue; // Treasury stays System-owned with zero data.
         call.op = SystemOp.allocate;
         auto status = executeSystem(bytes, context, call, progress);

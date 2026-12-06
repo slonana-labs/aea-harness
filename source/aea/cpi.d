@@ -124,36 +124,41 @@ private bool nativeProgram(ref const ubyte[32] key) @safe pure nothrow @nogc
     return systemDiff == 0 || timerDiff == 0 || oracleDiff == 0;
 }
 
+private CpiStatus validateTarget(const(ubyte)[] bytes, ref const Frame frame,
+        ref const CpiRequest request) @safe pure nothrow @nogc
+{
+    if (request.targetIndex == nativeTarget)
+        return nativeProgram(request.targetKey) ? CpiStatus.ok : CpiStatus.target;
+    Binding target;
+    target.index = request.targetIndex;
+    target.key = request.targetKey;
+    target.owner = request.targetOwner;
+    target.executable = true;
+    if (checkBinding(bytes, frame, target) != DecodeStatus.ok)
+        return CpiStatus.target;
+    return frame.accounts[target.index].writable ? CpiStatus.target : CpiStatus.ok;
+}
+
 CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref const CpiRequest request,
         ref Frame output) @safe pure nothrow @nogc
 {
     output = Frame.init;
-    if (request.count > maxAccounts || request.signerCount > maxPdaSigners || request.data.length > maxInstruction)
+    if (request.count > maxAccounts || request.signerCount > maxPdaSigners)
+        return CpiStatus.invalid;
+    if (request.data.length > maxInstruction)
         return CpiStatus.invalid;
     Frame frame;
     if (refreshFrame(bytes, layout, frame) != DecodeStatus.ok)
         return CpiStatus.layout;
-    if (request.targetIndex == nativeTarget)
-    {
-        if (!nativeProgram(request.targetKey))
-            return CpiStatus.target;
-    }
-    else
-    {
-        Binding target;
-        target.index = request.targetIndex;
-        target.key = request.targetKey;
-        target.owner = request.targetOwner;
-        target.executable = true;
-        if (checkBinding(bytes, frame, target) != DecodeStatus.ok)
-            return CpiStatus.target;
-        if (frame.accounts[target.index].writable)
-            return CpiStatus.target;
-    }
+    const targetStatus = validateTarget(bytes, frame, request);
+    if (targetStatus != CpiStatus.ok)
+        return targetStatus;
     foreach (size_t s; 0 .. request.signerCount)
     {
         ref const PdaSigner signer = request.signers[s];
-        if (signer.accountIndex >= frame.count || signer.count == 0 || signer.count > maxPdaSeeds)
+        if (signer.accountIndex >= frame.count)
+            return CpiStatus.seeds;
+        if (signer.count == 0 || signer.count > maxPdaSeeds)
             return CpiStatus.seeds;
         foreach (size_t i; 0 .. signer.count)
             if (signer.lengths[i] > 32)
@@ -182,7 +187,8 @@ CpiStatus preflight(const(ubyte)[] bytes, ref const AccountLayout layout, ref co
         foreach (size_t s; 0 .. request.signerCount)
             if (request.signers[s].accountIndex == binding.index)
                 derivedSigner = true;
-        if (binding.signer && !frame.accounts[binding.index].signer && !derivedSigner)
+        const signerAuthorized = frame.accounts[binding.index].signer || derivedSigner;
+        if (binding.signer && !signerAuthorized)
             return CpiStatus.privilege;
         if (binding.writable && !frame.accounts[binding.index].writable)
             return CpiStatus.privilege;

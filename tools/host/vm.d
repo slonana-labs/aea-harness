@@ -54,6 +54,64 @@ private ulong aluResult(ulong value, bool wide, ubyte operation) pure nothrow @s
     }
 }
 
+private bool contains(ulong base, size_t length, ulong address, size_t size)
+pure nothrow @safe @nogc
+{
+    if (address < base)
+        return false;
+    const offset = address - base;
+    if (offset > length)
+        return false;
+    return size <= length - offset;
+}
+
+private bool endianWidth(int width) pure nothrow @safe @nogc
+{
+    switch (width)
+    {
+    case 16:
+    case 32:
+    case 64:
+        return true;
+    default:
+        return false;
+    }
+}
+
+private bool takeJump(ubyte opcode, ulong left, ulong right) pure @safe
+{
+    switch (opcode & 0xf0)
+    {
+    case 0x00:
+        enforce(opcode == 0x05, "invalid unconditional jump");
+        return true;
+    case 0x10:
+        return left == right;
+    case 0x20:
+        return left > right;
+    case 0x30:
+        return left >= right;
+    case 0x40:
+        return (left & right) != 0;
+    case 0x50:
+        return left != right;
+    case 0x60:
+        return cast(long) left > cast(long) right;
+    case 0x70:
+        return cast(long) left >= cast(long) right;
+    case 0xa0:
+        return left < right;
+    case 0xb0:
+        return left <= right;
+    case 0xc0:
+        return cast(long) left < cast(long) right;
+    case 0xd0:
+        return cast(long) left <= cast(long) right;
+    default:
+        throw new Exception("unsupported jump opcode");
+    }
+}
+
 VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte fill,
         ulong budget = 200_000, SyscallHook hook = null)
 {
@@ -68,7 +126,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
     VmResult result;
     ubyte[] range(ulong address, size_t size, bool store)
     {
-        if (address >= inputBase && address - inputBase <= data.length && size <= data.length - (address - inputBase))
+        if (contains(inputBase, data.length, address, size))
         {
             enforce(!store || writable, "write to readonly input");
             return data[cast(size_t)(address - inputBase) .. cast(size_t)(address - inputBase) + size];
@@ -85,7 +143,8 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
 
     void target(size_t pc)
     {
-        enforce(pc < code.length && pc % 8 == 0 && image.starts[pc / 8], "invalid instruction target");
+        enforce(pc < code.length && pc % 8 == 0, "instruction target outside code or unaligned");
+        enforce(image.starts[pc / 8], "instruction target is a continuation");
     }
 
     size_t pc = image.entry;
@@ -181,7 +240,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
                             b & 31));
                     break;
                 case 0xd0:
-                    enforce(!wide && (imm == 16 || imm == 32 || imm == 64), "invalid endian conversion");
+                    enforce(!wide && endianWidth(imm), "invalid endian conversion");
                     value = r[dst];
                     if (op & 8)
                     {
@@ -246,50 +305,7 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
                 else
                 {
                     const a = r[dst], b = (op & 8) ? r[src] : cast(ulong) cast(long) imm;
-                    bool jump;
-                    switch (operation)
-                    {
-                    case 0x00:
-                        enforce(op == 0x05, "invalid unconditional jump");
-                        jump = true;
-                        break;
-                    case 0x10:
-                        jump = a == b;
-                        break;
-                    case 0x20:
-                        jump = a > b;
-                        break;
-                    case 0x30:
-                        jump = a >= b;
-                        break;
-                    case 0x40:
-                        jump = (a & b) != 0;
-                        break;
-                    case 0x50:
-                        jump = a != b;
-                        break;
-                    case 0x60:
-                        jump = cast(long) a > cast(long) b;
-                        break;
-                    case 0x70:
-                        jump = cast(long) a >= cast(long) b;
-                        break;
-                    case 0xa0:
-                        jump = a < b;
-                        break;
-                    case 0xb0:
-                        jump = a <= b;
-                        break;
-                    case 0xc0:
-                        jump = cast(long) a < cast(long) b;
-                        break;
-                    case 0xd0:
-                        jump = cast(long) a <= cast(long) b;
-                        break;
-                    default:
-                        throw new Exception("unsupported jump opcode");
-                    }
-                    if (jump)
+                    if (takeJump(op, a, b))
                         next = cast(size_t)(cast(long) next + cast(long) off * 8);
                 }
                 break;

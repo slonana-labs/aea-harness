@@ -102,11 +102,13 @@ JSONValue cpiChecks()
                 enforce(memory(readLE(seeds, 0, 8), 3, false) == [11, 12, 13]
                         && memory(readLE(seeds, 16, 8), 1, false) == [254], "signer bytes");
                 const account = readLE(infos, 24, 8);
-                enforce(account == inputBase + 96 && readLE(infos, 16, 8) == 7 && readLE(infos, 8,
-                        8) == account - 16, "info pointers/length");
-                enforce(readLE(infos, 32, 8) == account - 48 && infos[48] == 0 && infos[49] == 1, "info owner/flags");
-                enforce(infos[56 + 50] == 1 && infos[56 + 49] == 0 && readLE(infos, 112 + 16, 8) == 9,
-                        "other infos");
+                enforce(account == inputBase + 96, "info data pointer");
+                enforce(readLE(infos, 16, 8) == 7, "info data length");
+                enforce(readLE(infos, 8, 8) == account - 16, "info lamports pointer");
+                enforce(readLE(infos, 32, 8) == account - 48, "info owner pointer");
+                enforce(infos[48] == 0 && infos[49] == 1, "info signer/writable flags");
+                enforce(infos[56 + 50] == 1 && infos[56 + 49] == 0, "target executable/readonly flags");
+                enforce(readLE(infos, 112 + 16, 8) == 9, "other account length");
                 if (mode == 1)
                 {
                     auto destination = memory(account, 19, true);
@@ -119,11 +121,23 @@ JSONValue cpiChecks()
                     memory(inputBase + 16, 1, true)[0] ^= 1;
                 if (mode == 4)
                     memory(inputBase + 10, 1, true)[0] = 0;
-                if (mode == 12 || mode == 13 || mode == 15)
-                    writeLE(memory(account - 8, 8, true), 0, mode == 12 ? 10_247 : mode == 13 ? 10_248 : 0,
-                            8);
-                if (mode == 14)
+                switch (mode)
+                {
+                case 12:
+                    writeLE(memory(account - 8, 8, true), 0, 10_247, 8);
+                    break;
+                case 13:
+                    writeLE(memory(account - 8, 8, true), 0, 10_248, 8);
+                    break;
+                case 14:
                     writeLE(memory(readLE(infos, 112 + 24, 8) - 8, 8, true), 0, 10_249, 8);
+                    break;
+                case 15:
+                    writeLE(memory(account - 8, 8, true), 0, 0, 8);
+                    break;
+                default:
+                    break;
+                }
                 return mode == 2 ? 77 : 0;
             }
 
@@ -133,8 +147,10 @@ JSONValue cpiChecks()
             const wanted = statuses[mode];
             auto result = execute(image, data, true, fill, 200_000, &syscall);
             enforce(result.status == wanted, "CPI probe status");
-            enforce(calls == (mode < 5 || mode >= 12 ? 1 : 0) && derivations == (mode < 7 || mode >= 12
-                    ? 1 : 0), "unexpected syscall reached");
+            const expectedCalls = mode < 5 || mode >= 12 ? 1 : 0;
+            const expectedDerivations = mode < 7 || mode >= 12 ? 1 : 0;
+            enforce(calls == expectedCalls, "unexpected CPI count");
+            enforce(derivations == expectedDerivations, "unexpected PDA derivation count");
             enforce(result.input == expected, "CPI complete input postimage");
             enum size_t[16] lengths = [7, 19, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 10_247, 7, 7, 0];
             const length = lengths[mode];

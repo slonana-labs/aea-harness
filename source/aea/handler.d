@@ -45,6 +45,13 @@ alias Handler(S, I = Instruction) = void function(
         scope ref const S, scope ref const I, ref Result!(Plan!S))
 pure @safe nothrow @nogc;
 
+private enum Changes : ubyte
+{
+    core,
+    coreAndJournal,
+    archive,
+}
+
 private void reject(StateStatus status, ref Result!(Plan!AgentState) output)
 {
     ErrKind kind;
@@ -110,31 +117,29 @@ void agentHandler(scope ref const AgentState state, scope ref const Instruction 
 
     AgentState next = state;
     StateStatus status;
-    bool journalChanged;
-    bool append;
+    Changes changes;
     final switch (instruction.op)
     {
     case Op.prepare:
         status = prepare(next.core, next.journal, instruction.intent, instruction.slot, instruction
                 .cash);
-        journalChanged = true;
+        changes = Changes.coreAndJournal;
         break;
     case Op.complete:
         status = complete(next.core, next.journal, instruction.settlement, instruction.slot);
-        journalChanged = true;
+        changes = Changes.coreAndJournal;
         break;
     case Op.expire:
         status = expire(next.core, next.journal, instruction.slot);
-        journalChanged = true;
+        changes = Changes.coreAndJournal;
         break;
     case Op.recoverExpired:
         status = recoverExpired(next.core, next.journal);
-        journalChanged = true;
+        changes = Changes.coreAndJournal;
         break;
     case Op.archive:
         status = archive(next.core, next.journal);
-        journalChanged = true;
-        append = true;
+        changes = Changes.archive;
         break;
     case Op.setPaused:
         status = setPaused(next.core, instruction.paused);
@@ -159,12 +164,20 @@ void agentHandler(scope ref const AgentState state, scope ref const Instruction 
 
     Plan!AgentState plan;
     pure_(next, plan);
-    if (append)
+    final switch (changes)
+    {
+    case Changes.archive:
         plan.effects[plan.effectCount++] = Fx(FxTag.appendReceipt, state.journal.sequence,
                 state.core.archivedSequence);
-    if (journalChanged)
+        goto case Changes.coreAndJournal;
+    case Changes.coreAndJournal:
         plan.effects[plan.effectCount++] = Fx(FxTag.persistJournal, next.journal.revision, state
                 .journal.revision);
-    plan.effects[plan.effectCount++] = Fx(FxTag.persistCore, next.core.revision, state.core.revision);
+        goto case Changes.core;
+    case Changes.core:
+        plan.effects[plan.effectCount++] = Fx(FxTag.persistCore, next.core.revision, state.core
+                .revision);
+        break;
+    }
     ok(plan, output);
 }

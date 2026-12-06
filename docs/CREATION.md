@@ -215,7 +215,7 @@ validate the fixture addresses; they do not establish that an actual bank accept
 a harness-signed CPI. [Execution evidence](research/creation-execution.json) and
 [the harness build](research/harness-build.json) bind results to source hashes.
 The current suite has 293 pure checks and 136 compiled executions. The largest
-creation run uses 291,612 D-VM instructions under a separate 1,000,000-instruction
+creation run uses 295,881 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 

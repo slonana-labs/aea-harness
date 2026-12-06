@@ -1,6 +1,6 @@
 {
-    "artifactSha256": "d62d8a2693a66c5126bf6c16229806f7cce06337e6c665b1b138db98bf34d015",
-    "capturedAt": "2026-12-06T05:05:39.649912Z",
+    "artifactSha256": "d4ab1dd430cf2696d00c7442afcd16ca31f5c51b47e2cf7523c8734fb64e246d",
+    "capturedAt": "2026-12-06T05:23:32.8302539Z",
     "cpiExecution": false,
     "fixtureSha256": "36574100fe29536e82a8221d1f7ba4b683c114d5f4ab6a0b80e3d72856a87da6",
     "fixtures": 243,
@@ -8,7 +8,7 @@
     "input_postimage_checked": true,
     "jitExecution": false,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 24945,
+    "maximum_vm_instructions": 24954,
     "modes": [
         "interpreter"
     ],
@@ -16,9 +16,9 @@
     "runs": 486,
     "runtime": "D bounded SBF v0 test interpreter; not Slonana's runtime",
     "sourceDigests": {
-        "tools\/aea.d": "be9f47af895e253972026520dde5f86559931e5b782d20f5a64ea8dc36ca8cf9",
-        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
-        "tools\/host\/vm.d": "b02c19bf7eea846cd13b682317ee89d6651df75733448e73aab3db06e9eeecee"
+        "tools\/aea.d": "97dfd2710713fc8c84267a49650acb1c344a855b4e4e0bb873311eecf2d9cdf9",
+        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
+        "tools\/host\/vm.d": "f20215d7538877871a12dd3004de1a5ad7f89eaf27954cb4c48e5a8022024ef6"
     },
     "stack_fill": [
         0,

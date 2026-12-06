@@ -171,6 +171,9 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Implement const-input Slonad handlers, total result matching, bounded ordered
   effect plans and composition laws; match phase/outcome/command variants explicitly.
 - [x] Enforce pinned D formatting and lint across source, probes, tests and tooling.
+- [x] Bound function complexity across all D modules; match lifecycle permissions,
+  creation roles and persistence effect order explicitly, with separate arithmetic
+  and account-boundary checks.
 - [x] Bind supported maintenance/admin handlers to initialized accounts, runtime
   clock, treasury observations and the exact administrative signer; stage writes
   and append hash-linked complete terminal records with full postimage tests.

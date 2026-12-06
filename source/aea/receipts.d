@@ -88,10 +88,9 @@ private ReceiptStatus readHead(const(ubyte)[] page, ref const ReceiptContext con
     output = ReceiptHead.init;
     if (page.length != receiptPageBytes)
         return ReceiptStatus.shape;
-    if (allZero(context.agent[]) || allZero(context.page[]) || allZero(context.program[]))
-        return ReceiptStatus.binding;
-    if (allZero(context.journal[]))
-        return ReceiptStatus.binding;
+    static foreach (name; ["agent", "page", "program", "journal"])
+        if (allZero(__traits(getMember, context, name)[]))
+            return ReceiptStatus.binding;
     const count = read64(page, 64);
     if (count > receiptCapacity)
         return ReceiptStatus.capacity;

@@ -97,9 +97,49 @@ AgentState initial()
     return state;
 }
 
-int main()
+private size_t effectBoundaries()
 {
     size_t checks;
+    foreach (firstCount; 0 .. 256)
+        foreach (secondCount; 0 .. 256)
+        {
+            Plan!Counter first, second;
+            first.state.value = 7;
+            second.state.value = 9;
+            first.effectCount = cast(ubyte) firstCount;
+            second.effectCount = cast(ubyte) secondCount;
+            foreach (size_t i; 0 .. maxEffects)
+            {
+                first.effects[i] = Fx(FxTag.persistCore, i, 7);
+                second.effects[i] = Fx(FxTag.appendReceipt, i, 9);
+            }
+            const beforeFirst = first;
+            const beforeSecond = second;
+            Result!(Plan!Counter) result;
+            ok(first, result); // A failed operation must also replace an old success.
+            concatenate(first, second, result);
+            const accepted = result.match!((SlonError error) {
+                assert(error.kind == ErrKind.capacity);
+                return false;
+            }, (ref const Plan!Counter plan) {
+                assert(plan.state == second.state);
+                assert(plan.effectCount == firstCount + secondCount);
+                foreach (size_t i; 0 .. firstCount)
+                    assert(plan.effects[i] == first.effects[i]);
+                foreach (size_t i; 0 .. secondCount)
+                    assert(plan.effects[firstCount + i] == second.effects[i]);
+                return true;
+            });
+            assert(accepted == (firstCount + secondCount <= maxEffects));
+            assert(first == beforeFirst && second == beforeSecond);
+            checks++;
+        }
+    return checks;
+}
+
+int main()
+{
+    size_t checks = effectBoundaries();
     Result!ulong uninitialized;
     assert(uninitialized.match!((SlonError e) => e.detail != 0,
             (ref const ulong _) => false), "default result must fail closed");

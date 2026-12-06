@@ -182,6 +182,30 @@ JSONValue stateChecks()
         u64(next, 128, 25);
         u64(next, 136, 40);
         next[240 .. 272] = 9;
+        // Completion permissions are exhaustive, including every malformed tag.
+        // Each success is compared with independent terminal record bytes.
+        foreach (mode; 0 .. 256)
+        {
+            auto observed = c.dup;
+            observed[208] = cast(ubyte) mode;
+            switch (mode)
+            {
+            case 0:
+                check(2, 110, 200, observed, j, settlement(), 506, null);
+                break;
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+                auto terminal = desired.dup;
+                terminal[208] = cast(ubyte) mode;
+                check(2, 110, 200, observed, j, settlement(), 0, terminal ~ next);
+                break;
+            default:
+                check(2, 110, 200, observed, j, settlement(), 502, null);
+                break;
+            }
+        }
         loaded = check(2, 110, 200, c, j, settlement(), 0, desired ~ next);
         c = loaded[0 .. 352].dup;
         j = loaded[352 .. $].dup;

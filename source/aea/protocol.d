@@ -46,7 +46,14 @@ private struct Reader
     bool ok = true;
     bool take(size_t n, ref size_t offset)
     {
-        if (!ok || at > bytes.length || n > bytes.length - at)
+        if (!ok)
+            return false;
+        if (at > bytes.length)
+        {
+            ok = false;
+            return false;
+        }
+        if (n > bytes.length - at)
         {
             ok = false;
             return false;
@@ -242,9 +249,9 @@ WireStatus encodeOracle(ref const OracleRequest r, ubyte[] output, ref size_t wr
     const size_t size = 68 + r.url.length + r.post.length + r.path.length;
     if (output.length < size)
         return WireStatus.shortOutput;
-    if (overlaps(output[0 .. size], r.url) || overlaps(output[0 .. size], r.post) || overlaps(output[0 .. size],
-            r.path))
-        return WireStatus.overlap;
+    static foreach (name; ["url", "post", "path"])
+        if (overlaps(output[0 .. size], __traits(getMember, r, name)))
+            return WireStatus.overlap;
     output[0] = 0;
     put(output, 1, r.nonce, 8);
     output[9] = r.method;

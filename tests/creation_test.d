@@ -50,8 +50,12 @@ int main()
                     needed += amount > prefund ? amount - prefund : 0;
                 const bool affordable = needed <= cap && needed <= wallet;
                 bool admitted = affordable;
-                if (affordable && needed != 0 && wallet != needed && wallet - needed < 8960)
-                    admitted = false;
+                if (affordable && needed != 0)
+                {
+                    const remaining = wallet - needed;
+                    if (remaining != 0 && remaining < 8960)
+                        admitted = false;
+                }
                 Result!(Plan!AgentState) result;
                 creationHandler(absent, input, result);
                 const accepted = result.match!((SlonError _) => false, (ref const Plan!AgentState plan) {

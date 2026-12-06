@@ -48,7 +48,9 @@ void checkDocs()
         foreach (m; matchAll(content, `\[[^\]\n]+\]\(([^)]+)\)`))
         {
             const target = m[1];
-            if (target.startsWith("https:") || target.startsWith("http:") || target.startsWith("#"))
+            if (target.startsWith("https:") || target.startsWith("http:"))
+                continue;
+            if (target.startsWith("#"))
                 continue;
             const local = target.split("#")[0];
             enforce(exists(buildPath(dirName(file), local)), file ~ ": broken link " ~ target);

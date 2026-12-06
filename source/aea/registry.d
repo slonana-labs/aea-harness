@@ -98,7 +98,9 @@ RegistryStatus decodeRegistryEntry(ref const RegistryAccount account, ref Regist
     if (status != RegistryStatus.ok)
         return status;
     auto data = account.data;
-    if (data.length != registryEntryBytes || data[0] > 1 || data[2] > 23)
+    if (data.length != registryEntryBytes)
+        return RegistryStatus.shape;
+    if (data[0] > 1 || data[2] > 23)
         return RegistryStatus.shape;
     const length = read16(data, 88);
     if (length > 128 || allZero(data[3 .. 35]))
@@ -150,7 +152,9 @@ private RegistryStatus indexCount(ref const RegistryAccount account, ref uint ou
     if (status != RegistryStatus.ok)
         return status;
     const data = account.data;
-    if (data.length < 4 || data.length > maxAccountData || data[0] > 1)
+    if (data.length < 4 || data.length > maxAccountData)
+        return RegistryStatus.shape;
+    if (data[0] > 1)
         return RegistryStatus.shape;
     const count = read16(data, 2);
     const size_t extent = data.length;

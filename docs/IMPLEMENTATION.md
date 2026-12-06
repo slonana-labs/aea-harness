@@ -92,14 +92,14 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 59 D files pass pinned dfmt and D-Scanner checks; malformed-source regression rejects without overwriting input |
+| Formatting and lint | All 59 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 50 without module exclusions; regressions reject malformed source and excessive branching |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
 | State native tests | 27,354 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
-| Slonad native tests | 5,258 checks covering composition laws, error propagation, bounded effects, immutable inputs, authority rejection and unknown commands |
+| Slonad native tests | 70,794 checks covering composition laws, error propagation, all 65,536 effect-count pairs, immutable inputs, authority rejection and unknown commands |
 | Account persistence native tests | 323 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes |
 | Pure creation tests | 293 checks covering prefunding, debit caps, payer remainders, rent arithmetic and reset rejection |
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
@@ -107,18 +107,18 @@ endpoint, but the pinned genesis check remains mandatory.
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
-| State SBF execution | 2,100 runs including independently constructed poststates, serialized reload and every unknown mode/phase/outcome byte |
+| State SBF execution | 2,612 runs including independently constructed poststates, serialized reload, completion permissions for all 256 mode bytes and every unknown phase/outcome byte |
 | Account-backed harness SBF execution | 646 maintenance runs against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
 | Creation SBF execution | 136 runs covering wallet/controller origins, prefunding, CPI failure at each step, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,123 VM instructions |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
-| Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
+| Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 24,945 protocol, 26,024 CPI and 25,124 state VM instructions; not chain CU or cost quotes |
-| Account interpreter execution | Maximum 183,425 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
-| Creation execution | Maximum 291,612 VM instructions and ten System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
+| Largest observed executions | 22,705 aggregate, 24,954 protocol, 26,211 CPI and 26,321 state VM instructions; not chain CU or cost quotes |
+| Account interpreter execution | Maximum 183,495 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
+| Creation execution | Maximum 295,881 VM instructions and ten System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D

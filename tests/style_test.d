@@ -1,7 +1,7 @@
 module style_test;
 
 import std.conv : to;
-import std.file : exists, getcwd, mkdir, readText, rmdirRecurse, tempDir, write;
+import std.file : exists, getcwd, mkdir, readText, remove, rmdirRecurse, tempDir, write;
 import std.path : buildPath;
 import std.process : execute, thisProcessID;
 import std.stdio : writeln;
@@ -23,5 +23,21 @@ void main()
     const result = execute([runner, "format"], workDir: directory);
     assert(result.status != 0 && result.output.canFind("dfmt parse failure"), result.output);
     assert(readText(file) == original, "formatter diagnostics must never overwrite source");
-    writeln("PASS malformed-source formatting rejects without changing bytes");
+    remove(file);
+    write(buildPath(directory, "dscanner.ini"), readText("dscanner.ini"));
+    write(buildPath(directory, ".editorconfig"), readText(".editorconfig"));
+    const crowded = buildPath(directory, "source", "crowded.d");
+    string source = "module crowded;\n\nvoid reject(int value)\n{\n";
+    foreach (i; 0 .. 60)
+        source ~= "    if (value == " ~ to!string(i) ~ ")\n        return;\n";
+    source ~= "}\n";
+    write(crowded, source);
+    const formatted = execute([runner, "format"], workDir: directory);
+    assert(formatted.status != 0 && formatted.output.canFind("Cyclomatic complexity"), formatted
+            .output);
+    const before = readText(crowded);
+    const linted = execute([runner, "lint"], workDir: directory);
+    assert(linted.status != 0 && linted.output.canFind("Cyclomatic complexity"), linted.output);
+    assert(readText(crowded) == before, "lint must not modify source");
+    writeln("PASS malformed-source preservation and function-complexity rejection");
 }

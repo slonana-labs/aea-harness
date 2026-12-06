@@ -59,8 +59,9 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
     if (frame.count != 1)
         return cast(ulong) DecodeStatus.binding;
     ref const AccountView scratch = frame.accounts[0];
-    if (!scratch.writable || scratch.executable || !equalBytes(
-            bytes[scratch.ownerOffset .. scratch.ownerOffset + 32],
+    if (!scratch.writable || scratch.executable)
+        return cast(ulong) DecodeStatus.binding;
+    if (!equalBytes(bytes[scratch.ownerOffset .. scratch.ownerOffset + 32],
             bytes[frame.programOffset .. frame.programOffset + 32]))
         return cast(ulong) DecodeStatus.binding;
     const size_t offset = instruction[1] | (cast(size_t) instruction[2] << 8);

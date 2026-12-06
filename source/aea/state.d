@@ -386,9 +386,11 @@ private StateStatus readHeader(const(ubyte)[] b, ubyte kind, ref ulong revision,
     static foreach (i; 0 .. 8)
         if (b[i] != magic[i])
             return StateStatus.schema;
-    if (b[8] != 1 || b[9] != 0 || b[10] != kind)
+    if (b[8] != 1 || b[9] != 0)
         return StateStatus.schema;
-    if (b[11] != 0 || b[12] != 64 || b[13] != 0)
+    if (b[10] != kind || b[11] != 0)
+        return StateStatus.schema;
+    if (b[12] != 64 || b[13] != 0)
         return StateStatus.schema;
     if (!allZero(b[14 .. 16]) || !allZero(b[60 .. 64]))
         return StateStatus.schema;
@@ -577,9 +579,52 @@ private StateStatus rollWindow(ref Core c, ulong slot)
 
 ulong freeCash(ref const Core c, ulong observedCash)
 {
-    if (observedCash < c.reserveFloor || observedCash - c.reserveFloor < c.reserved)
+    if (observedCash < c.reserveFloor)
+        return 0;
+    if (observedCash - c.reserveFloor < c.reserved)
         return 0;
     return observedCash - c.reserveFloor - c.reserved;
+}
+
+private bool withinMandate(ref const Core core, ref const Intent intent, ulong slot)
+{
+    if (slot > core.lastAdmission)
+        return false;
+    if (intent.earliestSlot < slot)
+        return false;
+    if (intent.deadlineSlot < intent.earliestSlot)
+        return false;
+    return intent.deadlineSlot <= core.mandateEnd;
+}
+
+private bool affordable(ref const Core core, ref const Intent intent, ulong exposure, ulong cash)
+{
+    if (cash < core.reserveFloor)
+        return false;
+    if (exposure > core.actionCap)
+        return false;
+    if (intent.maximumDebit > core.windowCap - core.windowSpent)
+        return false;
+    return exposure <= freeCash(core, cash);
+}
+
+/// Completion remains possible while conserving, hibernating or winding down.
+/// Those modes stop new work, but must not strand already admitted resources.
+private bool permitsCompletion(Mode mode)
+{
+    if (mode > Mode.closed)
+        return false;
+    final switch (mode)
+    {
+    case Mode.paused:
+    case Mode.closed:
+        return false;
+    case Mode.active:
+    case Mode.conserve:
+    case Mode.hibernate:
+    case Mode.windDown:
+        return true;
+    }
 }
 /// All transitions leave both inputs unchanged on error. Observations must be
 /// bound to authenticated accounts/clock by the program. No transition moves funds.
@@ -594,8 +639,7 @@ package(aea) StateStatus prepare(ref Core core, ref Journal journal, ref const I
         return StateStatus.paused;
     if (intent.sequence != core.nextSequence || intent.policyEpoch != core.policyEpoch)
         return StateStatus.stale;
-    if (slot > core.lastAdmission || intent.earliestSlot < slot
-            || intent.deadlineSlot < intent.earliestSlot || intent.deadlineSlot > core.mandateEnd)
+    if (!withinMandate(core, intent, slot))
         return StateStatus.deadline;
     if (allZero(intent.commitment[]) || allZero(intent.capability[]))
         return StateStatus.invalid;
@@ -611,8 +655,7 @@ package(aea) StateStatus prepare(ref Core core, ref Journal journal, ref const I
     ulong exposure;
     if (!add(intent.maximumDebit, intent.maximumLocked, exposure))
         return StateStatus.overflow;
-    if (observedCash < c.reserveFloor || exposure > c.actionCap
-            || intent.maximumDebit > c.windowCap - c.windowSpent || exposure > freeCash(c, observedCash))
+    if (!affordable(c, intent, exposure, observedCash))
         return StateStatus.budget;
     if (!advance(c, j))
         return StateStatus.overflow;
@@ -644,12 +687,15 @@ package(aea) StateStatus complete(ref Core core, ref Journal journal, ref const 
         return StateStatus.invalid;
     if (core.phase != Phase.prepared)
         return StateStatus.phase;
-    if (core.mode == Mode.paused || core.mode == Mode.closed)
+    if (!permitsCompletion(core.mode))
         return StateStatus.paused;
     if (slot < journal.earliestSlot || slot > journal.deadlineSlot)
         return StateStatus.deadline;
-    if (!settled.resourcesReleased || allZero(settled.commitment[]) || settled.spent > journal
-            .maximumDebit)
+    if (!settled.resourcesReleased)
+        return StateStatus.invalid;
+    if (allZero(settled.commitment[]))
+        return StateStatus.invalid;
+    if (settled.spent > journal.maximumDebit)
         return StateStatus.invalid;
     Core c = core;
     Journal j = journal;
@@ -658,8 +704,11 @@ package(aea) StateStatus complete(ref Core core, ref Journal journal, ref const 
         return status;
     if (settled.spent > c.windowCap - c.windowSpent)
         return StateStatus.budget;
-    if (!add(c.totalSpent, settled.spent, c.totalSpent) || !add(c.totalEarned, settled.received,
-            c.totalEarned) || !advance(c, j))
+    if (!add(c.totalSpent, settled.spent, c.totalSpent))
+        return StateStatus.overflow;
+    if (!add(c.totalEarned, settled.received, c.totalEarned))
+        return StateStatus.overflow;
+    if (!advance(c, j))
         return StateStatus.overflow;
     c.windowSpent += settled.spent;
     c.reserved = 0;
@@ -786,6 +835,36 @@ package(aea) StateStatus configure(ref Core core, ref const Policy policy, ulong
     return StateStatus.ok;
 }
 
+private Mode fundedMode(ref const Core core, ulong cash)
+{
+    if (cash < core.reserveFloor)
+        return Mode.hibernate;
+    if (cash - core.reserveFloor < core.reserved)
+        return Mode.hibernate;
+    return freeCash(core, cash) == 0 ? Mode.conserve : Mode.active;
+}
+
+private Mode economicMode(ref const Core core, ulong slot, ulong cash)
+{
+    const mode = core.mode == Mode.paused ? core.resumeMode : core.mode;
+    if (mode > Mode.closed)
+        return Mode.closed;
+    final switch (mode)
+    {
+    case Mode.paused:
+    case Mode.closed:
+        return Mode.closed;
+    case Mode.windDown:
+        return Mode.windDown;
+    case Mode.active:
+    case Mode.conserve:
+    case Mode.hibernate:
+        if (slot > core.lastAdmission)
+            return Mode.windDown;
+        return fundedMode(core, cash);
+    }
+}
+
 /// Public maintenance may update economic mode, but cannot lift an owner pause.
 /// Crossing last admission is irreversible wind-down; deposits cannot extend it.
 package(aea) StateStatus coordinate(ref Core core, ulong slot, ulong observedCash)
@@ -798,15 +877,7 @@ package(aea) StateStatus coordinate(ref Core core, ulong slot, ulong observedCas
     auto status = rollWindow(c, slot);
     if (status != StateStatus.ok)
         return status;
-    Mode economic = c.mode == Mode.paused ? c.resumeMode : c.mode;
-    if (slot > c.lastAdmission || economic == Mode.windDown)
-        economic = Mode.windDown;
-    else if (observedCash < c.reserveFloor || observedCash - c.reserveFloor < c.reserved)
-        economic = Mode.hibernate;
-    else if (freeCash(c, observedCash) == 0)
-        economic = Mode.conserve;
-    else
-        economic = Mode.active;
+    const economic = economicMode(c, slot, observedCash);
     if (c.mode == Mode.paused)
         c.resumeMode = economic;
     else

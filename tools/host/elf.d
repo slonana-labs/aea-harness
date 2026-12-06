@@ -2,12 +2,14 @@
 module host.elf;
 import std.exception : enforce;
 import std.algorithm : sort, canFind;
-import std.string : indexOf;
+import std.string : indexOf, join;
 import std.conv : to;
 
 ulong readLE(const(ubyte)[] bytes, size_t at, size_t width)
 {
-    enforce(width <= 8 && at <= bytes.length && width <= bytes.length - at, "truncated integer");
+    enforce(width <= 8, "integer width exceeds 64 bits");
+    enforce(at <= bytes.length, "integer offset outside input");
+    enforce(width <= bytes.length - at, "truncated integer");
     ulong result;
     foreach (i; 0 .. width)
         result |= cast(ulong) bytes[at + i] << (8 * i);
@@ -16,7 +18,9 @@ ulong readLE(const(ubyte)[] bytes, size_t at, size_t width)
 
 void writeLE(ubyte[] bytes, size_t at, ulong value, size_t width)
 {
-    enforce(width <= 8 && at <= bytes.length && width <= bytes.length - at, "short write");
+    enforce(width <= 8, "integer width exceeds 64 bits");
+    enforce(at <= bytes.length, "integer offset outside output");
+    enforce(width <= bytes.length - at, "short write");
     foreach (i; 0 .. width)
         bytes[at + i] = cast(ubyte)(value >> (8 * i));
 }
@@ -67,11 +71,13 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
 {
     enforce(bytes.length >= 64 && bytes.length <= 64 * 1024 * 1024, "ELF size");
     enforce(bytes[0 .. 6] == [127, 69, 76, 70, 2, 1], "ELF64 little-endian required");
-    enforce(readLE(bytes, 16, 2) == 3 && readLE(bytes, 18, 2) == 263 && readLE(bytes, 48, 4) == 0,
-            "SBF v0 ET_DYN required");
+    enforce(readLE(bytes, 16, 2) == 3, "ET_DYN required");
+    enforce(readLE(bytes, 18, 2) == 263, "SBF architecture required");
+    enforce(readLE(bytes, 48, 4) == 0, "SBF v0 required");
     const sectionOffset = readLE(bytes, 40, 8), count = readLE(bytes, 60, 2);
-    enforce(count > 0 && readLE(bytes, 58, 2) == 64 && sectionOffset <= bytes.length
-            && count <= (bytes.length - sectionOffset) / 64, "section table");
+    enforce(count > 0 && readLE(bytes, 58, 2) == 64, "section table shape");
+    enforce(sectionOffset <= bytes.length, "section table offset");
+    enforce(count <= (bytes.length - sectionOffset) / 64, "truncated section table");
     ElfImage image;
     image.bytes = bytes.dup;
     foreach (i; 0 .. count)
@@ -89,8 +95,17 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
     {
         s.name = cString(names, cast(size_t) readLE(bytes, cast(size_t) sectionOffset + 64 * i, 4));
         enforce(!(s.type == 8 && s.size), "mutable NOBITS section");
-        enforce(!s.size || !(s.flags & 1) || s.name == ".dynamic" || s.name == ".data.rel.ro",
-                "writable section: " ~ s.name);
+        if (s.size && (s.flags & 1))
+        {
+            switch (s.name)
+            {
+            case ".dynamic":
+            case ".data.rel.ro":
+                break;
+            default:
+                throw new Exception("writable section: " ~ s.name);
+            }
+        }
         if (s.type != 8)
             image.data(s);
         enforce(s.type != 4 || s.size == 0, "RELA relocations unsupported");
@@ -101,23 +116,33 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
     foreach (s; image.sections)
         if (s.type == 11)
         {
-            enforce(s.entrySize == 24 && s.size % 24 == 0 && s.link < count, "dynamic symbols");
+            enforce(s.entrySize == 24 && s.size % 24 == 0, "dynamic symbol shape");
+            enforce(s.link < count, "dynamic symbol string table");
             auto table = image.data(s), strings = image.data(image.sections[s.link]);
             for (size_t p; p < table.length; p += 24)
             {
                 auto name = cString(strings, cast(size_t) readLE(table, p, 4));
                 const section = readLE(table, p + 6, 2);
-                if (name.length && section == 0 && !image.imports.canFind(name))
-                    image.imports ~= name;
-                if (name == "entrypoint" && section && (table[p + 4] & 15) == 2)
-                    entryFound = true;
+                if (name.length && section == 0)
+                {
+                    if (!image.imports.canFind(name))
+                        image.imports ~= name;
+                }
+                if (name == "entrypoint")
+                {
+                    if (section != 0 && (table[p + 4] & 15) == 2)
+                        entryFound = true;
+                }
             }
         }
     image.imports.sort();
     allowed.sort();
-    enforce(image.imports == allowed, "unexpected imports");
+    enforce(image.imports == allowed, "unexpected imports: found [" ~ image.imports.join(
+            ", ")
+            ~ "]; expected [" ~ allowed.join(", ") ~ "]");
     const entryAddress = readLE(bytes, 24, 8);
-    enforce(entryFound && image.text.size && image.text.size % 8 == 0, "entrypoint/text");
+    enforce(entryFound, "entrypoint symbol missing");
+    enforce(image.text.size > 0 && image.text.size % 8 == 0, "text size/alignment");
     enforce(entryAddress >= image.text.address, "entrypoint before text");
     enforce(entryAddress - image.text.address < image.text.size, "entrypoint outside text");
     image.entry = cast(size_t)(entryAddress - image.text.address);
@@ -137,7 +162,8 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
     foreach (s; image.sections)
         if (s.type == 9 && s.size)
         {
-            enforce(s.entrySize == 16 && s.size % 16 == 0 && s.link < count, "relocation table");
+            enforce(s.entrySize == 16 && s.size % 16 == 0, "relocation table shape");
+            enforce(s.link < count, "relocation symbol table");
             auto rel = image.data(s), symbols = image.data(image.sections[s.link]);
             const stringIndex = image.sections[s.link].link;
             enforce(stringIndex < count, "relocation strings");
@@ -146,8 +172,9 @@ ElfImage inspectElf(const(ubyte)[] bytes, string[] allowed = ["sol_set_return_da
             {
                 const address = readLE(rel, p, 8), info = readLE(rel, p + 8, 8), symbol = info >> 32;
                 enforce(cast(uint) info == 10, "unsupported relocation; explicit executable proof required");
-                enforce(address >= image.text.address && address - image.text.address < code.length
-                        && (address - image.text.address) % 8 == 0, "call relocation range");
+                enforce(address >= image.text.address, "call relocation before text");
+                enforce(address - image.text.address < code.length, "call relocation outside text");
+                enforce((address - image.text.address) % 8 == 0, "call relocation alignment");
                 const offset = cast(size_t)(address - image.text.address);
                 enforce(code[offset] == 0x85 && symbol < symbols.length / 24, "call relocation target");
                 enforce(readLE(symbols, cast(size_t) symbol * 24 + 6, 2) == 0, "defined-symbol relocation unsupported");

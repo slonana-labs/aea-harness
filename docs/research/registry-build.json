@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "3a3dc2761969813db6734f68712198d42d18280582ab0840755baf6a150c57d4",
+    "artifactSha256": "227fd15beb564be7e0bc209abc890f238f00311bbee9433565294b6523cda504",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,26 +13,26 @@
         "probes\/registry_entry.d"
     ],
     "inspection": {
-        "bytes": 210120,
+        "bytes": 244208,
         "imports": [
             "sol_set_return_data"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 193256
+        "textBytes": 226464
     },
     "profile": "registry probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
         "probes\/registry_entry.d": "8ddbfd238a1e92b39093e4b3beea9a54dbf165625d5f005885d6bf206579d34d",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
-        "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
-        "source\/aea\/registry.d": "44bc66b7fdea70f007f02b86b3c32a3786d8926d622d54a090b1967933989876",
+        "source\/aea\/loader.d": "dc80cd9babce1d3ab75f1246476bfc5f55e0e11d8211bed679497bdfc2084007",
+        "source\/aea\/registry.d": "64193a7bed7cda8ff6a62f220ca1fca5d35401f737c9cb43382d5e74f1f7b581",
         "source\/aea\/registry_input.d": "56a8d633c42a474a4bfbe25058b4b2b8a36fc1ede9656057f5b83031a6e69c0b",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "89c5767246b149ce6a53297c2698d1831e89dfd035b56d15402125df57107512",
-        "source\/aea\/state.d": "117fd08c7da78812a2282f1b084b72cb954efb56940d79627154f81df38a933d",
-        "tools\/aea.d": "be9f47af895e253972026520dde5f86559931e5b782d20f5a64ea8dc36ca8cf9",
-        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
+        "source\/aea\/slonad.d": "040c0d5f2888fef37d1bd1a4d7a16c95366e4d55d1f052095f76bbad7cd99009",
+        "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
+        "tools\/aea.d": "97dfd2710713fc8c84267a49650acb1c344a855b4e4e0bb873311eecf2d9cdf9",
+        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

@@ -136,8 +136,12 @@ void fmap(alias f, T, U)(scope ref const Result!T input, ref Result!U output)
 /// no next state or partial effect list exposed to the caller.
 void concatenate(S)(scope ref const Plan!S first, scope ref const Plan!S second, ref Result!(Plan!S) output)
 {
-    if (first.effectCount > maxEffects || second.effectCount > maxEffects
-            || second.effectCount > maxEffects - first.effectCount)
+    if (first.effectCount > maxEffects || second.effectCount > maxEffects)
+    {
+        fail(ErrKind.capacity, 509, output);
+        return;
+    }
+    if (second.effectCount > maxEffects - first.effectCount)
     {
         fail(ErrKind.capacity, 509, output);
         return;

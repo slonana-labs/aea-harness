@@ -119,6 +119,10 @@ copies remain appropriate; external mutation belongs exclusively to the interpre
   before subtraction, indexing or slicing; splitting a guard must preserve that order.
 - Keep predicates short. Do not hide a large mixed `&&`/`||` expression behind a
   new function name. Prefer separate rejection rules and exhaustive variant matches.
+- Match lifecycle permissions, creation roles and persistence ordering as closed
+  variants. A receipt append must precede journal persistence; core persistence
+  terminates the effect sequence. Keep arithmetic admission rules separate from
+  mode permissions and from effect execution.
 - Errors must preserve input state. A default result must fail closed, and no
   error arm may expose an inactive value or a partially constructed effect list.
 - Keep unsafe pointer operations inside reviewed loader/CPI boundaries. Host
@@ -155,6 +159,16 @@ formatting and then runs lint. `make check` requires both before testing.
 The wrapper also rejects dfmt's filename-prefixed parser diagnostics when that
 tool returns status zero. A subprocess regression verifies that malformed source
 is reported and remains byte-for-byte unchanged.
+
+D-Scanner enforces a maximum cyclomatic complexity of 50 for every function,
+including host tools, probes and tests, with no module exclusions. Its metric
+counts branching constructs and logical operators; it is a ceiling, not a target
+or a substitute for reviewing short predicates. Split functions by responsibility:
+envelope placement, account refresh, CPI target authentication, receipt accounting
+and lifecycle effect validation each have their own boundary.
+A subprocess regression feeds an excessively branched function through both
+`format` and `lint`, requires a complexity rejection and verifies that `lint`
+preserves the source bytes.
 
 Two noisy lint heuristics are disabled explicitly: undocumented declarations
 (field contracts are documented with their schemas) and could-be-immutable

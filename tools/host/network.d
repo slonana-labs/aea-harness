@@ -49,8 +49,9 @@ JSONValue inspectNetwork(string endpoint)
         const raw = post(endpoint, toJSON(request), client);
         enforce(client.statusLine.code == 200, "HTTP status " ~ to!string(client.statusLine.code));
         auto response = parseJSON(raw);
-        enforce(unsignedNumber(response["id"]) == id && "result" in response.object
-                && !("error" in response.object), "invalid RPC response: " ~ method);
+        enforce(unsignedNumber(response["id"]) == id, "RPC response ID mismatch: " ~ method);
+        enforce("result" in response.object, "RPC result missing: " ~ method);
+        enforce(!("error" in response.object), "RPC returned an error: " ~ method);
         auto observation = parseJSON("{}");
         observation["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
         observation["request"] = request;
@@ -74,11 +75,14 @@ JSONValue inspectNetwork(string endpoint)
     foreach (i, f; features)
     {
         const account = accounts[i];
-        enforce(account["owner"].str == "Feature111111111111111111111111111111111111"
-                && !account["executable"].boolean
-                && account["data"][1].str == "base64", "feature owner/shape: " ~ f[0]);
+        enforce(account["owner"].str == "Feature111111111111111111111111111111111111",
+                "feature owner: " ~ f[0]);
+        enforce(!account["executable"].boolean, "executable feature account: " ~ f[0]);
+        enforce(account["data"][1].str == "base64", "feature encoding: " ~ f[0]);
         auto data = Base64.decode(account["data"][0].str);
-        enforce(data.length == 9 && data[0] == 1 && readLE(data, 1, 8) <= slot, "feature inactive: " ~ f[0]);
+        enforce(data.length == 9, "feature account length: " ~ f[0]);
+        enforce(data[0] == 1, "feature inactive: " ~ f[0]);
+        enforce(readLE(data, 1, 8) <= slot, "feature activation in future: " ~ f[0]);
         auto check = parseJSON("{}");
         check["name"] = f[0];
         check["address"] = f[1];

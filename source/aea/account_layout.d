@@ -45,13 +45,46 @@ DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref Ac
     return DecodeStatus.ok;
 }
 
-/// Refresh mutable lengths at their ORIGINAL positions. A callee can change data
-/// lengths and owners, but cannot move subsequent records or alter caller flags.
-/// This validates structure/identity; application postconditions still decide
-/// whether changed data, owners or balances are acceptable for this operation.
-DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayout layout,
+        size_t index, ref AccountView output)
 {
-    output = Frame.init;
+    ref const AccountView old = layout.original.accounts[index];
+    const at = old.recordOffset;
+    if (old.dataLength > maxAccountData || !fits(bytes, at, 88))
+        return DecodeStatus.malformed;
+    const size_t padding = (8 - old.dataLength % 8) % 8;
+    const size_t allocated = old.dataLength + reallocBytes;
+    if (old.keyOffset != at + 8 || old.ownerOffset != at + 40)
+        return DecodeStatus.malformed;
+    if (old.lamportsOffset != at + 72)
+        return DecodeStatus.malformed;
+    if (old.dataOffset != at + 88 || old.rentOffset != old.dataOffset + allocated + padding)
+        return DecodeStatus.malformed;
+    if (!fits(bytes, old.rentOffset, 8))
+        return DecodeStatus.malformed;
+    if (bytes[at] != 255 || bytes[at + 1] != cast(ubyte) old.signer)
+        return DecodeStatus.binding;
+    if (bytes[at + 2] != cast(ubyte) old.writable || bytes[at + 3] != cast(ubyte) old.executable)
+        return DecodeStatus.binding;
+    if (!equalBytes(bytes[old.keyOffset .. old.keyOffset + 32], layout.keys[index][]))
+        return DecodeStatus.binding;
+    foreach (size_t j; 4 .. 8)
+        if (bytes[at + j] != 0)
+            return DecodeStatus.malformed;
+    foreach (size_t j; 0 .. padding)
+        if (bytes[old.rentOffset - padding + j] != 0)
+            return DecodeStatus.malformed;
+    const ulong length = read64(bytes, at + 80);
+    if (length > maxAccountData || length > allocated)
+        return DecodeStatus.limit;
+    if (!old.writable && length != old.dataLength)
+        return DecodeStatus.binding;
+    output.dataLength = cast(size_t) length;
+    return DecodeStatus.ok;
+}
+
+private DecodeStatus validateEnvelope(const(ubyte)[] bytes, ref const AccountLayout layout)
+{
     ref const Frame original = layout.original;
     if (original.count > maxAccounts || original.instructionLength > maxInstruction)
         return DecodeStatus.limit;
@@ -61,13 +94,29 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
         return DecodeStatus.truncated;
     if (!fits(bytes, original.instructionOffset - 8, 8))
         return DecodeStatus.truncated;
-    if (read64(bytes, 0) != original.count || read64(bytes,
-            original.instructionOffset - 8) != original.instructionLength || !equalBytes(
-            bytes[original.programOffset .. original.programOffset + 32], layout.program[]))
+    if (read64(bytes, 0) != original.count)
+        return DecodeStatus.binding;
+    if (read64(bytes, original.instructionOffset - 8) != original.instructionLength)
+        return DecodeStatus.binding;
+    if (!equalBytes(bytes[original.programOffset .. original.programOffset + 32], layout.program[]))
         return DecodeStatus.binding;
     if (original.programOffset != original.instructionOffset + original.instructionLength
             || original.baseEnd != original.programOffset + 32)
         return DecodeStatus.malformed;
+    return DecodeStatus.ok;
+}
+
+/// Refresh mutable lengths at their ORIGINAL positions. A callee can change data
+/// lengths and owners, but cannot move subsequent records or alter caller flags.
+/// This validates structure/identity; application postconditions still decide
+/// whether changed data, owners or balances are acceptable for this operation.
+DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+{
+    output = Frame.init;
+    ref const Frame original = layout.original;
+    const envelopeStatus = validateEnvelope(bytes, layout);
+    if (envelopeStatus != DecodeStatus.ok)
+        return envelopeStatus;
     Frame frame = original;
     size_t at = 8;
     foreach (size_t i; 0 .. original.count)
@@ -77,8 +126,9 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
             return DecodeStatus.truncated;
         if (old.canonicalIndex != i)
         {
-            if (old.canonicalIndex >= i || bytes[at] >= i
-                    || original.accounts[bytes[at]].canonicalIndex != old.canonicalIndex)
+            if (old.canonicalIndex >= i || bytes[at] >= i)
+                return DecodeStatus.aliasing;
+            if (original.accounts[bytes[at]].canonicalIndex != old.canonicalIndex)
                 return DecodeStatus.aliasing;
             foreach (size_t j; 1 .. 8)
                 if (bytes[at + j] != 0)
@@ -87,41 +137,23 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
             at += 8;
             continue;
         }
-        if (old.dataLength > maxAccountData || old.recordOffset != at || !fits(bytes, at, 88))
+        if (old.recordOffset != at)
             return DecodeStatus.malformed;
-        const size_t padding = (8 - old.dataLength % 8) % 8;
-        const size_t allocated = old.dataLength + reallocBytes;
-        if (old.keyOffset != at + 8 || old.ownerOffset != at + 40 || old.lamportsOffset != at + 72)
-            return DecodeStatus.malformed;
-        if (old.dataOffset != at + 88 || old.rentOffset != old.dataOffset + allocated + padding)
-            return DecodeStatus.malformed;
-        if (!fits(bytes, old.rentOffset, 8))
-            return DecodeStatus.malformed;
-        if (bytes[at] != 255 || bytes[at + 1] != cast(ubyte) old.signer)
-            return DecodeStatus.binding;
-        if (bytes[at + 2] != cast(ubyte) old.writable || bytes[at + 3] != cast(ubyte) old.executable)
-            return DecodeStatus.binding;
-        if (!equalBytes(bytes[old.keyOffset .. old.keyOffset + 32], layout.keys[i][]))
-            return DecodeStatus.binding;
-        foreach (size_t j; 4 .. 8)
-            if (bytes[at + j] != 0)
-                return DecodeStatus.malformed;
-        foreach (size_t j; 0 .. padding)
-            if (bytes[old.rentOffset - padding + j] != 0)
-                return DecodeStatus.malformed;
-        const ulong length = read64(bytes, at + 80);
-        if (length > maxAccountData || length > allocated)
-            return DecodeStatus.limit;
-        if (!old.writable && length != old.dataLength)
-            return DecodeStatus.binding;
-        frame.accounts[i].dataLength = cast(size_t) length;
+        const status = refreshAccount(bytes, layout, i, frame.accounts[i]);
+        if (status != DecodeStatus.ok)
+            return status;
         at = old.rentOffset + 8;
     }
     if (at != original.instructionOffset - 8)
         return DecodeStatus.malformed;
     at = original.baseEnd;
-    if (layout.profile == EnvelopeProfile.slonanaPointers)
+    if (layout.profile > EnvelopeProfile.slonanaPointers)
+        return DecodeStatus.malformed;
+    final switch (layout.profile)
     {
+    case EnvelopeProfile.standard:
+        break;
+    case EnvelopeProfile.slonanaPointers:
         const size_t padding = (8 - at % 8) % 8;
         if (!fits(bytes, at, padding + original.count * 8))
             return DecodeStatus.truncated;
@@ -135,9 +167,8 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
                 return DecodeStatus.malformed;
             at += 8;
         }
+        break;
     }
-    else if (layout.profile != EnvelopeProfile.standard)
-        return DecodeStatus.malformed;
     if (at != bytes.length)
         return DecodeStatus.trailing;
     output = frame;

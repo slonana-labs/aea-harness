@@ -1,19 +1,20 @@
 {
     "abiTestDoubles": true,
-    "artifactSha256": "8b243e597505f1d4bbb80baafec7a690809c9f15b042876e37f44157cd8e5e86",
-    "capturedAt": "2026-12-06T05:05:38.4511495Z",
+    "artifactSha256": "9a2de81dfc2687adb56068b0ef9e318405a564f0130315999a80ef14afe7bc08",
+    "capturedAt": "2026-12-06T05:23:31.6455232Z",
     "inputPostimageChecked": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 26024,
+    "maximum_vm_instructions": 26211,
     "realPdaDerivation": false,
     "runs": 32,
     "sourceDigests": {
         "tests\/account_layout_test.d": "378bd503e167f114465a77c2714ddae63c90a85f1c4b9726b4dbc2d36668f56b",
         "tests\/cpi_test.d": "b8a2595f367ab006922c0e6dc9bdbd567db94ee5dfb54b9e5f63408ba9c926cb",
-        "tools\/aea.d": "be9f47af895e253972026520dde5f86559931e5b782d20f5a64ea8dc36ca8cf9",
-        "tools\/host\/cpi_checks.d": "133072d2f1297846ead305ed0854d43609b86e6feceb5e9fa68029ad942c5e1a",
-        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
-        "tools\/host\/vm.d": "b02c19bf7eea846cd13b682317ee89d6651df75733448e73aab3db06e9eeecee"
+        "tests\/vm_test.d": "f2547167927cfdc673da4a4bef14506f5bbad0d54c965672ccb8f9f0426ba7b0",
+        "tools\/aea.d": "97dfd2710713fc8c84267a49650acb1c344a855b4e4e0bb873311eecf2d9cdf9",
+        "tools\/host\/cpi_checks.d": "05155e708d563f5806e29484a64f7e10e78eb30a3ae652db35fc48fba5fc68b8",
+        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
+        "tools\/host\/vm.d": "f20215d7538877871a12dd3004de1a5ad7f89eaf27954cb4c48e5a8022024ef6"
     },
     "stackFill": [
         0,

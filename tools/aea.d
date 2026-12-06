@@ -164,8 +164,10 @@ void buildSbf(Tools t)
         ];
         run([t.ldc] ~ flags ~ ["-of=" ~ obj]);
         auto bytes = cast(ubyte[]) read(obj);
-        enforce(bytes.length >= 64 && bytes[0 .. 6] == [127, 69, 76, 70, 2, 1] && readLE(bytes, 16,
-                2) == 1 && readLE(bytes, 18, 2) == 247, "unpatched BPF object required");
+        enforce(bytes.length >= 64, "truncated compiler object");
+        enforce(bytes[0 .. 6] == [127, 69, 76, 70, 2, 1], "ELF64 little-endian object required");
+        enforce(readLE(bytes, 16, 2) == 1, "relocatable compiler object required");
+        enforce(readLE(bytes, 18, 2) == 247, "unpatched BPF object required");
         writeLE(bytes, 18, 263, 2);
         write(obj, bytes);
         run([
@@ -279,7 +281,7 @@ void vmChecks(Tools t)
     evidence["artifactSha256"] = fileDigest("build/sbf/cpi_entry.so");
     evidence["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/cpi_checks.d",
-        "tests/account_layout_test.d", "tests/cpi_test.d"
+        "tests/account_layout_test.d", "tests/cpi_test.d", "tests/vm_test.d"
     ]);
     save("build/sbf/cpi-execution.json", evidence);
     writeln(toJSON(evidence, true));
@@ -326,7 +328,7 @@ void vmChecks(Tools t)
     registry["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/registry_checks.d",
         "tools/host/registry_fixtures.d", "tests/registry_test.d", "docs/research/registry-live.json",
-        "tools/host/style.d", "tests/style_test.d"
+        "tools/host/style.d", "tests/style_test.d", "dscanner.ini", ".editorconfig"
     ]);
     save("build/sbf/registry-execution.json", registry);
     writeln(toJSON(registry, true));

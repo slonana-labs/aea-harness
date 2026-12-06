@@ -63,7 +63,7 @@ void unchanged(StateStatus result, StateStatus wanted, ref const Core before, re
     assert(before == after && old == current);
 }
 
-int main()
+private size_t codecChecks()
 {
     size_t cases;
     auto c = initial();
@@ -169,6 +169,14 @@ int main()
     auto extra = golden ~ cast(ubyte) 0;
     assert(decodeCore(extra, decoded) == StateStatus.length);
     cases++;
+    return cases;
+}
+
+int main()
+{
+    size_t cases = codecChecks();
+    auto c = initial();
+    auto j = empty(c);
     auto intent = intention(c);
     auto oldc = c;
     auto oldj = j;
@@ -358,6 +366,16 @@ int main()
         assert(configure(c, bad, 500) != 0 && c == oldc);
         cases++;
     }
+    cases += boundaryChecks(success);
+    writeln("PASS ", cases,
+            " state cases; golden layouts, restart, reservations, deadlines, " ~
+            "archive capacity and budget boundaries");
+    return 0;
+}
+
+private size_t boundaryChecks(ref const Settlement success)
+{
+    size_t cases;
     // Every balance boundary, including maximum u64, uses subtraction before
     // comparison. Locked funds count toward per-action exposure as well as cash.
     foreach (ulong cash; 0 .. 251)
@@ -437,8 +455,5 @@ int main()
         assert(a.windowStart <= ulong.max && ulong.max - a.windowStart < 20);
         cases++;
     }
-    writeln("PASS ", cases,
-            " state cases; golden layouts, restart, reservations, deadlines, " ~
-            "archive capacity and budget boundaries");
-    return 0;
+    return cases;
 }
