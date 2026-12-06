@@ -12,6 +12,18 @@ a mutable business state through a sequence of guard statements and assignments.
 Byte codecs, bounded value constructors and the account interpreter contain the
 necessary storage operations.
 
+Account interpreters follow the same shape one level down. Each check or
+observation is a named step that returns a status, and
+[steps.d](../source/aea/steps.d) composes them: `inOrder` yields the first
+nonzero status, `check` lifts a predicate to a step with a fixed status, and
+`allIndices` and `eachIndex` are the bounded traversals. A step may fill an
+observation destination passed by reference, because the SBF ABI has no
+aggregate returns. A step that needs more than five argument registers becomes a
+nested function that closes over its caller's locals. The
+[worker adapter](../source/aea/worker_job_accounts.d) and its
+[kernel transport](../source/aea/worker_job_transport.d) are written this way.
+Older interpreters still use guard statements and are converted as they are touched.
+
 This follows the handler, `Result`, `Plan`, effect-data and Kleisli composition
 pattern in the [Slonana D book](https://slonana.com/book), especially chapters 1,
 3 and 5. The [book text](https://slonana.com/d-book.md) is identified by the

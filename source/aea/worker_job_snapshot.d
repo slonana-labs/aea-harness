@@ -71,11 +71,15 @@ package(aea) void compileWorkerSnapshot(ref const WorkerContext context,
     workerPut(output[], 844, policy.minimumSlack);
 }
 
-package(aea) bool workerSnapshotBound(ref const WorkerContext context)
+private bool workerProfile(ref const WorkerContext context)
+{
+    return context.snapshot.valid() && context.snapshot.profile() == CallProfile.workerJob;
+}
+
+/// Reads a view that workerProfile has already accepted.
+private bool snapshotCommitments(ref const WorkerContext context)
 {
     ref const SnapshotView view = context.snapshot;
-    if (!view.valid() || view.profile() != CallProfile.workerJob)
-        return false;
     ubyte[32] expected, verifier;
     trustedWorkerKernelHash(expected);
     workerJobVerifier(verifier);
@@ -95,28 +99,38 @@ package(aea) bool workerSnapshotBound(ref const WorkerContext context)
         && view.number(SnapshotNumber.minimumOutput) == context.job.meta.price;
 }
 
+package(aea) bool workerSnapshotBound(ref const WorkerContext context)
+{
+    return workerProfile(context) && snapshotCommitments(context);
+}
+
+/// Economics as the controller signed them at preparation.
+private void offeredEconomics(ref const WorkerContext context, ref WorkerPolicy output)
+{
+    const wire = context.command.wire;
+    output.deadline = workerNumber(wire, 28);
+    output.minimumProfit = workerNumber(wire, 36);
+    output.maximumCost = workerNumber(wire, 44);
+    output.minimumSlack = workerNumber(wire, 52);
+    output.minimumMarginBps = cast(ushort) workerNumber!2(wire, 60);
+}
+
+/// The same economics as the authenticated snapshot retained them.
+private void retainedEconomics(ref const WorkerContext context, ref WorkerPolicy output)
+{
+    const(ubyte)[] args;
+    context.snapshot.arguments(args);
+    output.deadline = context.snapshot.number(SnapshotNumber.deadlineSlot);
+    output.minimumMarginBps = cast(ushort) workerNumber!2(args, 2);
+    output.minimumProfit = workerNumber(args, 4);
+    output.maximumCost = workerNumber(args, 12);
+    output.minimumSlack = workerNumber(args, 20);
+}
+
 package(aea) void workerPolicy(ref const WorkerContext context, ref WorkerPolicy output)
 {
     output.kernel = context.layout.keys[3];
     output.worker = context.layout.keys[context.workerIndex];
     output.treasury = context.state.core.treasury;
-    if (context.preparing)
-    {
-        const wire = context.command.wire;
-        output.deadline = workerNumber(wire, 28);
-        output.minimumProfit = workerNumber(wire, 36);
-        output.maximumCost = workerNumber(wire, 44);
-        output.minimumSlack = workerNumber(wire, 52);
-        output.minimumMarginBps = cast(ushort) workerNumber!2(wire, 60);
-    }
-    else
-    {
-        const(ubyte)[] args;
-        context.snapshot.arguments(args);
-        output.deadline = context.snapshot.number(SnapshotNumber.deadlineSlot);
-        output.minimumMarginBps = cast(ushort) workerNumber!2(args, 2);
-        output.minimumProfit = workerNumber(args, 4);
-        output.maximumCost = workerNumber(args, 12);
-        output.minimumSlack = workerNumber(args, 20);
-    }
+    context.preparing ? offeredEconomics(context, output) : retainedEconomics(context, output);
 }
