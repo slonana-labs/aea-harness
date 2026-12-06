@@ -49,8 +49,11 @@ completion persistence plan. The internal `reconcileExpired` instruction require
 both verified settlement and recovery observations; its plan records actual costs,
 preserves deadline failure and rejects refund-as-revenue accounting. The
 [oracle Close interpreter](ORACLE.md#native-close-transport) returns owned
-terminal evidence and exact refund facts. Connecting those facts to durable
-intent, complete purse accounting and the reconciliation plan remains pending.
+terminal evidence and exact refund facts. The
+[retained question handlers](ORACLE_INTENTS.md) consume owned observations through
+pure issue/close/abandon plans and rehydrate exact requests after reload. Their
+settlement candidates retain false authority flags. Canonical account provisioning,
+snapshot authorization, purse accounting and the public interpreter remain pending.
 The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test
 inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or

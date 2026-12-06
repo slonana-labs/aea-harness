@@ -21,7 +21,8 @@ work. No program from this repository is deployed.
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
-| [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Test adapter supplies expectations; durable pending intent, Request/Close integration, decision parsing and accounting pending |
+| [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Public pending-intent authentication, Request/Close integration, decision parsing and accounting pending |
+| [Retained oracle questions](ORACLE_INTENTS.md) | Canonical 6,144-byte record, request/identity/terminal commitments, restart reload, pure issue/close/abandon plans, budget checks and expense candidates | Synthetic Core/Journal; public snapshot authorization, PDA provisioning, purse accounting and decision retention pending |
 | [Native oracle Request transport](ORACLE.md#native-request-transport) | Capped purse debit, shared-registry top-up, exact response funding, protected-account preservation and fresh pending-response authentication after CPI | Synthetic permission in tests; durable admission, Core reservation and actual-bank proof pending |
 | [Native oracle Close transport](ORACLE.md#native-close-transport) | Authenticated terminal response, exact capital refund, zero response length/balance and preservation of protected accounts; owned evidence survives deallocation | Pending requires external Expire; durable consumption, purse reconciliation and actual-bank proof pending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
@@ -103,7 +104,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 131 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 138 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -146,6 +147,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Oracle response SBF execution | 682 executions with both stack fills, complete output/input checks, exact SHA ABI, timer-compatible writable inputs and a captured chain response; maximum 53,425 VM instructions under a 300,000 ceiling; expected intent is synthetic, with no production consumption or live-bank claim |
 | Native oracle Request SBF execution | 124 executions with both stack fills, exact CPI metas/seeds, complete postimages, exact-cap funding, 1,023 existing registry entries, 10,240-byte response growth and corrupted post-CPI state; maximum 272,606 VM instructions under a 500,000 ceiling; internal synthetic permission, without public admission or actual-bank rollback proof |
 | Native oracle Close SBF execution | 110 executions with both stack fills, complete postimages, all terminal dispositions, pending/overdue refusal, full-size records, exact refund/overflow, erased backing storage, malicious post-CPI mutations and every commitment failure; maximum 84,420 VM instructions under a 500,000 ceiling; synthetic expected intent, without durable lifecycle or actual-bank proof |
+| Retained oracle questions | 49,555 native checks; 168 SBF executions including 32 restart steps using saved account bytes, both stack fills, complete postimages, immutable commitments, request funding and terminal expense checks; maximum 168,776 VM instructions under a 500,000 ceiling; synthetic Core/Journal, no public admission or actual CPI |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |

@@ -2,7 +2,7 @@
     "actualBankRollbackProven": false,
     "artifactSha256": "0488c70c1d3c1c62b1d0a7f5815ef42a5f07d3f5cae44d1f193222c693d63f6e",
     "borrowedBodyAfterClose": false,
-    "capturedAt": "2026-12-06T11:14:25.903897Z",
+    "capturedAt": "2026-12-06T11:47:03.3944406Z",
     "durableLifecycleIntegration": false,
     "exactNativeOracleRolesChecked": true,
     "fullPostimagesChecked": true,
@@ -12,7 +12,7 @@
     "pendingRequiresExternalExpiry": true,
     "runs": 110,
     "sourceDigests": {
-        "tools\/aea.d": "a4171604d4de6d8ee351a6a26884ed6b8a943d83e9cbf5a14c58d593319bcedd",
+        "tools\/aea.d": "f92104df919c711f0c81e5f7797fe2b7e8b57c2e7592133ed4663300c879ee34",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
         "tools\/host\/oracle_close_checks.d": "6e4b4c52e65a1913574013929963b6d97ae42d8dd0f0fcad7397c23d6a9a6aed",

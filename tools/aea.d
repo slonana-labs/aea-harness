@@ -23,6 +23,7 @@ import host.read_action_checks;
 import host.oracle_checks;
 import host.oracle_request_checks;
 import host.oracle_close_checks;
+import host.oracle_intent_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -183,9 +184,35 @@ private string[] artifactImports(string name)
         return oracleRequestImports.dup;
     case "oracle_close":
         return oracleCloseImports.dup;
+    case "oracle_intent":
+        return oracleIntentImports.dup;
     default:
         return ["sol_set_return_data"];
     }
+}
+
+private string[] oracleSources(string name)
+{
+    string[] sources = [
+        "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+        "source/aea/protocol.d", "source/aea/slonad.d", "source/aea/state.d",
+        "source/aea/hashing.d", "source/aea/oracle_response.d"
+    ];
+    if (name == "oracle")
+        return sources;
+    sources ~= [
+        "source/aea/oracle_request.d", "source/aea/account_layout.d",
+        "source/aea/cpi.d", "source/aea/cpi_abi.d"
+    ];
+    if (name == "oracle_request")
+        return sources;
+    sources ~= "source/aea/oracle_close.d";
+    if (name == "oracle_intent")
+        sources ~= [
+        "source/aea/oracle_intent.d", "source/aea/oracle_intent_record.d",
+        "source/aea/oracle_intent_hash.d", "source/aea/handler.d"
+    ];
+    return sources;
 }
 
 void buildSbf(Tools t)
@@ -193,7 +220,8 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close"
+        "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close",
+        "oracle_intent"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -294,19 +322,8 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
             "source/aea/tool_call.d", "source/aea/tool_invoke.d"
         ];
-        if (name == "oracle" || name == "oracle_request" || name == "oracle_close")
-            sources = [
-            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
-            "source/aea/protocol.d", "source/aea/slonad.d", "source/aea/state.d",
-            "source/aea/hashing.d", "source/aea/oracle_response.d"
-        ];
-        if (name == "oracle_request" || name == "oracle_close")
-            sources ~= [
-            "source/aea/oracle_request.d", "source/aea/account_layout.d",
-            "source/aea/cpi.d", "source/aea/cpi_abi.d"
-        ];
-        if (name == "oracle_close")
-            sources ~= "source/aea/oracle_close.d";
+        if (name.startsWith("oracle"))
+            sources = oracleSources(name);
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -331,6 +348,9 @@ void buildSbf(Tools t)
         if (name == "oracle_close")
             report["profile"] = "Authenticated native Close with exact refund postconditions; " ~
                 "synthetic expected intent, no durable lifecycle or bank rollback proof";
+        if (name == "oracle_intent")
+            report["profile"] = "Retained question codecs, authenticated reload and pure Core-bound plans; " ~
+                "synthetic account context, no public admission or funding";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -364,7 +384,7 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability", "tool_call", "executable_rejection", "oracle"
+        "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -584,6 +604,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle_close-execution.json", closed);
     writeln(toJSON(closed, true));
+
+    auto intent = oracleIntentChecks();
+    intent["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    intent["artifactSha256"] = fileDigest("build/sbf/oracle_intent_entry.so");
+    intent["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_intent_checks.d",
+        "tools/host/oracle_intent_fixtures.d", "tools/host/oracle_fixtures.d",
+        "tools/host/executable_fixtures.d", "tests/oracle_intent_test.d"
+    ]);
+    save("build/sbf/oracle_intent-execution.json", intent);
+    writeln(toJSON(intent, true));
 }
 
 JSONValue runCorpus(string name)

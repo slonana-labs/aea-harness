@@ -1,0 +1,190 @@
+# Retained oracle questions
+
+An oracle response is usable only in the context of the exact request the agent
+authorized. Caller-supplied request fields cannot establish that authority. The
+retained question stores commitments before Request, then records funding and
+terminal evidence across separate invocations.
+
+The D implementation provides canonical storage, authenticated reload, pure
+Slonad lifecycle plans and expense classification. Its compiled probe uses a
+synthetic Core/Journal and a scratch account. **Public admission, canonical question
+and purse PDAs, treasury funding, Request/Close orchestration and decision retention
+remain unimplemented.** This module does not introduce an additional MCP tool.
+
+## Lifecycle and authority
+
+```mermaid
+stateDiagram-v2
+    [*] --> Prepared: authorized action and committed question
+    Prepared --> Pending: exact Request receipt
+    Prepared --> Abandoned: deadline passed without Request
+    Pending --> Pending: polling or external Expire required
+    Pending --> Closed: authenticated terminal evidence and Close refund
+    Closed --> Reconciled: verify purse drain and apply Core settlement
+    Abandoned --> Reconciled: verify remaining resources and storage cost
+    Reconciled --> Archived: retain receipt before journal reuse
+```
+
+Prepared, Pending, Closed and Abandoned are encoded question phases. Reconciled
+and Archived belong to the enclosing Core/receipt lifecycle. Prepared uses
+revision 1; Pending and Abandoned use 2; Closed uses 3. Terminal questions cannot
+issue or close again. A committed Request must persist Pending in the same
+transaction, or the runtime must roll back both operations.
+
+| Boundary | What it establishes | What remains required |
+|---|---|---|
+| Canonical decoder | Exact shape, legal phase, timing and funding relationships | Owner, address and hashes |
+| Authenticated reload | Wire hash, immutable question identity, native payer/nonce response address | Program-owned canonical question PDA and authorized snapshot |
+| Core/Journal binding | Agent, journal, policy, profile, sequence, epoch, deadlines and cost ceilings | Prove the snapshot commits this request, profile and candidate set |
+| Pure issue/close handlers | Valid transition from trusted observations | Actual Clock, native CPI and account authentication |
+| Terminal expense candidate | Deterministic cost classification and terminal commitment | Purse drain, treasury accounting and settlement authority |
+
+Hash equality is not authorization. A caller can compute hashes for a different
+request. The future interpreter must authenticate the question's owner/PDA and
+action snapshot, establish profile and candidate commitments, and reauthenticate
+protected state after CPI.
+
+```mermaid
+flowchart LR
+    Account["Canonical question account"] --> Load["Decode and verify commitments"]
+    Snapshot["Authorized native-oracle snapshot"] --> Bind["Bind exact request and policy"]
+    Load --> Bind
+    Core["Core reservation and journal"] --> Bind
+    Bind --> Handler["Pure Result of Plan"]
+    Handler --> IO["Bounded account interpreter"]
+    IO --> Native["Native Request or Close"]
+    Native --> Check["Verify post-state and money movement"]
+    Check --> Persist["Persist atomically"]
+```
+
+## Canonical record and commitments
+
+The record is exactly 6,144 bytes. Integers are unsigned little-endian; keys and
+hashes are 32 bytes; reserved and unused bytes must be zero. The retained native
+Request wire has no callback and is at most 4,740 bytes. Its fresh response
+allocation must fit the native 10,240-byte growth bound.
+
+| Offset | Bytes | Content |
+|---:|---:|---|
+| 0 | 64 | `AEAHARN2`, schema 1, kind 9, header size 64, payload size 6,080, revision at 20, agent at 28 |
+| 64 | 288 | Journal, purse, response, policy, profile, candidates, request hash, action intent hash, question ID |
+| 352 | 64 | Body hash and fulfiller |
+| 416 | 40 | Sequence, policy epoch, prepared slot, earliest slot, deadline slot |
+| 456 | 88 | Request/close/fulfillment slots, storage debit, response rent, registry top-up, Request debit, Close refund, opening/closing purse balances, purse funding |
+| 544 | 3 | Phase, response disposition, transport outcome |
+| 547 | 1 | Reserved zero |
+| 548 | 4 | HTTP status and request length, each u16 |
+| 552 | 8 | Received and total body lengths, each u32 |
+| 560 | 16 | Reserved zero |
+| 576 | Variable | Exact Request wire, followed by zero padding to 6,144 |
+
+The full encoder requires nonoverlapping source and output. Existing accounts
+use a header-only rewrite: validate the old header, immutable fields, request and
+zero tail, then write the new 576-byte header. This avoids staging the entire
+record on the 4 KiB SBF stack. Failed validation writes nothing. Borrowed slices
+are not snapshots: after CPI, the interpreter must verify their hashes again.
+
+Three SHA-256 commitments use zero-padded 16-byte ASCII domains:
+
+| Commitment | Domain | Ordered input after domain |
+|---|---|---|
+| Request hash | `AEA-H2-ORACLE1` | Exact Request wire |
+| Question ID | `AEA-H2-QUESTION1` | Program; agent, journal, purse, response, policy, profile, candidates, request hash, intent hash; sequence, epoch, prepared/earliest/deadline slots, storage debit; Request wire |
+| Terminal hash | `AEA-H2-ORCDONE1` | Program, canonical 576-byte terminal header, Request wire |
+
+The ID excludes itself and mutable progress, remaining stable through Request
+and Close. The terminal hash binds refund and result metadata. Zero padding is
+validated but omitted from hash input. The body digest preserves content identity
+after Close; it does not preserve a body or parsed decision. An accepted decision
+must be copied into its own owned record before response storage is released.
+
+| Status | Meaning |
+|---:|---|
+| 1020 | Noncanonical shape or unsupported tag |
+| 1021 | Identity, account or Core/Journal binding mismatch |
+| 1022 | Illegal lifecycle operation or unavailable settlement |
+| 1023 | Invalid slot ordering or expiry |
+| 1024 | Funding, refund, exposure or expense bound violated |
+| 1025 | Commitment or immutable-field mismatch |
+| 1026 | SHA syscall failed |
+| 1027 | Full encoder source overlaps its output |
+
+Decoding clears its output before validation. Hash helpers clear their output on
+failure. A failed pure handler returns an error variant with no usable plan;
+account writes and any native rollback belong to the enclosing interpreter.
+
+## Timing and money
+
+Prepared slot is strictly before earliest execution. Native request expiry must
+fit inside the action deadline at preparation and at the actual Request slot.
+Pending questions rehydrate expectations from retained wire using observed Clock.
+
+```mermaid
+flowchart TB
+    Reserved["Core reserves debit plus lock"] --> Storage["Retained question storage"]
+    Reserved --> Fund["Capped canonical purse funding"]
+    Fund --> Request["Fee + response rent + registry top-up"]
+    Request --> Fulfilled["Fulfilled: oracle keeps fee"]
+    Request --> Expired["Expired: native Expire refunds fee"]
+    Fulfilled --> Close["Close returns response rent and donations"]
+    Expired --> Close
+    Close --> Drain["Verify purse drain to fixed treasury"]
+    Drain --> Ledger["Record expense; release reservation"]
+```
+
+Prepared admission checks storage plus fee against the debit cap. Issued state
+also checks registry top-up, response rent against maximum locked capital and
+purse funding against total reserved exposure. Arithmetic is checked.
+
+| Terminal path | Expense candidate | Earned revenue |
+|---|---|---:|
+| Fulfilled, including HTTP failure or stale reply | Storage debit + registry top-up + fee | 0 |
+| Native-expired request | Storage debit + registry top-up | 0 |
+| Never-issued question abandoned after deadline | Storage debit | 0 |
+
+Rent and fee refunds are returned capital. Donations cannot reduce expense or
+become revenue. Close must return at least the original response rent; the purse
+must contain the unspent opening balance, Close refund and, for an expired
+request, its refunded fee. Extra donations remain for treasury reconciliation.
+
+Before the deadline, a closed question proposes `Op.complete`. After Core records
+deadline expiry, terminal cleanup proposes `Op.reconcileExpired`. All proof flags
+remain false: the pure candidate cannot release reserved capital. The agent
+handler rejects it until the interpreter establishes resource release and the
+appropriate proofs. Pause and wind-down permit cleanup; new Request requires
+active mode. Pending native expiry requires an external top-level Expire
+transaction because the current oracle does not expose Expire through CPI.
+
+## Evidence and production integration
+
+[Native tests](../tests/oracle_intent_test.d) cover canonical round trips, every
+truncation, commitment/phase corruption, in-place transitions, immutable fields,
+budget boundaries, restart reload and unauthorized settlement. The
+[compiled adapter](../probes/oracle_intent_entry.d) uses independent byte fixtures,
+full postimages, both stack fills and staged hash failures. Restart chains feed
+bytes actually written by one invocation into the next. The
+[build receipt](research/oracle_intent-build.json) and
+[execution receipt](research/oracle_intent-execution.json) pin their scope.
+Unexpected CPI or address-derivation syscalls fail. This is local VM evidence,
+not actual-bank execution or public account authorization.
+
+The native suite records 49,555 checks. Compiled coverage records 168 executions,
+including 32 restart steps under both stack fills, with a maximum of 168,776 VM
+instructions against a 500,000 ceiling. These are interpreter instruction counts,
+not measured chain CU or fee quotes.
+
+The next production boundary must:
+
+1. Bind the native-oracle profile and exact request/candidate commitments to the
+   authorized snapshot; define and verify canonical question and purse PDAs.
+2. Reserve Core budget, create/fund the question and consume the nonce atomically.
+   A preoccupied response address must allow bounded abandonment and archival
+   without nonce reuse.
+3. Fund the purse, invoke Request, verify protected accounts and persist Pending
+   in the same transaction.
+4. Parse and retain an owned typed decision. Advice must independently pass
+   capability, policy, solvency and semantic admission.
+5. Close or externally expire then close, reconcile transfer to the fixed
+   treasury, apply verified Core settlement and archive before journal reuse.
+6. Expose implemented operations through the harness MCP descriptors and verify
+   actual-bank execution before publishing AEA registry membership.

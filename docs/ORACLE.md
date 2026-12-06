@@ -366,10 +366,12 @@ terminal evidence intact. The maximum is 84,420 VM instructions against a 500,00
 test ceiling. Synthetic intent and PDA hooks remain explicit; no test receipt
 claims live refund settlement or bank rollback.
 
-Next integration requires a policy-bound request intent and monotone nonce,
-bounded account-backed question construction, capped oracle-purse funding,
-integration of the Request CPI adapter, durable consumption exactly once, typed
-decision parsing and integration of Close/refund reconciliation. Pending expiry
+The [retained question module](ORACLE_INTENTS.md) implements canonical request
+storage, commitment authentication, pure lifecycle transitions and expense
+classification across reloads. Next integration requires snapshot-authorized
+public admission, canonical question provisioning and monotone nonce consumption,
+capped purse funding, Request CPI orchestration, durable consumption exactly once,
+typed decision retention and verified Close/refund reconciliation. Pending expiry
 cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be

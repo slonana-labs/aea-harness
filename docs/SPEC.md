@@ -132,6 +132,9 @@ AgentCore 4 KiB; Policy 4 KiB; ActionJournal 8 KiB; capability/fact/provider pag
 record and a 9,136-byte receipt page: a 112-byte header plus six 1,504-byte slots.
 Each slot retains the full action record and two chain digests. Larger evidence
 and page rotation require separately funded, bounded storage.
+The [retained oracle-question codec](ORACLE_INTENTS.md) uses 6,144 bytes,
+including a 576-byte header and up to 4,740 bytes of exact Request wire. Its
+public account provisioning and rent funding remain integration work.
 Records MUST use fixed bounds and a separately calculated rent reserve.
 Broader account ceilings remain design targets; the bounded layouts have D-VM
 coverage but no actual-bank cost or deployment proof.
@@ -490,6 +493,12 @@ record shape, slot checks, complete-body hashing and transport dispositions. Its
 test adapter supplies expectations directly. Production consumption still MUST
 obtain them from authenticated durable pending intent, enforce the policy epoch
 and consume nonce exactly once before interpreting a model decision.
+
+The [retained question lifecycle](ORACLE_INTENTS.md) implements request and
+terminal commitments, pure Request/Close transitions, budget binding and expense
+candidates. These checks MUST be enclosed by canonical account authentication,
+snapshot authorization and verified treasury reconciliation. Its synthetic test
+ABI MUST NOT be exposed as public admission or settlement authority.
 
 Proposed model decision JSON (illustrative values, not a deployed endpoint ABI):
 

@@ -63,6 +63,7 @@ enum FxTag : ubyte
     persistDiscovery,
     persistProbe,
     persistCapability,
+    persistOracleIntent,
 }
 
 /// Owned, inert description. Persistence uses a for revision/sequence and b for
@@ -71,7 +72,9 @@ enum FxTag : ubyte
 /// account role and b for its exact funding deficit; creation/probe funding interprets it.
 /// PersistDiscovery uses a/b for successor/predecessor revisions and is accepted
 /// only by discovery/probe interpreters. PersistProbe has the same revision convention
-/// and is accepted only by the durable probe interpreter.
+/// and is accepted only by the durable probe interpreter. PersistOracleIntent
+/// follows the same revision convention; generic maintenance rejects it until
+/// an authenticated oracle account interpreter is implemented.
 struct Fx
 {
     FxTag tag;

@@ -68,9 +68,12 @@ caps purse funding, verifies the registry append and authenticates the fresh res
 after CPI. The [Close adapter](docs/ORACLE.md#native-close-transport) authenticates
 terminal evidence and returns the exact response balance without exposing bytes
 from released storage. The Core ledger can reconcile verified costs after a
-deadline while keeping refunds out of earnings. These boundaries still need
-committed question storage, budget integration, decision parsing and complete
-purse accounting before they can power an autonomous planning loop.
+deadline while keeping refunds out of earnings. The
+[retained question lifecycle](docs/ORACLE_INTENTS.md) provides canonical storage,
+committed request reload, pure Request/Close transitions and expense classification
+across restarts. Public admission, snapshot authorization, account funding, decision
+parsing and complete purse accounting remain necessary before these components
+can power an autonomous planning loop.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
