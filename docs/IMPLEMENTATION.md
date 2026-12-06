@@ -11,7 +11,11 @@ handlers use const state, total result matching and bounded Slonad effect plans.
 The account interpreter authenticates initialized records and persists maintenance,
 administrative changes, durable registry scans/probes and chained terminal receipts. The autonomous harness is
 not complete. Canonical PDA creation and capped rent-qualified funding are implemented
-with wallet or controller origins. The separate kernel provisions jobs and
+with wallet or controller origins. A local Agave bank exercised wallet funding,
+separate admin and payer signatures, rollback and rejection of repeated
+creation. [Signed creation evidence](research/harness-creation-local-bank.json)
+
+The separate kernel provisions jobs and
 settles fixed-price payments through its public entrypoint on a local Agave
 bank. Harness job admission, scheduling, autonomous inference selection,
 disputes, Slonana deployment and registry readback remain open.
@@ -48,7 +52,7 @@ disputes, Slonana deployment and registry readback remain open.
 | [Executable identity](EXECUTABLES.md) | Loader/ProgramData bindings, authority observations and complete-content commitment; pre/post-CPI checks for durable probes and readonly actions | Actual-bank dispatch equivalence pending |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by supported authenticated account boundaries |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
-| [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
+| [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | Signed local Agave transactions with shared and separate payer; multisig CPI and Slonana execution pending |
 | [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
 | [Protocol probe](../probes/protocol_entry.d) | Account descriptors and owned scratch-buffer encoding | No CPI or lamport writes |
 | [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
@@ -154,7 +158,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,327 VM instructions |
 | Durable discovery SBF execution | 4,744 public instruction runs across wallet and agent selectors with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 62,372 VM instructions |
 | AEA description SBF execution | 1,770 runs covering list/detail transport, zero metas/seeds, every opcode, stale/empty/oversized/wrong-producer replies and CPI failures; maximum 32,401 VM instructions |
-| Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,439 VM instructions |
+| Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,441 VM instructions |
 | JSON SBF execution | 1,944 runs with readonly input and both stack fills; maximum 158,356 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
 | Descriptor SBF execution | 1,500 executions including 56 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 147,508 VM instructions under the unchanged 200,000 ceiling |
 | Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 12,148 VM instructions, excluding host SHA work and actual chain syscall cost |
@@ -179,7 +183,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Heap | No heap mapped in the D test VM |
 | Largest observed executions | 22,705 aggregate, 25,057 protocol, 26,928 CPI and 36,883 state VM instructions; not chain CU or cost quotes |
 | Account interpreter execution | Maximum 195,912 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
-| Creation execution | Maximum 393,912 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
+| Creation execution | Maximum 394,077 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D

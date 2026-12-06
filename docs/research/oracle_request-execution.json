@@ -1,7 +1,7 @@
 {
     "actualBankRollbackProven": false,
     "artifactSha256": "bd0eafe9acbb5d5adb2e965d05a3f142924c72b9cdc88bcace057408803c9884",
-    "capturedAt": "2026-12-06T17:29:07.9916272Z",
+    "capturedAt": "2026-12-06T17:38:31.9369957Z",
     "exactNativeOracleRolesChecked": true,
     "fullPostimagesChecked": true,
     "instructionCeiling": 500000,

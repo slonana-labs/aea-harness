@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "f591d610e4a568503798c10afb5a46e32a30870708556c9dbbbf5d11d521af3e",
+    "artifactSha256": "f36a443eed2f4eb630f529093fbd9ebd42df334b0e677c4428b43840f1e19028",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "programs\/harness.d"
     ],
     "inspection": {
-        "bytes": 3726480,
+        "bytes": 3727448,
         "imports": [
             "sol_create_program_address",
             "sol_get_clock_sysvar",
@@ -26,7 +26,7 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 3529280
+        "textBytes": 3529984
     },
     "linkerFlags": [
         "-z",
@@ -52,7 +52,7 @@
         "source\/aea\/capability_record.d": "9a6f1e1616be85938bcad98d8d697c04e006ff41ec93a54bcb15bb9985c65607",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
-        "source\/aea\/creation.d": "98246f3ebf891032f3edb248926e47d5c8cf1a9d343e23110e61e60b48ee84cf",
+        "source\/aea\/creation.d": "7745ebfcb294aa71e5f569fbfaf5c375c419a81faf3b4e9038940e4e953b62eb",
         "source\/aea\/creation_policy.d": "362635cf941eeae726cb0ccde8b01e3df9c15b60d17b0a16a4ca446aa670da83",
         "source\/aea\/decision.d": "77f4b16cf865c47712328d342cc3720a1d3d77bbbb7ed4f52fe303ad750213cd",
         "source\/aea\/decision_choice.d": "e4fd27896d88cb18d7cfbf40a8cceaa0f08442fba36c65f737b346dcb5a44d23",
@@ -71,7 +71,7 @@
         "source\/aea\/json.d": "226a4906d3e6a578e22fda6b0a15caab55640e75620ffde47fac697a0a797a29",
         "source\/aea\/json_unicode.d": "f15764593f644d61b33ef6f6cf4dab3abbf3b11cf9e3ad2eb6427a3087ea2a92",
         "source\/aea\/loader.d": "905bfa83e12e2069374bb05e0bb35dcd214c2f0e53fb91d522c9d4938c5da657",
-        "source\/aea\/mcp.d": "f333148cc1985bcf401ad02e69c1bc6e832fe41b5c85ca71d97b129dc284ee52",
+        "source\/aea\/mcp.d": "7529844dae08c431c3286b3337f9d94a3abe0872d90651c23878201376aca2d0",
         "source\/aea\/oracle_abandon_input.d": "2502132594e67bb57e297eed4f2e03b11e5f25e4461b89f2f4b53216ec503dfb",
         "source\/aea\/oracle_action.d": "8e5fe9334c61fff4fb00c2349a57e8f318111e83695428aa1dc9490b2d6f7a90",
         "source\/aea\/oracle_cleanup_input.d": "91fd887248cd5efbc8ed0a9fac30bb55981945f4377fea3bbb8fb25db3c94cdb",

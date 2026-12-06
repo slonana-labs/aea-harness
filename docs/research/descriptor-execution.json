@@ -1,8 +1,8 @@
 {
     "artifactSha256": "f99c0f3c861f561f81b9daed921c8a5efce783369e1684f538bb8443fba3776c",
     "authorityAdmissionImplemented": false,
-    "capturedAt": "2026-12-06T17:29:02.738016Z",
-    "harnessArtifactSha256": "f591d610e4a568503798c10afb5a46e32a30870708556c9dbbbf5d11d521af3e",
+    "capturedAt": "2026-12-06T17:38:26.9734716Z",
+    "harnessArtifactSha256": "f36a443eed2f4eb630f529093fbd9ebd42df334b0e677c4428b43840f1e19028",
     "harnessRoundTrips": 56,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
@@ -14,14 +14,14 @@
     "runs": 1500,
     "sourceDigests": {
         "probes\/descriptor_entry.d": "382d567b4b28e537784b3f11af33cc8824a4547a09e149d9b04c8fb660704bcb",
-        "source\/aea\/mcp.d": "f333148cc1985bcf401ad02e69c1bc6e832fe41b5c85ca71d97b129dc284ee52",
+        "source\/aea\/mcp.d": "7529844dae08c431c3286b3337f9d94a3abe0872d90651c23878201376aca2d0",
         "tests\/descriptor_test.d": "30387fea826e24f846435775020495eb77789802dc63686e55afd785d8dc0520",
         "tools\/aea.d": "b19a370f9c083065ae3e874bc0fd2a61f7cd7798a3d9c99da213b93238088181",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/descriptor_checks.d": "3762abb854ad8e1de3d8129df5a93851025a005af6e878a4def4ee3fe79e49dd",
         "tools\/host\/descriptor_fixtures.d": "85b79f2aeeb5d6a08b1b951d50f1bcb199e914fbbcea29b90872493c68886d09",
         "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
-        "tools\/host\/mcp_checks.d": "9fac1ce8e409d2cdcf085b0378d96c9f4444d052147df9647e641b0f71786424",
+        "tools\/host\/mcp_checks.d": "643f05cc6addc6c6452b4b2a963c45b53001d6b3a15df20a526f8111a61fd603",
         "tools\/host\/mcp_fixtures.d": "20e8ba4bc9e9e2b5aa35fbc0117b7ff723039163380e4d5799870c9c1cf70ccf",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },

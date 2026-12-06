@@ -1,6 +1,6 @@
 {
     "artifactSha256": "ebdfab1b085ccf927893ccb822fb9349bad57e327fad87303effb688a80ea256",
-    "capturedAt": "2026-12-06T17:29:07.9444976Z",
+    "capturedAt": "2026-12-06T17:38:31.8927988Z",
     "expectedIntentAuthenticationInHarness": false,
     "inputReadOnly": true,
     "instructionCeiling": 300000,

@@ -10,7 +10,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 
 | Rank | Action | Impact | Effort / timing | Dependencies | Status |
 |---:|---|---|---|---|---|
-| 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
+| 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; local Agave proofs complete for creation and fixed-price settlement** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory, controller calls and delegated readonly choices implemented; paid economic selection pending |
@@ -192,8 +192,9 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Implement funded canonical PDA creation, rent-qualified capped top-ups,
   prefunding preservation and wallet/controller origins with a separate payer;
   test System CPI ABI, failure postimages and serialized reload.
-- [ ] Prove funded creation with actual bank rent enforcement, PDA authority,
-  controller CPI, transaction rollback and measured worst-case compute.
+- [x] Check wallet and separate-payer creation, exact rent, PDA signatures,
+  rollback and replay on a local bank. [Signed creation receipts](research/harness-creation-local-bank.json)
+- [ ] Prove multisig controller CPI and measure worst-case creation compute on Slonana.
 - [ ] Integrate executable snapshots with admitted tool calls, extend receipts
   with complete evidence, and prove actual-runtime restart/writeback/rollback.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
@@ -567,9 +568,8 @@ that break measured assumptions reopen M0 for the affected capability.
 | Prioritize obligations and estimate risk | FIRST_SERVICE 6/7; SPEC 3/10 | M1/M3/M4: AT-34/35 and complete calibration fixtures |
 | Partial work and external boundaries | DESIGN 13; SPEC 19; AGICHAN | M4/M6: AT-30/31, bounded remedies and explicit transport mappings |
 
-The final system is done only when these behaviors are implemented, measured,
-and honest about remaining dependencies. The current delivery is the review
-package alone; the authorized M0 work must close its gates before dependent work.
+The acceptance cases above define completion. Current source, compiled artifacts
+and validator receipts are indexed in [implementation evidence](IMPLEMENTATION.md).
 
 ### Product-specific acceptance queue
 

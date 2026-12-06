@@ -1,8 +1,8 @@
 {
     "archiveRuns": 408,
-    "artifactSha256": "f591d610e4a568503798c10afb5a46e32a30870708556c9dbbbf5d11d521af3e",
+    "artifactSha256": "f36a443eed2f4eb630f529093fbd9ebd42df334b0e677c4428b43840f1e19028",
     "bankRollbackVerified": false,
-    "capturedAt": "2026-12-06T17:29:28.0715382Z",
+    "capturedAt": "2026-12-06T17:38:49.4520223Z",
     "fullPostimagesChecked": true,
     "instructionCeiling": 750000,
     "issueRuns": 8,

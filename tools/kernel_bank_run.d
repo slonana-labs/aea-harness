@@ -238,7 +238,7 @@ private void ownDeployment(LocalRpc rpc, string authority)
     enforce(encode58(header[13 .. 45]) == authority, "RPC does not belong to this fresh deployment");
 }
 
-private void proof(string artifactPath, string driverPath, ushort port)
+private void proof(string artifactPath, string driverPath, ushort port, string mode)
 {
     enforce(port >= 1024 && port <= 65_450, "RPC port must leave room for local auxiliary ports");
     const artifact = cast(ubyte[]) read(artifactPath);
@@ -368,12 +368,12 @@ private void proof(string artifactPath, string driverPath, ushort port)
         }
         enforce(authorityGone, "finalized immutable artifact readback failed: " ~ lastFailure);
         const resultPath = buildPath(directory, "transactions-report.json");
-        report["driverOutput"] = run([driverPath, "run", rpc.endpoint, genesis, resultPath], env);
+        report["driverOutput"] = run([driverPath, mode, rpc.endpoint, genesis, resultPath], env);
         report["transactionsReport"] = resultPath;
         const result = parseJSON(cast(string) read(resultPath));
         enforce(result["passed"].boolean, "local transaction proof did not pass");
         report["passed"] = true;
-        writeln("PASS local immutable kernel transactions; report: ", reportPath);
+        writeln("PASS signed local transactions; report: ", reportPath);
     }
     catch (Exception error)
     {
@@ -388,9 +388,11 @@ int main(string[] args)
     signal(SIGTERM, &interrupt);
     try
     {
-        enforce(args.length == 3 || args.length == 4,
-                "usage: kernel-bank-run KERNEL.so LOCAL_BANK_DRIVER [RPC_PORT=14991]");
-        proof(absolutePath(args[1]), absolutePath(args[2]), args.length == 4 ? to!ushort(args[3]) : 14_991);
+        enforce(args.length >= 3 && args.length <= 5,
+                "usage: kernel-bank-run PROGRAM.so LOCAL_BANK_DRIVER [RPC_PORT=14991 [run|run-harness]]");
+        const mode = args.length == 5 ? args[4] : "run";
+        enforce(mode == "run" || mode == "run-harness", "unknown test suite");
+        proof(absolutePath(args[1]), absolutePath(args[2]), args.length >= 4 ? to!ushort(args[3]) : 14_991, mode);
         return 0;
     }
     catch (Exception error)

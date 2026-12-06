@@ -2,7 +2,7 @@
     "actualBankRollbackProven": false,
     "artifactSha256": "e1ba75bb3461128849df0eea6ca9dc7f9fe24cc5c6a2dbfae8618db4423092e3",
     "borrowedBodyAfterClose": false,
-    "capturedAt": "2026-12-06T17:29:08.0353493Z",
+    "capturedAt": "2026-12-06T17:38:31.9749887Z",
     "durableLifecycleIntegration": false,
     "exactNativeOracleRolesChecked": true,
     "fullPostimagesChecked": true,

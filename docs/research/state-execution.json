@@ -1,7 +1,7 @@
 {
     "artifactSha256": "cfcea487d0536cb50a13a4facdb840859a1e50814bd997754b6d72eda189f023",
     "authorityOrCustodyProven": false,
-    "capturedAt": "2026-12-06T17:28:57.7488734Z",
+    "capturedAt": "2026-12-06T17:38:22.6099514Z",
     "durableReloadBetweenSteps": true,
     "independentExpectedPoststates": true,
     "liveSlonanaExecution": false,

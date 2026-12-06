@@ -3,10 +3,13 @@
 .PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs format lint
 LDC ?= ldc2
 
-.PHONY: test-kernel-bank
+.PHONY: test-kernel-bank test-harness-bank
 KERNEL_BANK_PORT ?= 14991
 test-kernel-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
 	build/kernel-bank-run build/sbf/kernel.so build/local-kernel-bank $(KERNEL_BANK_PORT)
+
+test-harness-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
+	build/kernel-bank-run build/sbf/harness.so build/local-kernel-bank $(KERNEL_BANK_PORT) run-harness
 
 build/local-kernel-bank: tools/local_kernel_bank.d tools/host/elf.d tools/host/job_fixtures.d
 	mkdir -p build

@@ -106,7 +106,7 @@ private string[] instructionParameters(ubyte opcode)
     case 0:
     case 0x30:
         return ["core_w", "action_w", "receipts_w", "treasury_w", "discovery_w"] ~
-            (opcode == 0 ? ["admin_sw"] : ["admin_s", "payer_sw"]) ~
+            (opcode == 0 ? ["admin_sw", "system_r"] : ["admin_s", "payer_sw", "system_r"]) ~
             ["version", "payload_length", "nonce", "treasury_target", "maximum_debit"] ~ policy ~
             ["discovery_page", "discovery_interval"];
     case 1:

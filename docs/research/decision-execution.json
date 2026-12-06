@@ -1,7 +1,7 @@
 {
     "artifactSha256": "9c9372fbef23bf0b5514590d8bba7e203370545558290f334ea34f1bd9925634",
     "canonicalAdviceBytes": 672,
-    "capturedAt": "2026-12-06T17:29:02.3045616Z",
+    "capturedAt": "2026-12-06T17:38:26.6134196Z",
     "inputReadOnly": true,
     "instructionCeiling": 500000,
     "liveSlonanaExecution": false,

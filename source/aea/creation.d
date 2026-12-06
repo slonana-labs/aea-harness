@@ -101,28 +101,52 @@ private bool derive(size_t role, ref CreationContext context) @system nothrow @n
     return true;
 }
 
+private bool systemTail(ref const AccountLayout layout) @safe pure nothrow @nogc
+{
+    const last = layout.original.count - 1;
+    ref const AccountView account = layout.original.accounts[last];
+    return account.executable && account.canonicalIndex == last && !account.signer
+        && !account.writable && allZero(layout.keys[last][]);
+}
+
+private bool creationRole(const(ubyte)[] bytes, ref const Frame frame, size_t index, size_t payer)
+@safe pure nothrow @nogc
+{
+    ref const AccountView account = frame.accounts[index];
+    const independentController = index == 5 && payer != index;
+    const funded = account.writable && account.dataLength == 0
+        && allZero(bytes[account.ownerOffset .. account.ownerOffset + 32]);
+    return account.canonicalIndex == index && !account.executable && (independentController || funded);
+}
+
 private ulong validateCreationRoles(const(ubyte)[] bytes, ref CreationContext context)
 @safe pure nothrow @nogc
 {
     ref const Frame frame = context.layout.original;
-    if (frame.count != 6 && frame.count != 7)
-        return CreationStatus.account;
-    context.payer = cast(ubyte)(frame.count - 1);
-    foreach (size_t i; 0 .. frame.count)
+    switch (frame.count)
     {
-        ref const AccountView account = frame.accounts[i];
-        if (account.canonicalIndex != i || account.executable)
-            return CreationStatus.account;
-        if (i == 5 && context.payer != 5)
-            continue; // A multisig authority may have program-owned state.
-        if (!allZero(bytes[account.ownerOffset .. account.ownerOffset + 32]))
-            return CreationStatus.account;
-        if (account.dataLength != 0 || !account.writable)
-            return CreationStatus.account;
+    case 6:
+    case 7:
+    case 8:
+        break;
+    default:
+        return CreationStatus.account;
     }
-    if (!frame.accounts[5].signer || !frame.accounts[context.payer].signer)
-        return CreationStatus.authority;
-    return 0;
+    const roles = frame.count - cast(size_t) systemTail(context.layout);
+    switch (roles)
+    {
+    case 6:
+    case 7:
+        context.payer = cast(ubyte)(roles - 1);
+        break;
+    default:
+        return CreationStatus.account;
+    }
+    foreach (index; 0 .. roles)
+        if (!creationRole(bytes, frame, index, context.payer))
+            return CreationStatus.account;
+    return frame.accounts[5].signer && frame.accounts[context.payer].signer
+        ? 0 : cast(ulong) CreationStatus.authority;
 }
 
 private ulong decodeCreation(const(ubyte)[] bytes, ref CreationContext context)
@@ -132,7 +156,7 @@ private ulong decodeCreation(const(ubyte)[] bytes, ref CreationContext context)
     CommandView command;
     if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], command))
         return CreationStatus.malformed;
-    if (command.variant == 0x30 && frame.count != 7)
+    if (command.variant == 0x30 && context.payer != 6)
         return CreationStatus.account;
     const instruction = command.wire;
     if (instruction.length != 116)

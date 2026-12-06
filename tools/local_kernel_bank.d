@@ -329,17 +329,23 @@ private Transaction transaction(ref const TestKey payer, ref const TestKey worke
     return Transaction(Base64.encode(wire), encode58(signatures[0 .. 64]));
 }
 
-private string jobAddress(string payer, ulong nonce)
+private string derivedAddress(string[] seeds)
 {
     const result = execute([
         "solana", "--config", "/dev/null", "find-program-derived-address",
-        "--output", "json", programKey, "hex:6165612d6b312d6a6f62000000000000",
-        "pubkey:" ~ payer, "u64le:" ~ to!string(nonce)
-    ]);
+        "--output", "json", programKey
+    ] ~ seeds);
     enforce(result.status == 0, "offline PDA derivation failed: " ~ result.output);
     const address = parseJSON(result.output)["address"].str;
     enforce(decode58(address).length == 32, "PDA length");
     return address;
+}
+
+private string jobAddress(string payer, ulong nonce)
+{
+    return derivedAddress([
+        "hex:6165612d6b312d6a6f62000000000000", "pubkey:" ~ payer, "u64le:" ~ to!string(nonce)
+    ]);
 }
 
 private ubyte[] framed(ubyte opcode, const(ubyte)[] payload)
@@ -389,7 +395,69 @@ private const(ubyte)[] jobRecord(LocalBank bank, string job, ubyte phase)
     return bytes;
 }
 
-private void runBank(string endpoint, string genesis, string reportPath)
+private alias Transact = ulong delegate(string, const(Role)[], const(ubyte)[], bool, bool);
+
+private void createHarnesses(LocalBank bank, string payerKey, string workerKey, Transact transact)
+{
+    foreach (controller; [false, true])
+    {
+        const origin = controller ? workerKey : payerKey;
+        const name = controller ? "create-control" : "create";
+        const agent = derivedAddress(["string:aea-h2-agent", "pubkey:" ~ origin, "u64le:7"]);
+        const seed = "pubkey:" ~ agent;
+        const Role[] pdas = [
+            Role(agent, false, true),
+            Role(derivedAddress(["string:aea-h2-action", seed]), false, true),
+            Role(derivedAddress(["string:aea-h2-log", seed, "u64le:0"]), false, true),
+            Role(derivedAddress(["string:aea-h2-vault", seed]), false, true),
+            Role(derivedAddress(["string:aea-h2-discovery", seed]), false, true)
+        ];
+        auto roles = pdas ~ Role(origin, true, !controller);
+        if (controller)
+            roles ~= Role(payerKey, true, true);
+        roles ~= Role(systemKey);
+        const slot = unsignedValue(bank.rpc("getSlot"));
+        ubyte[] wire = [cast(ubyte)(controller ? 0x30 : 0), 2, 112, 0];
+        foreach (value; [
+            7UL, 30_000_000, 250_000_000, 2_000_000, 10_000_000,
+            20_000_000, 20, slot + 10_000, slot + 20_000
+        ])
+            wire ~= little(value);
+        wire ~= decode58("CztdTavXgvQGpFD3yqmKEVE3GDHXkcgqtGv82oRbxJGk") ~ little(20);
+        transact("rollback-" ~ name, roles, wire, false, true);
+        foreach (role; pdas)
+            enforce(bank.account(role.key).type == JSONType.null_, "failed creation left a PDA");
+        const before = unsignedValue(bank.account(payerKey)["lamports"]);
+        const fee = transact(name, roles, wire, true, false);
+        const sizes = [352, 1440, 9136, 0, 512];
+        ulong deposited;
+        foreach (i, role; pdas)
+        {
+            const account = bank.account(role.key);
+            const bytes = dataOf(account);
+            const treasury = i == 3;
+            const balance = unsignedValue(account["lamports"]);
+            enforce(account["owner"].str == (treasury ? systemKey : programKey)
+                    && bytes.length == sizes[i] && !account["executable"].boolean, "created PDA layout");
+            if (treasury)
+                enforce(balance == 30_000_000, "treasury funding");
+            else
+                enforce(balance == unsignedValue(bank.rpc("getMinimumBalanceForRentExemption",
+                        [JSONValue(sizes[i])])), "created PDA rent");
+            if (i == 0)
+                enforce(bytes[64 .. 96] == decode58(origin) && bytes[208] == 0,
+                        "created core controller and paused mode");
+            deposited += balance;
+        }
+        const after = unsignedValue(bank.account(payerKey)["lamports"]);
+        enforce(before - after == deposited + fee, "creation debit must equal deposits and transaction fee");
+        const replayFee = transact("replay-" ~ name, roles, wire, false, false);
+        enforce(unsignedValue(bank.account(payerKey)["lamports"]) == after - replayFee, "creation replay debit");
+    }
+
+}
+
+private void runBank(string endpoint, string genesis, string reportPath, bool harness)
 {
     enforce(decode58(genesis).length == 32, "genesis hash length");
     enforce(genesis != "91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n", "production genesis prohibited");
@@ -423,7 +491,7 @@ private void runBank(string endpoint, string genesis, string reportPath)
         write(reportPath, report.toPrettyString);
     }
 
-    void transact(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
+    ulong transact(string label, const(Role)[] roles, const(ubyte)[] instruction, bool expectSuccess,
             bool rollback = false)
     {
         const latest = bank.rpc("getLatestBlockhash", [parseJSON(`{"commitment":"confirmed"}`)]);
@@ -466,8 +534,16 @@ private void runBank(string endpoint, string genesis, string reportPath)
                 .toString);
         writeln(label, ": ", expectSuccess ? "accepted" : "rejected", "; CU=", included["meta"]["computeUnitsConsumed"]
                 .toString);
+        return unsignedValue(included["meta"]["fee"]);
     }
 
+    if (harness)
+    {
+        report["fixture"] = "aea-harness-local-creation-v1";
+        createHarnesses(bank, payerKey, workerKey, &transact);
+        report["passed"] = true;
+        return;
+    }
     foreach (nonce; [1001UL, 1002UL])
     {
         const job = jobAddress(payerKey, nonce);
@@ -560,8 +636,8 @@ int main(string[] args)
         fixture(args[2]);
         return 0;
     }
-    enforce(args.length == 5 && args[1] == "run",
-            "usage: local-kernel-bank fixture DIR | run http://127.0.0.1:PORT EXPECTED_GENESIS REPORT.json");
-    runBank(args[2], args[3], args[4]);
+    enforce(args.length == 5 && (args[1] == "run" || args[1] == "run-harness"),
+            "usage: local-kernel-bank fixture DIR | run|run-harness LOOPBACK_URL GENESIS REPORT.json");
+    runBank(args[2], args[3], args[4], args[1] == "run-harness");
     return 0;
 }

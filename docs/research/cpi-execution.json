@@ -1,7 +1,7 @@
 {
     "abiTestDoubles": true,
     "artifactSha256": "24571cdf2573fbecd71ab7c16d3d8bbd97a4add87a0ce4d258a372f025fd07f9",
-    "capturedAt": "2026-12-06T17:28:57.5636703Z",
+    "capturedAt": "2026-12-06T17:38:22.4568571Z",
     "inputPostimageChecked": true,
     "liveSlonanaExecution": false,
     "maximum_vm_instructions": 26928,

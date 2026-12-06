@@ -172,9 +172,10 @@ private template fields(ubyte opcode)
                     `"detail_r":"pubkey","payer_sw":"pubkey","version":"u8","payload_length":"u16",` ~
                     `"core_revision":"u64","parent_revision":"u64","detail_revision":"u64","maximum_debit":"u64"`;
             case 0:
-                return creationAccounts ~ `"admin_sw":"pubkey",` ~ creationFields;
+                return creationAccounts ~ `"admin_sw":"pubkey","system_r":"pubkey",` ~ creationFields;
             case 0x30:
-                return creationAccounts ~ `"admin_s":"pubkey","payer_sw":"pubkey",` ~ creationFields;
+                return creationAccounts ~ `"admin_s":"pubkey","payer_sw":"pubkey",` ~
+                    `"system_r":"pubkey",` ~ creationFields;
             case 1:
                 return maintenanceAccounts ~ `"admin_s":"pubkey",` ~ revisions ~
                     `,"policy_hash":"pubkey",` ~ policyFields;

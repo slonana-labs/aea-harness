@@ -1,6 +1,6 @@
 {
     "artifactSha256": "088bbaefd8426789ef83dc365492af74e211c2cf1e313b0aa6c93c322e55832f",
-    "capturedAt": "2026-12-06T17:29:01.5569164Z",
+    "capturedAt": "2026-12-06T17:38:26.0189801Z",
     "descriptorAdmissionImplemented": false,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
@@ -11,7 +11,7 @@
     "maximum_vm_instructions": 158356,
     "runs": 1944,
     "sourceDigests": {
-        "source\/aea\/mcp.d": "f333148cc1985bcf401ad02e69c1bc6e832fe41b5c85ca71d97b129dc284ee52",
+        "source\/aea\/mcp.d": "7529844dae08c431c3286b3337f9d94a3abe0872d90651c23878201376aca2d0",
         "tests\/json_test.d": "75d2f2beca619aac729559a27e6b96c36fc6852342be03f7ce3043ddc8ede2e9",
         "tools\/aea.d": "b19a370f9c083065ae3e874bc0fd2a61f7cd7798a3d9c99da213b93238088181",
         "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",

@@ -6,15 +6,16 @@ program, initializes an agent paused, and binds its administrative signer. The
 the [interpreter](../source/aea/creation.d) alone invokes syscalls and writes account
 bytes. It is part of `build/sbf/harness.so`.
 
-This path has native and compiled D test coverage. System calls and PDA syscalls
-in the D VM are ABI test doubles; actual bank authorization, writeback, rollback
-and compute charges remain unverified. No deployment or funding has occurred.
+On a local Agave validator, signed wallet and separate-admin transactions funded
+the five PDAs, wrote the paused Core and paid the observed rent. A failing
+instruction after creation rolled back all five accounts. The target Slonana
+bank and multisig controller invocation still require verification.
 
 ## Authority and addresses
 
-Creation accepts exactly six or seven distinct, nonexecutable accounts. Repeated
-keys and duplicate account aliases reject. Runtime signer flags establish
-authority; a caller-supplied approval list cannot substitute for them.
+Clients supply five distinct PDAs, the administrative signer, an independent
+funding signer when needed, and the readonly System executable as the last
+account. The runtime authenticates the signer privileges.
 
 | Position | Role | Required initial state |
 |---:|---|---|
@@ -23,10 +24,11 @@ authority; a caller-supplied approval list cannot substitute for them.
 | 2 | Receipt page zero | Canonical PDA; writable, System-owned, empty data |
 | 3 | Treasury | Canonical PDA; writable, System-owned, empty data |
 | 4 | Discovery | Canonical PDA; writable, System-owned, empty data |
-| 5 | Origin/admin | Signer; with six accounts, also writable System-owned empty-data payer |
+| 5 | Origin/admin | Signer, writable System-owned empty-data payer when it funds creation |
 | 6 | Optional separate payer | Signer, writable, System-owned, empty data |
+| Last (6 or 7) | System program | Fixed all-zero public key, executable, readonly, nonsigner |
 
-With seven accounts, the origin may be a program-owned controller PDA, including
+With a separate payer, the origin may be a program-owned controller PDA, including
 one with its own state. A multisig controller can sign through CPI while a
 separate wallet funds creation. The harness checks the controller signature, not
 its member list or threshold. A selected controller's quorum, delay and upgrade
@@ -169,9 +171,10 @@ sequenceDiagram
 
 Creation uses Transfer → Allocate → Assign so prefunded addresses remain usable.
 The treasury remains System-owned and empty. There are at most thirteen System CPIs;
-a fully prefunded creation needs eight. Builtin System is invoked by its all-zero
-program key, without an executable System account, matching the inspected Slonana
-runtime interface. Each signed Allocate/Assign also checks the PDA through the
+a fully prefunded creation needs eight. Agave resolves the invoked System
+program from the caller's account list. Both MCP descriptors include it. The
+decoder also accepts the older frames on runtimes that resolve native
+targets implicitly. Each signed Allocate/Assign checks the PDA through the
 bounded [CPI adapter](CPI.md).
 
 Account offsets are captured before CPI. Resizing refreshes lengths at those
@@ -233,11 +236,17 @@ CLI build and seeds. No wallet or network access is used by either derivation.
 
 The current suite has 294 pure checks and 316 compiled executions, including
 wallet/agent selectors and the separate controller/payer MCP form. The largest
-creation run uses 393,912 D-VM instructions under a separate 1,000,000-instruction
+creation run uses 394,077 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 
-Actual-runtime creation, authorized controller CPI, prefunding races, bank rollback,
-rent enforcement and measured worst-case CU remain release gates. Authenticated
-action admission, custody/settlement, oracle/timer integration and dynamic tool admission
-remain separate implementation work.
+`make test-harness-bank` exercises both funding forms, full transaction rollback
+and replay on a fresh validator with public test keys. Its separate-admin case
+uses a second transaction signer. In that run, wallet creation used 435,282 CU
+and separate-admin creation used 457,712 CU, including the compute-budget
+instruction. Clients must request enough compute for the complete transaction.
+Simulate the exact accounts and instruction mix before submission.
+[Signed creation transactions](research/harness-creation-local-bank.json)
+
+A real quorum-approved controller CPI,
+prefunding races and target-network compute limits remain release gates.
