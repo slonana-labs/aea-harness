@@ -233,6 +233,7 @@ ulong harnessClaimStatus(size_t index)
     switch (opcodes[index])
     {
     case 5:
+    case 8:
         return 781; // Variable bytes need a specialized encoder.
     case 6:
         return 782; // Nine fixed roles exceed the generic adapter's eight.
@@ -330,7 +331,7 @@ private DescriptorCase[] textLimits()
 private DescriptorCase[] toolLimits()
 {
     DescriptorCase[] cases;
-    foreach (count; [22, 23])
+    foreach (count; [23, 24])
     {
         string tools;
         foreach (i; 0 .. count)
@@ -339,8 +340,8 @@ private DescriptorCase[] toolLimits()
                 tools ~= ",";
             tools ~= `{"n":"x` ~ to!string(i) ~ `","a":""}`;
         }
-        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 23 ? 782 : 0,
-                count == 23 ? null : declared(header("x21", 0, 0), 2), 21);
+        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 24 ? 782 : 0,
+                count == 24 ? null : declared(header("x22", 0, 0), 2), 22);
     }
     return cases;
 }

@@ -1,21 +1,21 @@
 {
     "accountless": true,
-    "artifactSha256": "b3d5f85138a46ec3230555f26f0d71a8e45a519d6cc084b1da9d92d2af9e84a5",
-    "capturedAt": "2026-12-06T12:07:07.4804228Z",
+    "artifactSha256": "ca3671f3b802089430e70b4edd19eb8e534e551243593d28c462eb15c6743f5f",
+    "capturedAt": "2026-12-06T12:44:05.1342528Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
     "maximum_vm_instructions": 15202,
     "runs": 568,
     "sourceDigests": {
         "docs\/research\/mcp-sources.json": "e2a09e7a4d83e193468868896f4dbf2d83e62e92182a0d8c53b89d2b89f922ce",
-        "source\/aea\/mcp.d": "3294981f89996545d1a9d04db31ed8b9885162c1b9d6f232f1f09a505f8af43c",
+        "source\/aea\/mcp.d": "2ae4ac3f99b3f7af92175eb92c8355057c23c603194b13def3fea617619a51a9",
         "tests\/mcp_test.d": "657d7efffc7b552e098ea9871653d20657c9b5da5455b6b6eef94369aacc0f1c",
-        "tools\/aea.d": "6f49c4fc99d437b0080d07ea8ca48dcf7398e562ff803db81058fe77276a6fac",
+        "tools\/aea.d": "a4cc1e28573725bb24964d511768c79877ee5b72c7ab700a99b1b174228ae52a",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
-        "tools\/host\/mcp_checks.d": "db62af07feaa548aa3919d60b57c2ad27c316862b2603818ad857618c22a1b2d",
-        "tools\/host\/mcp_fixtures.d": "5047c8ff852d4b8a2636903eeec6f86a0c291cda43ce30cfb432a5cd4ee814b8",
-        "tools\/host\/persistence_fixtures.d": "839d419786eb7e4fcb89447b11efbf10a8507310ea53f837facef57cb731f7ac",
+        "tools\/host\/mcp_checks.d": "5ca4cd75dec173ad158b843de566fa93fd9fe9017b430f65f5fe42581f750315",
+        "tools\/host\/mcp_fixtures.d": "cd7da0caa5370a9a86712340a92dc4802c9227e6a05c763f16808389c7a502bf",
+        "tools\/host\/persistence_fixtures.d": "effd25b679ee4a95b55efb217ae2669ba3bf863b5641f94e9b14414ea331d944",
         "tools\/host\/snapshot_fixtures.d": "b4f2baab124515d13d210e9868069a38c25a1e16d13d491ab50491e1b89ec704",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
@@ -45,6 +45,7 @@
         "detail_run_raw",
         "cap_admit",
         "prepare_read",
-        "execute_read"
+        "execute_read",
+        "prepare_infer"
     ]
 }

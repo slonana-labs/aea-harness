@@ -1,0 +1,51 @@
+{
+    "capturedDate": "2026-12-06",
+    "cliSha256": "5d6a29bb3d7ab2ab80474419532e9b16b7c3bae3a6b903fcd9c0b86c6c294119",
+    "cliVersion": "slonana-cli v0.1.9305-slon\nbuild: dev (the release key will not sign this binary)",
+    "networkUsed": false,
+    "profile": "Independent offline oracle purse and question PDA vectors; not bank execution evidence",
+    "vectors": [
+        {
+            "address": "3C5nfcGY6KgdaM25njJXXiSVEnV21NKou8Luf9DUeNqN",
+            "bump": 254,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-oracle",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as"
+            ],
+            "hex": "208e2d022381930704a7135430a0e6679ad642ef774a811e53be3014e1f849e1",
+            "role": "purse"
+        },
+        {
+            "address": "8PNekezxGsSDa2Y2a9xakuz8z2XitFyANvnuawo1SSeS",
+            "bump": 255,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-question",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+                "hex:0100000000000000"
+            ],
+            "hex": "6dbd1129cc9d6d25d02dd0d355f75d4976d42891c37189aac7a66760a4d15fa7",
+            "role": "question1"
+        },
+        {
+            "address": "B3LE9KREy1EcWNKtyBU8mXiMBd6HKofxPNii1gtJ9c19",
+            "bump": 254,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-question",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+                "hex:0200000000000000"
+            ],
+            "hex": "952dc53e239448748eb26c269f4b3df95f1ff63806c3ba4c2a3d8a32e2c284e4",
+            "role": "question2"
+        }
+    ],
+    "walletUsed": false
+}

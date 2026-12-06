@@ -219,6 +219,9 @@ contributions as revenue. [Discovery](REGISTRY.md) implements `03` as bounded
 public scans and paused source/cadence configuration. Actual bank verification
 remains open. The [readonly action profile](READ_ACTIONS.md) implements `05` with
 controller authorization and `06` with permissionless exact-result execution.
+[Oracle preparation](ORACLE_INTENTS.md#public-preparation) implements `08` as a
+controller-authorized reservation and retained-question funding step. Native
+Request submission is a separate, still-unimplemented transition.
 Autonomous preparation, paid execution, scheduling and the other unimplemented
 opcodes below remain target requirements.
 
@@ -232,7 +235,7 @@ opcodes below remain target requirements.
 | `05` | PrepareAction | Controller-authorized readonly profile; autonomous economic candidate admission remains target scope |
 | `06` | ExecuteAction | Public; consume a committed intent once and verify its result before recording completion |
 | `07` | Reconcile | Public; classify settled result or deadline-qualified absence |
-| `08` | RequestInference | Public; only for admitted question, cost, endpoint, and nonce |
+| `08` | PrepareInference | Controller signs exact request, profile, candidates and caps; reserve Core exposure and fund retained question; native submission remains separate |
 | `09` | ConsumeInference | Public; validate committed oracle response and parse candidate |
 | `0a` | SetGoal | Owner signer; advance policy epoch, preserve obligations |
 | `0b` | SetPause | Owner signer; pause/resume new activity under current policy |
@@ -388,7 +391,7 @@ derivations that cannot be reproduced deterministically. Strings are length-boun
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
-122 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+128 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
 The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
 reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.

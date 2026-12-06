@@ -31,9 +31,9 @@ flowchart TB
 |---|---:|---|
 | Input | 1,024 bytes | Includes leading/trailing whitespace and escaped spelling |
 | Open containers | 8 | Objects and arrays share one explicit stack; no recursive descent |
-| Tokens | 122 | Containers, keys and scalar values each consume one token |
+| Tokens | 128 | Containers, keys and scalar values each consume one token |
 | Key comparison work | 256 scalar pairs | Shared across the document; exhaustion is an explicit limit error |
-| Token representation | 8 bytes | Kind, parent index, byte span and next sibling/subtree index |
+| Token representation | 7 bytes | Packed kind, parent index, byte span and next sibling/subtree index |
 | Heap | None | Owned tape and temporary parser scratch are bounded local storage |
 
 The 32-bit decoded-key hash is only a comparison filter. Equal hashes trigger an
@@ -46,8 +46,13 @@ admitted. Long shared prefixes without hash collisions remain supported.
 
 Parser state and hash scratch are separate bounded aggregates to fit the current
 D/SBF backend. Each owns or borrows only local memory. The parser's scratch slice
-never escapes into the result. The result's token tape fits below 1 KiB and
-retains source order, including the encoding order of a tool's `p` fields.
+never escapes into the result. The 128-token tape occupies 896 bytes, keeping
+the complete result below its compile-time 1 KiB bound. Byte offsets remain
+16-bit; token indices fit in one byte, with 255 reserved for no parent. Packing
+is internal memory layout, not a change to a published wire format. Source order
+is retained, including the encoding order of a tool's `p` fields. The 23-tool
+harness index consumes 126 tokens; publication/consumption tests require every
+published document to parse.
 
 ## Text and number semantics
 
@@ -122,8 +127,8 @@ truncated documents, token/depth/input boundaries, escaped duplicate names,
 exact token spans and generated hash collisions. Both zero and `0xa5` stack fills
 run through the [compiled probe](../probes/json_entry.d).
 
-The native suite passes 999 checks, and compiled execution passes 1,932 cases.
-The largest observed execution uses 158,316 D-VM instructions under the unchanged
+The native suite passes 1,001 checks, and compiled execution passes 1,934 cases.
+The largest observed execution uses 158,055 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 
 [Build](research/json-build.json) and [execution](research/json-execution.json)

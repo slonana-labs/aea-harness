@@ -6,10 +6,13 @@ retained question stores commitments before Request, then records funding and
 terminal evidence across separate invocations.
 
 The D implementation provides canonical storage, action-snapshot binding,
-authenticated reload, pure Slonad lifecycle plans and expense classification. Its compiled probe uses a
-synthetic Core/Journal and a scratch account. **Public admission, canonical question
-and purse PDAs, treasury funding, Request/Close orchestration and decision retention
-remain unimplemented.** This module does not introduce an additional MCP tool.
+authenticated reload, pure Slonad lifecycle plans and expense classification. The
+public `prepare_infer` instruction authenticates the controller and account roles,
+reserves Core budget, derives canonical question/purse/treasury addresses and
+funds the retained question from the treasury. **Request/Close orchestration,
+abandonment settlement, provider-policy admission and decision retention remain
+unimplemented.** Preparation consumes storage capital and leaves an active
+reservation; it is not a usable planning loop until recovery is integrated.
 
 ## Lifecycle and authority
 
@@ -166,6 +169,107 @@ flowchart LR
     Digest --> Reload
 ```
 
+## Public preparation
+
+`prepare_infer` uses wallet opcode `08` or the agent-name selector described in
+[MCP](MCP.md). It accepts exactly eight distinct, nonexecutable accounts. Only
+the controller signs; the interpreter supplies scoped PDA signatures to System.
+The [account interpreter](../source/aea/oracle_prepare_input.d) authenticates
+inputs and matches pure plans; the [funding interpreter](../source/aea/oracle_funding.d)
+performs the three bounded System operations and verifies their postconditions.
+
+| Index | Role | Outer permissions | Required owner and state |
+|---:|---|---|---|
+| 0 | Core | Writable | Harness-owned, valid active/idle Core |
+| 1 | Action | Writable | Harness-owned, authenticated idle action matching Core |
+| 2 | Question | Writable | System-owned, empty, canonical fresh question PDA; prefunding allowed |
+| 3 | Treasury | Writable | System-owned, empty canonical vault named by Core |
+| 4 | Oracle purse | Readonly | System-owned, empty canonical purse; unsolicited balance allowed |
+| 5 | Receipts | Readonly | Harness-owned, authenticated and reconciled with Core; capacity available |
+| 6 | Controller | Signer, readonly | Exact Core admin; wallet or program-signing multisig PDA |
+| 7 | Native response | Readonly | System-owned, empty, zero balance; address derived from purse and nonce |
+
+The wallet wire has a 118-byte header followed by the exact native Request:
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 1 | Opcode `08` |
+| 1 | 1 | Version `1` |
+| 2 | 2 | Payload length: `114 + request_length` |
+| 4 | 8 | Expected Core revision |
+| 12 | 8 | Expected Journal revision |
+| 20 | 8 | Action deadline slot |
+| 28 | 8 | Maximum irreversible debit |
+| 36 | 8 | Maximum locked capital |
+| 44 | 8 | Separate maximum question-storage debit |
+| 52 | 32 | Controller-approved provider/profile commitment |
+| 84 | 32 | Candidate-set commitment |
+| 116 | 2 | Request wire length, at most 4,740 |
+| 118 | Variable | Exact native Request wire; no callback |
+
+Integers are little-endian. The agent selector replaces the first byte with eight
+bytes; remaining fields keep their order. Revisions are compare-and-swap guards.
+The wire bound is a program input limit, not proof that the largest request fits
+one wallet transaction. Actual transaction and controller-CPI delivery limits
+must be measured before enabling a request size in a deployed profile.
+The native nonce must equal Core's next sequence. The actual Clock supplies the
+preparation slot; earliest execution is the next slot. Native expiry must fit the
+action deadline. A controller signature approves the exact bytes and commitments;
+it does not prove a referenced provider or candidate has passed an independent
+policy check. Such autonomous admission is a separate boundary.
+
+PDA derivation uses the harness program and these exact, unpadded seed slices:
+
+| Role | Ordered seeds before canonical bump |
+|---|---|
+| Question | ASCII `aea-h2-question`, Core key, sequence LE64 |
+| Treasury | ASCII `aea-h2-vault`, Core key |
+| Oracle purse | ASCII `aea-h2-oracle`, Core key |
+
+The response address follows the native oracle's purse/nonce hash, not a harness
+PDA derivation. [Offline CLI vectors](research/oracle-pdas.json) independently
+bind the question and purse addresses used in execution tests.
+
+```mermaid
+sequenceDiagram
+    participant Controller as Wallet or multisig
+    participant Harness as D harness
+    participant Handler as Pure Slonad handlers
+    participant System as System program
+    Controller->>Harness: prepare_infer: exact request, revisions and caps
+    Harness->>Harness: Authenticate accounts, receipts, Clock, rent and PDAs
+    Harness->>Handler: Admit native snapshot and reserve debit plus lock
+    Handler-->>Harness: Core/Journal plan and prepared question plan
+    Harness->>Harness: Hash protected accounts and instruction
+    opt Question rent deficit is nonzero
+        Harness->>System: Transfer exact deficit, treasury PDA signs
+    end
+    Harness->>System: Allocate 6144 bytes, question PDA signs
+    Harness->>System: Assign to harness, question PDA signs
+    Harness->>Harness: Verify balances, owners, lengths and protected hashes
+    Harness->>Harness: Persist question, snapshot, Core and Journal
+    Harness-->>Controller: Success; no native Request submitted
+```
+
+The supported rent profile has threshold 2.0. Storage debit is the exact deficit
+between rent exemption for 6,144 bytes and existing question balance. A fully
+prefunded question skips Transfer but still requires Allocate and Assign. The
+separate storage cap and total action limits both apply. Existing question or
+response state cannot be reset, and a committed preparation cannot be replayed.
+
+Before funding, all admission checks and both pure plans must pass. Each CPI
+checks the expected treasury/question balances, owners, lengths, zero data and
+rent epochs. Protected Core, action, purse, receipts, controller and response
+bytes are hashed with metadata and rent epochs; the instruction is hashed too.
+These commitments are rechecked before publication. The interpreter stages the
+Core/action encodings, writes the new question and then copies both staged
+records, with no remaining fallible operation after the first record write.
+
+A failure after System CPI requires transaction rollback from the runtime.
+Local VM tests expose intermediate CPI effects on error; they do not simulate or
+prove a bank rollback. No success record is published for a failed funding or
+postcondition check. A real-bank proof and terminal recovery remain release gates.
+
 ## Timing and money
 
 Prepared slot is strictly before earliest execution. Native request expiry must
@@ -226,14 +330,24 @@ including 32 restart steps under both stack fills, with a maximum of 216,699 VM
 instructions against a 500,000 ceiling. These are interpreter instruction counts,
 not measured chain CU or fee quotes.
 
-The next production boundary must:
+The separate [public preparation receipt](research/oracle-prepare-execution.json)
+covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SHA
+hooks. Its 664 executions include 64 reload/replay checks, both selector forms,
+wallet and multisig controllers, maximum requests, prefunding, all observed hash
+failure positions, admission failures and corrupted CPI postimages. The maximum
+is 472,007 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+Successful runs compare every serialized account byte with independent expected
+records; failures compare with the exact prepublication CPI effects. These hooks
+do not establish actual bank rollback or native Request execution.
 
-1. Authenticate the admitted action account and canonical question/purse PDAs
-   before using the committed-question adapter; validate the referenced provider
-   profile and candidate records against policy.
-2. Reserve Core budget, create/fund the question and consume the nonce atomically.
-   A preoccupied response address must allow bounded abandonment and archival
-   without nonce reuse.
+The remaining production boundaries must:
+
+1. Extend controller-authorized preparation with policy admission that validates
+   referenced provider profiles and candidate records. Authenticate committed
+   action/question accounts and canonical PDAs on every resumed operation.
+2. Add bounded abandonment and settlement for prepared questions, including a
+   response preoccupied after preparation. Preserve nonce consumption and archive
+   without silently discarding the actual storage expense.
 3. Fund the purse, invoke Request, verify protected accounts and persist Pending
    in the same transaction.
 4. Parse and retain an owned typed decision. Advice must independently pass

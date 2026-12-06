@@ -89,6 +89,7 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `detail_run_raw` | `3b` | Detail run roles without ProgramData, for legacy loaders | `1 / 25`, operation `4` |
 | `cap_admit` | `3c` | Core/parent list readonly; fresh capability writable; detail readonly; payer signer/writable | `1 / 32` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
+| `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `1 / 114 + request_length` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 
@@ -122,11 +123,16 @@ tail, the exact-result digest, and execution's duplicate target placeholders.
 Preparation requires the configured controller signature; execution is permissionless
 for an authenticated committed intent. Both retain revision and deadline checks.
 
-No descriptor advertises paid execution, inference, recovery, disputes or swarms
-before those instructions exist. `coordinate` currently performs maintenance;
+[`prepare_infer`](ORACLE_INTENTS.md#public-preparation) reserves an action and
+funds its retained question from the treasury. The controller signs the exact
+native request and commitment hashes. Preparation does not submit Request, retain
+a decision or reconcile terminal costs; those operations still require integration.
+
+No descriptor advertises paid tool execution, inference submission, recovery,
+disputes or swarms before those instructions exist. `coordinate` currently performs maintenance;
 it does not install a timer. `expire` does not release reserved funds. `archive`
 cannot bypass recovery. The declared zero service fee does not mean a transaction
-is free: transaction fees and capped creation/probe/inventory account funding still apply.
+is free: transaction fees and capped creation/probe/inventory/question funding still apply.
 
 Multisig control is an authenticated program signature, not a boolean argument.
 A controller executes the harness instruction through CPI and signs its configured

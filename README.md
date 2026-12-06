@@ -62,8 +62,8 @@ Autonomous economic admission, general semantic verifiers and paid effects remai
 The [oracle response boundary](docs/ORACLE.md) binds the response owner and
 payer/nonce-derived address to an expected request, verifies complete body hashes,
 and separates pending, failed, expired and stale replies from usable planning
-input. Native and compiled D tests include captured chain data. Durable request
-admission remains pending. The [native Request adapter](docs/ORACLE.md#native-request-transport)
+input. Native and compiled D tests include captured chain data. The
+[native Request adapter](docs/ORACLE.md#native-request-transport)
 caps purse funding, verifies the registry append and authenticates the fresh response
 after CPI. The [Close adapter](docs/ORACLE.md#native-close-transport) authenticates
 terminal evidence and returns the exact response balance without exposing bytes
@@ -73,9 +73,11 @@ deadline while keeping refunds out of earnings. The
 committed request reload, pure Request/Close transitions and expense classification
 across restarts. A dedicated native-oracle snapshot binds the exact request,
 question account, provider profile, candidate set and funding limits. Public
-admission, canonical account authentication, funding, decision
-parsing and complete purse accounting remain necessary before these components
-can power an autonomous planning loop.
+[`prepare_infer`](docs/ORACLE_INTENTS.md#public-preparation) authenticates a wallet
+or multisig controller, reserves action capital and funds a canonical question
+from the treasury. Request/Close orchestration, terminal recovery, autonomous
+policy admission, decision parsing and complete purse accounting remain necessary
+before these components can power an autonomous planning loop.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
@@ -83,7 +85,7 @@ Durable list attempts enforce this commitment before and after their accountless
 call and readonly actions. Actual-bank dispatch verification remains pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and twenty-two implemented tools, callable through wallet opcodes
+list/detail discovery and twenty-three implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

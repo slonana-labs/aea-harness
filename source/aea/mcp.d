@@ -14,14 +14,14 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
         "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
-        "execute_read"
+        "execute_read", "prepare_infer"
     ];
 
     ulong nameSelector(string name)
@@ -125,6 +125,12 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 8:
+                return `"core_w":"pubkey","action_w":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
+                    `"oracle_purse_r":"pubkey","receipts_r":"pubkey","admin_s":"pubkey","response_r":"pubkey",` ~
+                    revisions ~ `,"deadline":"u64","maximum_debit":"u64","maximum_locked":"u64",` ~
+                    `"storage_cap":"u64","profile_hash":"pubkey","candidates_hash":"pubkey",` ~
+                    `"request_length":"u16","request":"bytes"`;
             case 5:
                 return `"core_w":"pubkey","action_w":"pubkey","receipts_r":"pubkey","treasury_r":"pubkey",` ~
                     `"capability_r":"pubkey","target_r":"pubkey","programdata_r":"pubkey","admin_s":"pubkey",` ~
@@ -192,6 +198,10 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 8:
+                return "Controller reserves an oracle action and funds its retained question from treasury. " ~
+                    "v=1; request is exact native wire with no callback. " ~
+                    "No Request CPI yet; recovery integration pending.";
             case 5:
                 return "Controller commits a readonly call and exact result hash. v=1; reserved=0. " ~
                     "Tail: instruction bytes then account_count key32/owner32 pairs. " ~

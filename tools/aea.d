@@ -24,6 +24,7 @@ import host.oracle_checks;
 import host.oracle_request_checks;
 import host.oracle_close_checks;
 import host.oracle_intent_checks;
+import host.oracle_prepare_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -274,7 +275,11 @@ void buildSbf(Tools t)
             "source/aea/capability_hash.d", "source/aea/capability_record.d",
             "source/aea/capability_input.d", "source/aea/tool_call.d", "source/aea/tool_invoke.d",
             "source/aea/read_action.d", "source/aea/read_action_input.d",
-            "source/aea/executable_rejection.d"
+            "source/aea/executable_rejection.d", "source/aea/oracle_prepare_input.d",
+            "source/aea/oracle_funding.d", "source/aea/oracle_action.d",
+            "source/aea/oracle_intent.d", "source/aea/oracle_intent_hash.d",
+            "source/aea/oracle_intent_record.d", "source/aea/oracle_response.d",
+            "source/aea/oracle_request.d", "source/aea/oracle_close.d", "source/aea/protocol.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -619,6 +624,20 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle_intent-execution.json", intent);
     writeln(toJSON(intent, true));
+
+    auto preparation = oraclePrepareChecks();
+    preparation["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    preparation["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    preparation["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_prepare_checks.d",
+        "tools/host/oracle_prepare_fixtures.d", "tools/host/oracle_intent_fixtures.d",
+        "tools/host/oracle_fixtures.d", "tools/host/creation_fixtures.d",
+        "tools/host/creation_checks.d",
+        "tools/host/mcp_fixtures.d", "tools/host/executable_fixtures.d",
+        "tools/host/snapshot_fixtures.d", "docs/research/oracle-pdas.json"
+    ]);
+    save("build/sbf/oracle-prepare-execution.json", preparation);
+    writeln(toJSON(preparation, true));
 }
 
 JSONValue runCorpus(string name)

@@ -7,7 +7,7 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 122;
+enum size_t jsonNodes = 128;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 
@@ -39,12 +39,15 @@ enum JsonKind : ubyte
 
 struct JsonNode
 {
-    ushort start, end, next;
+align(1):
+    ushort start, end;
+    ubyte next;
     JsonKind kind;
     ubyte parent = 255;
 }
 
-static assert(JsonNode.sizeof == 8);
+static assert(jsonNodes < ubyte.max);
+static assert(JsonNode.sizeof == 7);
 
 /// Opaque token tape borrowing immutable-for-the-duration caller bytes. A caller
 /// must reparse after any backing-buffer mutation or external CPI. No authority
@@ -171,7 +174,7 @@ private JsonStatus scalar(ref Parser p, JsonKind kind, size_t start, ubyte paren
     if (p.view.used >= jsonNodes)
         return JsonStatus.limit;
     const index = p.view.used++;
-    p.view.nodes[index] = JsonNode(cast(ushort) start, cast(ushort) p.at, p.view.used, kind, parent);
+    p.view.nodes[index] = JsonNode(cast(ushort) start, cast(ushort) p.at, cast(ubyte) p.view.used, kind, parent);
     return JsonStatus.ok;
 }
 
@@ -301,7 +304,7 @@ private JsonStatus close(ref Parser p)
 {
     ref JsonNode node = p.view.nodes[p.levels[p.depth - 1].node];
     node.end = cast(ushort)++p.at;
-    node.next = p.view.used;
+    node.next = cast(ubyte) p.view.used;
     --p.depth;
     return JsonStatus.ok;
 }

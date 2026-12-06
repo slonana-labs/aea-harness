@@ -125,8 +125,15 @@ private JsonCase[] objects()
     foreach (depth; 1 .. 10)
         cases ~= depth <= 8 ? summary("[".replicate(depth) ~ "0" ~ "]".replicate(depth), 2, depth + 1) : item(
                 "[".replicate(depth) ~ "0" ~ "]".replicate(depth), 763);
-    cases ~= summary("[" ~ "0,".replicate(120) ~ "0]", 2, 122);
-    cases ~= item("[" ~ "0,".replicate(121) ~ "0]", 763);
+    cases ~= summary("[" ~ "0,".replicate(126) ~ "0]", 2, 128);
+    const maximum = "[" ~ "0,".replicate(126) ~ "0]";
+    ubyte[] tape = [2, 255];
+    tape ~= little(128, 2) ~ little(0, 2) ~ little(maximum.length, 2);
+    foreach (i; 0 .. 127)
+        tape ~= [cast(ubyte) 5, cast(ubyte) 0] ~ little(i + 2, 2)
+            ~ little(2 * i + 1, 2) ~ little(2 * i + 2, 2);
+    cases ~= item(maximum, 0, 7, tape);
+    cases ~= item("[" ~ "0,".replicate(127) ~ "0]", 763);
     cases ~= item("\"" ~ "a".replicate(1022) ~ "\"", 0, 3,
             cast(ubyte[]) "a".replicate(1022));
     cases ~= item("\"" ~ "a".replicate(1023) ~ "\"", 763);

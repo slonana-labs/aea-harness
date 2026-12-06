@@ -28,14 +28,18 @@ string parameterType(string name)
         return "u8";
     case "payload_length":
     case "instruction_length":
+    case "request_length":
         return "u16";
     case "paused":
         return "bool";
     case "policy_hash":
     case "discovery_page":
     case "expected_output":
+    case "profile_hash":
+    case "candidates_hash":
         return "pubkey";
     case "instruction_and_bindings":
+    case "request":
         return "bytes";
     default:
         return "u64";
@@ -66,6 +70,15 @@ string[] parameterNames(size_t i)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcodes[i])
     {
+    case 8:
+        return [
+            "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_r", "receipts_r",
+            "admin_s", "response_r"
+        ] ~
+            revisions ~ [
+                "deadline", "maximum_debit", "maximum_locked", "storage_cap", "profile_hash",
+                "candidates_hash", "request_length", "request"
+        ];
     case 5:
         return [
             "core_w", "action_w", "receipts_r", "treasury_r", "capability_r", "target_r",
