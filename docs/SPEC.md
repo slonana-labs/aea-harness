@@ -1,7 +1,7 @@
 # AEA Harness specification
 
-**Status:** harness requirements and proposed ABI. The bounded service predicate
-and zero-account SBF probe are implemented; see [evidence](IMPLEMENTATION.md).
+**Status:** harness requirements and proposed ABI. The bounded service predicate,
+account/wire codecs and CPI boundary have native and SBF tests; see [evidence](IMPLEMENTATION.md).
 The harness ABI and custody kernel are not implemented. Research baseline: 2026-12-05.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.

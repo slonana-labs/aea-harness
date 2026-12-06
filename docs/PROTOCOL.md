@@ -23,10 +23,10 @@ flowchart LR
     subgraph Execute["Authorize and execute"]
         direction TB
         Policy["Policy and budget<br/>Pending"] --> Wire["Typed request bytes"]
-        Wire --> CPI["CPI and postconditions<br/>Pending"]
+        Wire --> CPI["CPI adapter tested locally<br/>Runtime integration pending"]
     end
     Parse --> Execute
-    Execute -- "Decode fresh state" --> Parse
+    Execute -- "Refresh at original offsets" --> Parse
 ```
 
 Parsing establishes structure. A key/owner binding establishes identity only
@@ -99,11 +99,12 @@ flowchart LR
 failure. Its views contain offsets, not retained host pointers. Views are valid
 only for the exact, unchanged input from which they were decoded. `checkBinding`
 requires a decoded frame; it is not a substitute for decoding an arbitrary
-caller-constructed frame. A future CPI refresh must retain the original record
-offsets and validate new lengths against each original allocation and its reserve.
+caller-constructed frame. The [CPI refresh adapter](CPI.md) retains the original record
+offsets and validates new lengths against each original allocation and its reserve.
 An account can grow while later records stay at their original positions, so
 calling the initial-envelope decoder again on changed length fields is incorrect.
-The refresh adapter and its privilege/postcondition checks are not implemented yet.
+The refresh and requested-privilege checks have native and compiled ABI tests.
+Application postconditions and actual-runtime integration remain open gates.
 
 The actual SBF entrypoint receives a pointer without a length. `runtimeExtent` is
 an explicit `@system` boundary: it assumes the real loader has mapped its complete

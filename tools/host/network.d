@@ -25,7 +25,8 @@ JSONValue inspectNetwork(string endpoint)
         ["http_oracle","Cu7EepxcnvNv6ZihdcrMCwsdWT7mFcTXd82rd59d1K8H"],
         ["timer_program_cpi","9qgq7EnBgo5puGuD17BtFgePqcH382jv9XumY6LoeLrk"],
         ["http_oracle_cpi","F3BhLzYCdNHxVhNiKKc4HnCgfvfe3jveEyy7TK8RVbSM"],
-        ["http_oracle_post_4k","CqNpvsa5G9fpdkj51W1EopWTgcEX4wL2CoNdM1n1xFQM"]];
+        ["http_oracle_post_4k","CqNpvsa5G9fpdkj51W1EopWTgcEX4wL2CoNdM1n1xFQM"],
+        ["cpi_caller_account_sync","2Xv46iJBCSKE4mGVTW2p4UWC79sM4PqHHiZUmkvXpzrM"]];
     JSONValue[] observations;ulong id;
     JSONValue rpc(string method,JSONValue[] params=[])
     {

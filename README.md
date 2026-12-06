@@ -8,7 +8,7 @@ without exhausting the capital that keeps those obligations enforceable.
 
 **Implementation started; repository code is D throughout.** The bounded service core, native tests and executable
 SBF probes are present, including bounded account decoding and timer/oracle wire
-codecs. The autonomous harness and custody kernel
+codecs, plus a bounded CPI adapter and account refresh after resizing. The autonomous harness and custody kernel
 remain in design; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
@@ -126,6 +126,7 @@ whether the service is useful and economically viable.
 |---|---|
 | What code exists, and how do I build and verify it? | [Implementation and evidence](docs/IMPLEMENTATION.md) |
 | How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
+| How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
 | How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
 | What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |
@@ -141,6 +142,7 @@ whether the service is useful and economically viable.
 | Topic | Visual explanation |
 |---|---|
 | Account bytes and authority | [Decoder, bindings and protocol boundary](docs/PROTOCOL.md#from-bytes-to-authority) |
+| External invocation | [CPI checks and refreshed account views](docs/CPI.md#invocation-sequence) |
 | Execution and durability | [Agent loop and transaction boundaries](docs/DESIGN.md#5-the-agentic-loop) |
 | Work discovery and competing quotes | [Demand-to-contract sequence](docs/FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent) |
 | Success, failure and funds | [Job lifecycle and reconciled ledger](docs/FIRST_SERVICE.md#5-every-unit-has-a-destination) |

@@ -5,7 +5,7 @@ ELF inspection, offline interpreter, build orchestration and read-only RPC clien
 Make only invokes the D compiler and command runner. No JavaScript, Node, Rust or
 Cargo dependency is required by the current build or tests.
 
-The bounded service core, account decoder and timer/oracle wire codecs execute.
+The bounded service core, account decoder, timer/oracle wire codecs and CPI adapter execute in local tests.
 The autonomous harness is not complete. Custody, actual CPI integration, scheduling,
 inference, registry admission, paid settlement and disputes remain implementation
 work. No program from this repository is deployed.
@@ -16,11 +16,12 @@ work. No program from this repository is deployed.
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
+| [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
 | [Protocol probe](../probes/protocol_entry.d) | Account descriptors and owned scratch-buffer encoding | No CPI or lamport writes |
 | [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
 | [ELF checks](../tools/host/elf.d) | Architecture, entrypoint, imports, sections and supported relocations | A restricted artifact profile, not Slonana's verifier |
-| [D interpreter](../tools/host/vm.d) | Execute supported SBF v0 instructions with bounded memory and instruction count | Test interpreter; no JIT, chain account rules or CPI |
+| [D interpreter](../tools/host/vm.d) | Execute supported SBF v0 instructions with bounded memory, instruction count and explicit ABI test hooks | Test interpreter; no JIT, chain account rules or real CPI |
 | [RPC inspector](../tools/host/network.d) | Genesis, feature-account owners/activation and rent | Read-only observations, not execution evidence |
 
 ```mermaid
@@ -44,9 +45,9 @@ not link the D runtime. The pinned tool executables currently target Linux x86-6
 
 ```sh
 make check            # native tests, SBF build, D VM checks and fixture execution
-make test             # native aggregate and protocol checks
-make build-sbf        # aggregate_entry.so and protocol_entry.so
-make test-sbf         # D VM controls and both SBF corpora
+make test             # native aggregate, protocol, layout and CPI checks
+make build-sbf        # aggregate, protocol and CPI probes
+make test-sbf         # D VM controls, byte corpora and CPI ABI checks
 make test-protocol    # complete current check suite
 make fixtures         # expand pinned reference data and generate new D cases
 make check-docs       # Markdown fences, local file links and JSON
@@ -80,20 +81,23 @@ endpoint, but the pinned genesis check remains mandatory.
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
+| Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
+| CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate and 47,182 protocol VM instructions; not chain CU or cost quotes |
+| Largest observed executions | 22,705 aggregate, 47,182 protocol and 28,744 CPI VM instructions; not chain CU or cost quotes |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D
 runner, fixture digests, artifact digests and measured results. The corresponding
 [aggregate build](research/d-aggregate-build.json) and
 [protocol build](research/d-protocol-build.json) bind compiler flags and source
-hashes. Rerun after source or toolchain changes.
+hashes. The [CPI build](research/cpi-build.json) and [CPI execution](research/cpi-execution.json)
+receipts cover the invocation probe. Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected
 bytes from commit `3feabac`. D expands it only after verifying the archive and
@@ -104,7 +108,7 @@ codecs.
 
 The D interpreter supports the tested SBF v0 subset, bounds every memory access,
 preserves callee-saved registers and rejects unsupported instructions. It does not
-implement JIT, PDA derivation, CPI, bank account writeback, transaction rollback,
+implement JIT, real PDA derivation or CPI, bank account writeback, transaction rollback,
 timer firing or oracle settlement. A passing run checks our compiled bytecode in
 this test model; it does not close the actual-runtime gate. New instruction or
 relocation support needs independent semantic tests before use.

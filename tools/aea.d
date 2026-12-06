@@ -5,6 +5,7 @@ import host.vm;
 import host.network;
 import host.corpus;
 import host.docs;
+import host.cpi_checks;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
 import std.path : buildPath, baseName;
@@ -84,7 +85,7 @@ JSONValue inspection(ref ElfImage image)
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
-    foreach(name;["aggregate","protocol"])
+    foreach(name;["aggregate","protocol","cpi"])
     {
         const obj="build/sbf/"~name~"_entry.o", artifact="build/sbf/"~name~"_entry.so";
         string[] flags=["-betterC","-Oz","-boundscheck=off","-mtriple=bpfel-none-none","--bpf-stack-size=4096","-Isource","-i","--singleobj","-c","probes/"~name~"_entry.d"];
@@ -93,12 +94,14 @@ void buildSbf(Tools t)
         enforce(bytes.length>=64 && bytes[0..6]==[127,69,76,70,2,1] && readLE(bytes,16,2)==1 && readLE(bytes,18,2)==247,"unpatched BPF object required");
         writeLE(bytes,18,263,2);write(obj,bytes);
         run([t.linker,"-z","notext","-T","vendor/slonana/sbf.ld","--shared","--Bsymbolic","--entry=entrypoint",obj,"-o",artifact]);
-        auto image=inspectElf(cast(ubyte[])read(artifact));
+        auto imports=name=="cpi"?["sol_set_return_data","sol_invoke_signed_c","sol_create_program_address"]:["sol_set_return_data"];
+        auto image=inspectElf(cast(ubyte[])read(artifact),imports);
         string[] sources=name=="aggregate"?["source/aea/aggregate.d"]:["source/aea/bytes.d","source/aea/loader.d","source/aea/runtime_input.d","source/aea/protocol.d"];
+        if(name=="cpi")sources~=["source/aea/account_layout.d","source/aea/cpi.d"];
         sources~=["probes/"~name~"_entry.d","vendor/slonana/sbf.ld","tools/aea.d","tools/host/elf.d"];
-        auto report=jsonObject();report["profile"]=name~" probe; no custody, CPI or autonomous runtime";report["toolchain"]=t.lock;
+        auto report=jsonObject();report["profile"]=name=="cpi"?"C ABI probe; no custody or live-runtime attestation":name~" probe; no custody, CPI or autonomous runtime";report["toolchain"]=t.lock;
         report["flags"]=JSONValue(flags);report["sourceDigests"]=digests(sources);report["artifactSha256"]=digest(image.bytes);report["inspection"]=inspection(image);
-        save("build/sbf/"~(name=="aggregate"?"build-report.json":"protocol-build-report.json"),report);
+        save("build/sbf/"~(name=="aggregate"?"build-report.json":name~"-build-report.json"),report);
         writeln(name,": ",image.bytes.length," bytes; sha256 ",digest(image.bytes));
     }
 }
@@ -112,12 +115,22 @@ void nativeTests(Tools t)
         writeln(run([binary,"build/fixtures/"~(name=="aggregate"?"aggregate.tsv":"protocol-native.tsv")]).strip);
         if(name=="aggregate")writeln(run([binary,"build/fixtures/aggregate-generated.tsv"]).strip);
     }
+    foreach(name;["account_layout","cpi"])
+    {
+        auto binary="build/native/"~name~"-tests";
+        run([t.ldc,"-O2","-boundscheck=on","-Isource","-Itools","-i","tests/"~name~"_test.d","-of="~binary]);
+        writeln(run([binary]).strip);
+    }
 }
 void vmChecks(Tools t)
 {
     mkdirRecurse("build/native");
     run([t.ldc,"-O2","-boundscheck=on","-Itools","-i","tests/vm_test.d","-of=build/native/vm-tests"]);
     writeln(run(["build/native/vm-tests"]).strip);
+    auto evidence=cpiChecks();evidence["capturedAt"]=Clock.currTime.toUTC.toISOExtString();
+    evidence["artifactSha256"]=fileDigest("build/sbf/cpi_entry.so");
+    evidence["sourceDigests"]=digests(["tools/aea.d","tools/host/vm.d","tools/host/elf.d","tools/host/cpi_checks.d","tests/account_layout_test.d","tests/cpi_test.d"]);
+    save("build/sbf/cpi-execution.json",evidence);writeln(toJSON(evidence,true));
 }
 JSONValue runCorpus(string name)
 {

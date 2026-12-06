@@ -8,7 +8,9 @@ import std.conv : to;
 enum ulong programBase=0x100000000UL, stackBase=0x200000000UL, inputBase=0x400000000UL;
 struct VmResult { ulong status, instructions; ubyte[] output, input; size_t calls; }
 struct SavedFrame { ulong[4] saved; size_t pc; }
-VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte fill, ulong budget=200_000)
+alias MemoryAccess = ubyte[] delegate(ulong,size_t,bool);
+alias SyscallHook = ulong delegate(string,const(ulong)[],MemoryAccess);
+VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte fill, ulong budget=200_000, SyscallHook hook=null)
 {
     auto data=input.dup;
     auto stack=new ubyte[64*4096];stack[]=fill;
@@ -90,8 +92,16 @@ VmResult execute(ref ElfImage image, const(ubyte)[] input, bool writable, ubyte 
             {
                 if(auto name=pc in image.syscalls)
                 {
-                    enforce(*name=="sol_set_return_data" && r[2]<=1024 && result.calls==0,"unexpected syscall");
-                    result.output=range(r[1],cast(size_t)r[2],false).dup;result.calls++;r[0]=0;
+                    if(*name=="sol_set_return_data")
+                    {
+                        enforce(r[2]<=1024 && result.calls==0,"unexpected return data");
+                        result.output=range(r[1],cast(size_t)r[2],false).dup;result.calls++;r[0]=0;
+                    }
+                    else
+                    {
+                        enforce(hook !is null,"unregistered test syscall");
+                        r[0]=hook(*name,r[1..6],&range);
+                    }
                 }
                 else
                 {

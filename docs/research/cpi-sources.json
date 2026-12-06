@@ -1,0 +1,38 @@
+{
+    "capturedAt": "2026-12-06T02:29:29.7445673Z",
+    "commit": "7d50430ed591abe5b3187ee7d4a110e6a3661995",
+    "files": [
+        {
+            "path": "src\/svm\/syscalls_cpi.cpp",
+            "sha256": "adcc0737fd6af1f41fc7ca9c6563d982c3061447f87104dffef3060fd1717060",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/src\/svm\/syscalls_cpi.cpp"
+        },
+        {
+            "path": "src\/svm\/syscalls_program.cpp",
+            "sha256": "bc2b32b22f69f91f35474e6bb3ce2090013e4ba875b0e9bd10bd8f77be931d03",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/src\/svm\/syscalls_program.cpp"
+        },
+        {
+            "path": "src\/svm\/bpf_loader.cpp",
+            "sha256": "effca5d52c3d4dcf8a99c28f18b3d327dfcce8d98c6652b7123881feeb76893f",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/src\/svm\/bpf_loader.cpp"
+        },
+        {
+            "path": "include\/svm\/cpi_caller_sync.h",
+            "sha256": "fb9e4081e7ddd053469b5a571095b09076251c2ddbc291ba017fe557624c520c",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/include\/svm\/cpi_caller_sync.h"
+        },
+        {
+            "path": "include\/svm\/invoke_context.h",
+            "sha256": "749599444d0a693edb595f1b9982edec7699893a83853a3481ef83bbda582175",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/include\/svm\/invoke_context.h"
+        },
+        {
+            "path": "include\/svm\/exec_parity_gates.h",
+            "sha256": "e29e1707e8ade0d9fe4548f34cb2d3ee55c43262b2e5441c6bcb5216ba3f86aa",
+            "url": "https:\/\/github.com\/slonana-labs\/slonana.cpp\/blob\/7d50430ed591abe5b3187ee7d4a110e6a3661995\/include\/svm\/exec_parity_gates.h"
+        }
+    ],
+    "repository": "https:\/\/github.com\/slonana-labs\/slonana.cpp",
+    "scope": "C ABI and original-allocation account refresh; source audit, not runtime execution proof"
+}

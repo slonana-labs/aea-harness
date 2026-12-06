@@ -1,0 +1,60 @@
+{
+    "artifactSha256": "fb50b203b22608eb091b729fc7e9030edfff00c9b499ad4f3205373ff225351e",
+    "flags": [
+        "-betterC",
+        "-Oz",
+        "-boundscheck=off",
+        "-mtriple=bpfel-none-none",
+        "--bpf-stack-size=4096",
+        "-Isource",
+        "-i",
+        "--singleobj",
+        "-c",
+        "probes\/cpi_entry.d"
+    ],
+    "inspection": {
+        "bytes": 144192,
+        "imports": [
+            "sol_create_program_address",
+            "sol_invoke_signed_c",
+            "sol_set_return_data"
+        ],
+        "indirectCalls": false,
+        "mutableGlobals": false,
+        "textBytes": 138048
+    },
+    "profile": "C ABI probe; no custody or live-runtime attestation",
+    "sourceDigests": {
+        "probes\/cpi_entry.d": "8380b5388e98d735d6940c025aee024ee32fee26609581e3b5854c3fcbe4ee3d",
+        "source\/aea\/account_layout.d": "8fd71d99ff735e157e9d2b10802747eb640bd4a8a53eaf41b0eca9dee86417b0",
+        "source\/aea\/bytes.d": "9d6c1720fe813b7226c81be082014476b0abfaf768de72995efe4d4ced13f190",
+        "source\/aea\/cpi.d": "c74075cf180b7193b892a7e7a2725f27e266d41da98cc4458fd1a9dbda6ed7d1",
+        "source\/aea\/loader.d": "e0fa8e047e27133f1fd8ab8a2fea0a4eb2557b2049b6583e3943f61b0ab7b8c7",
+        "source\/aea\/protocol.d": "de8d903715b2e8c3dc857e8185118e84f508a7c8588c0039e99b603e901a790c",
+        "source\/aea\/runtime_input.d": "c21419b210b45f10f2c8c6116a19a1ea9ddda5f85bdd1ed65434c840f657e96b",
+        "tools\/aea.d": "2249a0be2a883cc54290b3cbd42b587a2dd8a04dcc870b2b41c9751d46058ef0",
+        "tools\/host\/elf.d": "ab88abdd903cdbf01cb9019ced6e9ca8cf758ab79da602e86bddf9737cf1c4b8",
+        "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
+    },
+    "toolchain": {
+        "ldc": {
+            "sha256": "2538125d1e25fcd0ebc633ac4ada2ea7a8c1dd83a86f543b64c29286d9e2f484",
+            "source": "https:\/\/github.com\/ldc-developers\/ldc\/releases\/tag\/v1.41.0",
+            "version": "LDC - the LLVM D compiler (1.41.0):\n  based on DMD v2.111.0 and LLVM 20.1.5\n  built with LDC - the LLVM D compiler (1.41.0)"
+        },
+        "linker": {
+            "sha256": "384b5aebae8bc709bc61ed558ea68eaa29731a54d0682180f9f26b26b769edbf",
+            "source": "https:\/\/github.com\/anza-xyz\/platform-tools\/releases\/tag\/v1.52",
+            "version": "LLD 20.1.7 (https:\/\/github.com\/anza-xyz\/llvm-project.git 78496716176191b2dfb728e5e38501812e7467db) (compatible with GNU linkers)"
+        },
+        "linkerScript": {
+            "license": "vendor\/slonana\/LICENSE",
+            "sha256": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380",
+            "sourceCommit": "75bb6b25b1a6670cf243b0f4c5b43be05a8b612b",
+            "sourcePath": "examples\/d-contracts\/sbf-druntime\/sbf.ld",
+            "sourceRepository": "https:\/\/github.com\/slonana-labs\/slonana.cpp"
+        },
+        "profile": "M0 D betterC \/ SBF v0; not a live-runtime attestation",
+        "stackFrameBytes": 4096
+    }
+}
