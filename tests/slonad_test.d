@@ -171,7 +171,7 @@ int main()
     assert(failed.match!((SlonError e) => e.kind == ErrKind.overflow,
             (ref const Plan!Counter _) => false), "failure must short-circuit effects");
     Plan!Counter full;
-    full.effectCount = 4;
+    full.effectCount = maxEffects;
     Result!(Plan!Counter) overflow;
     planBind!receipt(full, instruction, overflow);
     assert(overflow.match!((SlonError e) => e.kind == ErrKind.capacity,

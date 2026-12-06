@@ -1,0 +1,19 @@
+{
+  "profile": "Independent offline canonical discovery PDA vector; not bank execution evidence",
+  "capturedDate": "2026-12-06",
+  "cli": {
+    "version": "slonana-cli v0.1.9305-slon",
+    "buildStatus": "dev (the release key will not sign this binary)",
+    "sha256": "5d6a29bb3d7ab2ab80474419532e9b16b7c3bae3a6b903fcd9c0b86c6c294119",
+    "command": "slonana find-program-derived-address 3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh aea-h2-discovery pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+    "walletUsed": false,
+    "networkUsed": false
+  },
+  "program": "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+  "agent": "HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+  "cliSeeds": ["aea-h2-discovery", "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as"],
+  "address": "7Sa2ccML3wvU2TZrvxLbSZkrST1WitynDJzn3t1DQuPL",
+  "hex": "5fb2fc89284a2aba76ea3ca41fac9fbae4e7ce4d4056157ab310a6350e7a8577",
+  "bump": 253,
+  "liveSlonanaExecution": false
+}

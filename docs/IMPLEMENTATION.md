@@ -9,7 +9,7 @@ The bounded service core, account decoder, timer/oracle wire codecs, CPI adapter
 and serialized lifecycle/action transitions execute in local tests. Business
 handlers use const state, total result matching and bounded Slonad effect plans.
 The account interpreter authenticates initialized records and persists maintenance,
-administrative changes and chained terminal receipts. The autonomous harness is
+administrative changes, durable registry scans and chained terminal receipts. The autonomous harness is
 not complete. Canonical PDA creation and capped rent-qualified funding are implemented
 with wallet or controller origins. Custody, actual CPI integration, scheduling,
 inference, registry admission, paid settlement and disputes remain implementation
@@ -24,7 +24,7 @@ work. No program from this repository is deployed.
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Capability admission, execution and actual-bank proof pending |
-| [Registry discovery](REGISTRY.md) | Bounded pure scans, cursor/page binding, active listing provenance, explicit holes/duplicates and replay of captured account bytes | Read-only probe; durable cursor, global coverage, executable control and admission pending |
+| [Registry discovery](REGISTRY.md) | Bounded pure scans and listing reader; funded canonical discovery PDA; public cursor/queue persistence, cadence, replay guards and paused admin source selection | Probe consumption, multi-page coverage, executable trust and capability admission pending; no actual-bank proof |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
@@ -92,7 +92,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 59 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 50 without module exclusions; regressions reject malformed source and excessive branching |
+| Formatting and lint | All 64 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 50 without module exclusions; regressions reject malformed source and excessive branching |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -100,25 +100,27 @@ endpoint, but the pinned genesis check remains mandatory.
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
 | State native tests | 27,354 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
 | Slonad native tests | 70,794 checks covering composition laws, error propagation, all 65,536 effect-count pairs, immutable inputs, authority rejection and unknown commands |
-| Account persistence native tests | 323 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes |
-| Pure creation tests | 293 checks covering prefunding, debit caps, payer remainders, rent arithmetic and reset rejection |
+| Account persistence native tests | 322 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; opcode 03 has its own discovery suite |
+| Pure creation tests | 294 checks covering prefunding, five account roles, debit caps, payer remainders, rent arithmetic and reset rejection |
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
 | Registry native tests | 873 envelope cases plus cleared-output checks, including captured shared-index/listing accounts |
+| Durable discovery native tests | 1,045 codec and pure-handler checks, including canonical padding, truncation, unknown operations and pending-queue protection |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
 | State SBF execution | 2,612 runs including independently constructed poststates, serialized reload, completion permissions for all 256 mode bytes and every unknown phase/outcome byte |
-| Account-backed harness SBF execution | 646 maintenance runs against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
-| Creation SBF execution | 136 runs covering wallet/controller origins, prefunding, CPI failure at each step, full C ABI, malformed postimages, replay and serialized reload/resume |
+| Account-backed harness SBF execution | 644 maintenance runs against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
+| Creation SBF execution | 154 runs covering wallet/controller origins, prefunding, all thirteen CPI failure positions, discovery initialization, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,123 VM instructions |
+| Durable discovery SBF execution | 2,368 public instruction runs with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 60,788 VM instructions |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 24,954 protocol, 26,211 CPI and 26,321 state VM instructions; not chain CU or cost quotes |
-| Account interpreter execution | Maximum 183,495 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
-| Creation execution | Maximum 295,881 VM instructions and ten System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
+| Largest observed executions | 22,705 aggregate, 24,954 protocol, 26,211 CPI and 26,393 state VM instructions; not chain CU or cost quotes |
+| Account interpreter execution | Maximum 183,568 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
+| Creation execution | Maximum 390,377 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D
@@ -138,6 +140,8 @@ cover the full-record probe. Its scratch storage is a test output buffer, not an
 authenticated bank account or public Prepare/Execute endpoint.
 [Registry build](research/registry-build.json) and [registry execution](research/registry-execution.json)
 cover the read-only discovery boundary, including source-bound RPC captures.
+[Durable discovery execution](research/discovery-execution.json) covers opcode 03
+in the harness artifact and binds its [offline PDA vector](research/discovery-pda.json).
 Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected

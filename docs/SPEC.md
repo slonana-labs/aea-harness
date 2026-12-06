@@ -396,9 +396,13 @@ metric; the agent MUST NOT claim exhaustive discovery from a single shared page.
 
 The implemented [bounded reader](REGISTRY.md) preserves these provenance
 distinctions and returns at most eight positions per scan. Its const-input cursor
-transition is tested against synthetic and captured accounts. Durable cursor
-storage, admitted page selection, cross-batch deduplication and executable trust
-remain separate requirements before public action preparation.
+transition is tested against synthetic and captured accounts. A funded 512-byte
+discovery PDA persists one admitted page, cadence, pass generation, lifetime
+examined/skipped counts and up to eight pending candidates. Public scans require
+matching core/discovery revisions and stop on owner pause, deadline or queue
+backpressure. Paused administration can change source/cadence only with an empty
+queue. Multi-page coverage, cross-batch deduplication, probe admission and
+executable trust remain requirements before public action preparation.
 
 ## 7. Inference contract
 

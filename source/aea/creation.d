@@ -15,6 +15,7 @@ import aea.state;
 import aea.creation_policy;
 import aea.action_record;
 import aea.snapshot;
+import aea.discovery;
 
 extern (C) ulong sol_get_rent_sysvar(ubyte* output) nothrow @nogc;
 extern (C) ulong sol_try_find_program_address(const(SolSeed)* seeds, ulong count,
@@ -24,7 +25,7 @@ private struct CreationContext
 {
     AccountLayout layout;
     CreationInput input;
-    PdaSigner[4] signers;
+    PdaSigner[creationRoles] signers;
     ubyte payer;
 }
 
@@ -51,7 +52,7 @@ private void domain(string value)(ref PdaSigner signer) @safe pure nothrow @nogc
 
 private bool derive(size_t role, ref CreationContext context) @system nothrow @nogc
 {
-    if (role > CreationRole.treasury)
+    if (role > CreationRole.discovery)
         return false;
     ref PdaSigner signer = context.signers[role];
     signer = PdaSigner.init;
@@ -79,6 +80,9 @@ private bool derive(size_t role, ref CreationContext context) @system nothrow @n
     case CreationRole.treasury:
         domain!"aea-h2-vault"(signer);
         break;
+    case CreationRole.discovery:
+        domain!"aea-h2-discovery"(signer);
+        break;
     }
     SolSeed[4] seeds;
     foreach (size_t i; 0 .. signer.count)
@@ -100,14 +104,14 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
 {
     // Initialize fields separately to avoid a >1 KiB aggregate init memcpy.
     context.input = CreationInput.init;
-    foreach (ref signer; context.signers)
-        signer = PdaSigner.init;
+    // derive initializes every signer before a successful observation. Clearing
+    // them here too lets LLVM merge >1 KiB of stores into unsupported memset.
     context.payer = 0;
     const decoded = captureLayout(bytes, EnvelopeProfile.standard, context.layout);
     if (decoded != DecodeStatus.ok)
         return cast(ulong) decoded;
     ref const Frame frame = context.layout.original;
-    if (frame.count != 5 && frame.count != 6)
+    if (frame.count != 6 && frame.count != 7)
         return CreationStatus.account;
     context.payer = cast(ubyte)(frame.count - 1);
     foreach (size_t i; 0 .. frame.count)
@@ -115,27 +119,27 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
         ref const AccountView account = frame.accounts[i];
         if (account.canonicalIndex != i || account.executable)
             return CreationStatus.account;
-        if (i == 4 && context.payer != 4)
+        if (i == 5 && context.payer != 5)
             continue; // A multisig authority may have program-owned state.
         if (!allZero(bytes[account.ownerOffset .. account.ownerOffset + 32]))
             return CreationStatus.account;
         if (account.dataLength != 0 || !account.writable)
             return CreationStatus.account;
     }
-    if (!frame.accounts[4].signer || !frame.accounts[context.payer].signer)
+    if (!frame.accounts[5].signer || !frame.accounts[context.payer].signer)
         return CreationStatus.authority;
     auto instruction = bytes[frame.instructionOffset .. frame.programOffset];
-    if (instruction.length != 76)
+    if (instruction.length != 116)
         return CreationStatus.malformed;
-    if (instruction[0] != 0 || instruction[1] != 1)
+    if (instruction[0] != 0 || instruction[1] != 2)
         return CreationStatus.malformed;
-    if (instruction[2] != 72 || instruction[3] != 0)
+    if (instruction[2] != 112 || instruction[3] != 0)
         return CreationStatus.malformed;
     ref CreationInput input = context.input;
     input.program = context.layout.program;
     if (allZero(input.program[]))
         return CreationStatus.account;
-    input.origin = context.layout.keys[4];
+    input.origin = context.layout.keys[5];
     input.agent = context.layout.keys[0];
     input.journal = context.layout.keys[1];
     input.receipts = context.layout.keys[2];
@@ -149,7 +153,9 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     input.policy.windowSlots = read64(instruction, 52);
     input.policy.lastAdmission = read64(instruction, 60);
     input.policy.mandateEnd = read64(instruction, 68);
-    foreach (size_t i; 0 .. 4)
+    copyBytes(instruction[76 .. 108], input.discoveryPage[]);
+    input.discoveryInterval = read64(instruction, 108);
+    foreach (size_t i; 0 .. creationRoles)
         input.balances[i] = read64(bytes, frame.accounts[i].lamportsOffset);
     input.payerBalance = read64(bytes, frame.accounts[context.payer].lamportsOffset);
     ubyte[40] clock;
@@ -160,7 +166,7 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     input.rentPerByte = read64(rent[], 0);
     if (read64(rent[], 8) != 0x4000000000000000UL)
         return CreationStatus.rent;
-    foreach (size_t role; 0 .. 4)
+    foreach (size_t role; 0 .. creationRoles)
         if (!derive(role, context))
             return CreationStatus.address;
     ubyte[48] prefix;
@@ -182,9 +188,9 @@ private enum SystemOp : ubyte
 
 private struct Progress
 {
-    ulong[4] balances;
-    size_t[4] sizes;
-    bool[4] assigned;
+    ulong[creationRoles] balances;
+    size_t[creationRoles] sizes;
+    bool[creationRoles] assigned;
     ulong payerBalance;
 }
 
@@ -192,7 +198,7 @@ private struct Progress
 private bool verify(ubyte[] bytes, ref const CreationContext context, ref const Progress progress,
         ref const Frame frame) @safe pure nothrow @nogc
 {
-    foreach (size_t i; 0 .. 4)
+    foreach (size_t i; 0 .. creationRoles)
     {
         ref const AccountView account = frame.accounts[i];
         if (read64(bytes, account.lamportsOffset) != progress.balances[i])
@@ -289,9 +295,9 @@ private ulong executeSystem(ubyte[] bytes, ref const CreationContext context,
 private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context,
         ref const Plan!AgentState plan) @system nothrow @nogc
 {
-    if (plan.effectCount != 4)
+    if (plan.effectCount != creationRoles)
         return CreationStatus.postcondition;
-    foreach (size_t i; 0 .. 4)
+    foreach (size_t i; 0 .. creationRoles)
         if (plan.effects[i].tag != FxTag.provisionAccount || plan.effects[i].a != i)
             return CreationStatus.postcondition;
     ubyte[coreBytes] core;
@@ -304,10 +310,16 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
     if (encodeActionRecord(plan.state.journal, empty, zero, journal[]) != SnapshotStatus.ok)
         return StateStatus.invalid;
     initialReceiptHeader(plan.state.core.agent, page);
+    DiscoveryState initial;
+    ubyte[discoveryBytes] discovery;
+    if (initialDiscovery(context.input, initial) != DiscoveryStatus.ok)
+        return CreationStatus.malformed;
+    if (encodeDiscovery(initial, discovery[]) != DiscoveryStatus.ok)
+        return CreationStatus.malformed;
     Progress progress;
     progress.balances = context.input.balances;
     progress.payerBalance = context.input.payerBalance;
-    foreach (size_t i; 0 .. 4)
+    foreach (size_t i; 0 .. creationRoles)
     {
         ref const Fx effect = plan.effects[i];
         SystemCall call;
@@ -334,8 +346,10 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
     Frame frame;
     if (refreshFrame(bytes, context.layout, frame) != DecodeStatus.ok)
         return CreationStatus.postcondition;
-    foreach (size_t i; 0 .. 3)
+    foreach (size_t i; 0 .. creationRoles)
     {
+        if (i == CreationRole.treasury)
+            continue;
         ref const AccountView account = frame.accounts[i];
         if (!allZero(bytes[account.dataOffset .. account.dataOffset + account.dataLength]))
             return CreationStatus.postcondition;
@@ -346,6 +360,8 @@ private ulong interpretCreation(ubyte[] bytes, ref const CreationContext context
     copyBytes(core[], bytes[c .. c + coreBytes]);
     copyBytes(journal[], bytes[j .. j + actionRecordBytes]);
     copyBytes(page[], bytes[p .. p + receiptHeaderBytes]);
+    const size_t d = frame.accounts[CreationRole.discovery].dataOffset;
+    copyBytes(discovery[], bytes[d .. d + discoveryBytes]);
     return 0;
 }
 

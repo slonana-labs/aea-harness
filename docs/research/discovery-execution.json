@@ -1,0 +1,28 @@
+{
+    "artifactSha256": "e11f2fb1482270a35668b20b7450544bc8ce5b8f608d9d28b70ac90ecdc2f866",
+    "candidateCapacity": 8,
+    "capabilityAdmissionImplemented": false,
+    "capturedAt": "2026-12-06T05:46:54.8168814Z",
+    "clockAndPdaAbiHooks": true,
+    "durableCursorImplemented": true,
+    "fullPostimagesChecked": true,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 60788,
+    "runs": 2368,
+    "sourceDigests": {
+        "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
+        "tests\/discovery_test.d": "7c6e31af1e9fb1a4283fb8f84b5dd4cd5579632c334ab828e0b61a670329aed8",
+        "tools\/aea.d": "64f0c9e36006594bfbc2cd120c6a260c35a596dacc8a7e0b88abb3f281ccf065",
+        "tools\/host\/creation_checks.d": "1cff659accc09c1b548ffa540ba00bc0c7256bd9c6280401403c5730a5221a50",
+        "tools\/host\/creation_fixtures.d": "4aff181748962ad31e971815c421ebfd212686892fe3bf9e46d21b3e7fe8e7b2",
+        "tools\/host\/discovery_checks.d": "22a3ec01ce9674f52940b20dd2df85ea411c6df96213e5d1128917770f81c549",
+        "tools\/host\/discovery_fixtures.d": "f568395cf1a7e8bb16d21c75e2a2d4227a603642cd98ee8fee51e98e833c9b83",
+        "tools\/host\/elf.d": "f626cba4c51766e1650b35dbca16d013f6db9bd4f67829bb343079d8ed1db8fc",
+        "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
+        "tools\/host\/vm.d": "f20215d7538877871a12dd3004de1a5ad7f89eaf27954cb4c48e5a8022024ef6"
+    },
+    "stackFill": [
+        0,
+        165
+    ]
+}

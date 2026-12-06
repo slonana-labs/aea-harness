@@ -6,6 +6,7 @@ import aea.receipt_layout : receiptPageBytes, receiptCapacity;
 import aea.action_layout : actionRecordBytes;
 import aea.slonad;
 import aea.state;
+import aea.discovery;
 
 enum CreationStatus : ulong
 {
@@ -22,10 +23,11 @@ enum CreationStatus : ulong
 
 struct CreationInput
 {
-    ubyte[32] program, origin, agent, journal, receipts, treasury;
+    ubyte[32] program, origin, agent, journal, receipts, treasury, discoveryPage;
     Policy policy;
     ulong nonce, slot, rentPerByte, treasuryTarget, maximumDebit, payerBalance;
-    ulong[4] balances;
+    ulong discoveryInterval;
+    ulong[5] balances;
 }
 
 package(aea) enum CreationRole : ubyte
@@ -34,11 +36,14 @@ package(aea) enum CreationRole : ubyte
     action,
     receipts,
     treasury,
+    discovery,
 }
+
+package(aea) enum size_t creationRoles = 5;
 
 package(aea) size_t accountSize(size_t role) @safe pure nothrow @nogc
 {
-    if (role > CreationRole.treasury)
+    if (role > CreationRole.discovery)
         return size_t.max;
     final switch (cast(CreationRole) role)
     {
@@ -50,7 +55,21 @@ package(aea) size_t accountSize(size_t role) @safe pure nothrow @nogc
         return receiptPageBytes;
     case CreationRole.treasury:
         return 0;
+    case CreationRole.discovery:
+        return discoveryBytes;
     }
+}
+
+package(aea) DiscoveryStatus initialDiscovery(ref const CreationInput input, ref DiscoveryState output)
+@safe pure nothrow @nogc
+{
+    output = DiscoveryState.init;
+    output.agent = input.agent;
+    output.page = input.discoveryPage;
+    output.interval = input.discoveryInterval;
+    output.configuredAt = input.slot;
+    output.nextScanSlot = input.slot;
+    return validateDiscovery(output);
 }
 
 /// The supported runtime profile has threshold exactly 2.0. Bound yearly rent
@@ -106,6 +125,12 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
         reject(CreationStatus.account, output);
         return;
     }
+    DiscoveryState discovery;
+    if (initialDiscovery(input, discovery) != DiscoveryStatus.ok)
+    {
+        reject(CreationStatus.malformed, output);
+        return;
+    }
     ulong walletRent;
     if (!creationRent(0, input.rentPerByte, walletRent))
     {
@@ -145,7 +170,7 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
         return;
     }
     ulong debit;
-    foreach (size_t role; 0 .. 4)
+    foreach (size_t role; 0 .. creationRoles)
     {
         ulong target;
         if (!creationRent(accountSize(role), input.rentPerByte, target))
@@ -176,6 +201,6 @@ void creationHandler(scope ref const AgentState state, scope ref const CreationI
         reject(CreationStatus.rent, output);
         return;
     }
-    plan.effectCount = 4;
+    plan.effectCount = creationRoles;
     ok(plan, output);
 }

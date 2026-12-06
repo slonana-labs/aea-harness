@@ -290,7 +290,8 @@ private bool auditEffects(ref const AgentState before, ref const Plan!AgentState
         final switch (effect.tag)
         {
         case FxTag.provisionAccount:
-            return false; // Only the authenticated creation interpreter may provision.
+        case FxTag.persistDiscovery:
+            return false; // These effects have separate authenticated interpreters.
         case FxTag.appendReceipt:
             if (before.core.reserved != 0)
                 return false;

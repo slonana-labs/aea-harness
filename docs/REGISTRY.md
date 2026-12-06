@@ -7,9 +7,12 @@ handler accepts const observations and returns `Result!RegistryBatch`. The
 bytes from the loader envelope. It neither writes accounts nor delegates signers.
 
 The reader is compiled and exercised through a [read-only SBF probe](../probes/registry_entry.d).
-It is not yet the public `ScanRegistry` instruction: funded cursor/candidate
-storage, scheduling and capability admission remain integration work. Public
-PrepareAction and ExecuteAction remain disabled.
+The public `ScanRegistry` instruction also uses it through a
+[pure discovery handler](../source/aea/discovery.d) and an
+[authenticated interpreter](../source/aea/discovery_input.d). Creation funds its
+durable cursor and candidate queue. Timer scheduling, candidate probing and
+capability admission remain integration work. Public PrepareAction and
+ExecuteAction remain disabled.
 
 ## What a listing proves
 
@@ -98,8 +101,8 @@ does not claim to provide it.
 | Current count grew | Continue from the prior offset; include newly appended positions |
 | Offset reaches current count | Report `atObservedEnd`; this is not registry-wide exhaustion |
 
-A cursor is an owned value, not yet an authenticated account. Callers must persist
-it through an authorized state transition before claiming durable progress.
+The low-level reader returns an owned cursor. The public discovery interpreter
+persists it only through the authenticated state transition described below.
 Page ownership does not prove a canonical page number, completeness or stable
 contents. Initial page selection must come from an admitted source policy. A
 same-count rewrite cannot be detected from count alone; bounded rescans and
@@ -111,6 +114,123 @@ The CLI's shared-page convention uses System `create_with_seed`:
 This is distinct from a program-derived address with a bump. Entry addresses may
 also depend on the registrant. The reader accepts registry-owned listing
 provenance without claiming that a comment or stored bump proves a canonical PDA.
+
+## Durable discovery account
+
+Creation version 2 funds a **512-byte** discovery PDA from seeds
+`UTF8("aea-h2-discovery"), agent_key`, followed by its canonical bump. Every public
+discovery invocation re-derives the address, checks harness ownership, verifies
+the header's agent identity, and requires writable discovery data. Core and source
+index accounts remain unchanged. The initial source key and interval come from
+the signed creation instruction.
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 64 | Common `AEAHARN2` header: schema 1, kind 6, payload 448, revision and agent key |
+| 64 | 32 | Admitted registry index key |
+| 96 | 8 | Minimum scan interval, LE64 |
+| 104 | 8 | Next permitted scan slot, LE64 |
+| 112 | 8 | Pass/source generation, initially 1 |
+| 120 | 8 | Lifetime positions examined |
+| 128 | 8 | Lifetime holes and within-batch duplicates skipped |
+| 136 | 4 | Next position in the current pass, LE32 |
+| 140 | 4 | Last observed index count, LE32 |
+| 144 | 1 | Pending candidate count, 0–8 |
+| 145 | 1 | Current pass reached its observed end, canonical boolean |
+| 146 | 6 | Zero padding |
+| 152 | 8 | Last committed scan slot; zero before scanning/configuration |
+| 160 | 8 | Source/cadence configuration slot |
+| 168 | 8 | Zero padding |
+| 176 | 320 | Eight candidate slots: program key (32), index position (LE32), zero padding (4) |
+| 496 | 16 | Zero padding |
+
+Unused candidate slots must be entirely zero. Occupied positions are strictly
+increasing within the most recent scan window, keys are nonzero and distinct,
+and counters must agree with the cursor and pending count. Decoding checks every
+reserved byte by canonical re-encoding and clears its output on failure.
+
+The queue contains **untrusted discovery candidates**, not authorized capabilities.
+A public scan cannot replace a nonempty queue. The next adapter must consume a
+candidate through authenticated probe/reconciliation and record its disposition;
+there is currently no public dequeue, discard, execute, or caller-claimed-success
+operation. This backpressure deliberately stops scanning after candidates arrive.
+Mandatory lifecycle maintenance uses separate accounts and remains available.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Due: Funded creation and owner activation
+    Due --> Waiting: Commit scan with no candidates
+    Due --> Pending: Commit scan with candidates
+    Waiting --> Due: Runtime Clock reaches nextScanSlot
+    Pending --> Waiting: Future verified probe consumption
+    Waiting --> NewPass: Prior scan reached observed end
+    NewPass --> Due: Increment generation and reset cursor when due
+    Due --> Rejected: Paused, busy, expired, stale revision or source mismatch
+    Pending --> Rejected: Scan or configuration would overwrite candidates
+```
+
+An empty queue allows another scan when due. Holes and within-batch duplicates
+advance coverage without occupying candidate slots. Once the prior pass reached
+its observed end, the next due scan starts a new generation at position zero; a
+shrunk page is admissible at that explicit rescan boundary. Shrinking during an
+unfinished pass rejects. A same-count rewrite is not detected by the cursor;
+revalidation before capability admission remains necessary.
+
+Examined/skipped are lifetime activity counts, including rescans; they are not
+unique-program counts or proof of market coverage. Owner configuration increments
+the generation and preserves both counters. It resets only the current pass and
+cadence, and cannot erase pending work. All revision, generation, counter and
+next-slot arithmetic fails closed before writing.
+
+## Public discovery instruction
+
+Accounts are ordered: **Core**, **discovery PDA**, **admitted index**, and an
+optional **administrative signer**. They must be distinct and nonexecutable.
+The administrative role may be a controller PDA with state. Configuration checks
+its runtime signer flag and exact Core admin key, rather than accepting approval
+claims in instruction data.
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 1 | Opcode `03` |
+| 1 | 1 | ABI version `01` |
+| 2 | 2 | Payload length, LE16: 17 for scan, 25 for configure |
+| 4 | 8 | Expected Core revision, LE64 |
+| 12 | 8 | Expected discovery revision, LE64 |
+| 20 | 1 | Operation: 0 scan; 1 configure |
+| 21 | 8 | Configure only: positive interval, LE64 |
+
+Scans are exactly 21 bytes; configuration is exactly 29. Configuration selects
+the index account supplied in role 2 after validating registry ownership and
+index shape. Unknown versions/operations, trailing bytes and stale revisions reject.
+
+| Operation | Admission |
+|---|---|
+| Scan | Core active or conserving; no active action; empty candidate queue; runtime slot at/after cadence and window start, at/before last admission |
+| Configure | Exact admin signer; Core owner-paused and idle; empty queue; monotone configuration time within mandate; usable positive interval |
+
+Clock comes exclusively from `sol_get_clock_sysvar`. Neither operation accepts
+a client clock, a new cursor, a coverage count, or a proof flag. Successful scan
+or configuration writes exactly one successor discovery record and increments
+its revision. Replaying the old instruction rejects even when the core revision
+has not changed. A concurrent owner pause changes the core revision as well as
+the mode checked by the handler.
+
+```mermaid
+sequenceDiagram
+    participant C as Public caller or owner
+    participant I as Discovery interpreter
+    participant H as Pure handler
+    participant A as Discovery PDA
+    C->>I: Opcode 03 and expected revisions
+    I->>I: Check accounts, canonical address and Clock
+    I->>H: Const Core, discovery state and index observation
+    H->>H: Match operation and mode; check cadence and queue
+    H-->>I: Result containing one persistDiscovery effect
+    I->>I: Audit successor and encode canonical bytes
+    I->>A: Write the complete successor record
+    Note over I,A: Every rejection precedes the account write
+```
 
 ## Probe and verification
 
@@ -140,9 +260,38 @@ captured bytes, not deployment or actual-bank execution.
 
 [Build](research/registry-build.json) and [execution](research/registry-execution.json)
 receipts identify the artifact, source and captured fixture hashes. Actual bank
-authorization, durable scan state, cross-page coverage, executable pinning, typed
+authorization, cross-page coverage, executable pinning, typed
 descriptor admission and public preparation remain required for the full agent.
 
 The suite passes 873 native envelope cases and 1,746 compiled runs; the largest
 observed probe execution uses 14,123 D-VM instructions. This is local test-model
 evidence, not a measured chain CU budget or a proof of on-chain scheduling.
+
+The separate [durable discovery suite](research/discovery-execution.json) checks
+2,368 public harness executions with complete account postimages and two stack
+fills. It covers fresh creation state, paused administration, cursor reload,
+revision replay, queue preservation, empty-pass rescans, holes, duplicate keys,
+index shrink, all mode/opcode bytes, canonical padding, source substitution,
+Clock/PDA failures, arithmetic exhaustion and the maximum accepted index size.
+Its 1,045 native checks cover the codec and pure handler. The largest observed
+public discovery execution uses 60,788 D-VM instructions against an unchanged
+200,000-instruction test ceiling. Only the 512-byte discovery account changes.
+The [canonical address vector](research/discovery-pda.json) comes from an offline
+Slonana CLI calculation; the VM hooks still do not prove bank authorization.
+
+| Code | Discovery rejection |
+|---:|---|
+| 700 | Malformed record, instruction, tag, interval or Core |
+| 701 | Account identity, owner, role or canonical address mismatch |
+| 702 | Stale expected revision or configuration time |
+| 703 | Mode forbids scanning or configuration |
+| 704 | Active action or pending candidate queue |
+| 705 | Scan is not due or Clock precedes the expense-window start |
+| 706 | Admission deadline or zero configured interval |
+| 707 | Revision, generation, activity counter or next-slot exhaustion |
+| 708 | Missing exact administrative signer |
+| 709 | Failed Clock observation |
+
+Registry errors 680–684 and loader errors keep their existing meanings. Every
+rejection preserves all input account bytes, including stale replay and syscall
+failure; no callback or CPI with spending authority is performed by discovery.

@@ -70,7 +70,7 @@ JSONValue creationChecks()
                 {
                     const bool find = name == "sol_try_find_program_address";
                     const size_t role = find ? finds++ : steps[calls].role;
-                    enforce(role < 4, "PDA role");
+                    enforce(role < 5, "PDA role");
                     auto expected = seeds(role, !find);
                     enforce(args[1] == expected.length, "PDA seed count");
                     auto descriptors = memory(args[0], expected.length * 16, false);

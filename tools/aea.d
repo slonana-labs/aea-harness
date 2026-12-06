@@ -11,6 +11,7 @@ import host.persistence_checks;
 import host.creation_checks;
 import host.snapshot_checks;
 import host.registry_checks;
+import host.discovery_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -201,7 +202,8 @@ void buildSbf(Tools t)
             "source/aea/receipt_layout.d", "source/aea/creation.d", "source/aea/creation_policy.d",
             "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
             "source/aea/action_record.d", "source/aea/snapshot.d",
-            "source/aea/snapshot_hash.d"
+            "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
+            "source/aea/discovery_input.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -222,7 +224,7 @@ void buildSbf(Tools t)
         report["profile"] = name == "cpi" ? "C ABI probe; no custody or live-runtime attestation"
             : name ~ " probe; no custody, CPI or autonomous runtime";
         if (name == "harness")
-            report["profile"] = "Funded PDA creation and maintenance/admin program; " ~
+            report["profile"] = "Funded PDA creation, durable discovery and maintenance/admin program; " ~
                 "paid action execution and actual-runtime verification pending";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
@@ -256,7 +258,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry"
+        "registry", "discovery"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -309,7 +311,8 @@ void vmChecks(Tools t)
     creation["artifactSha256"] = fileDigest("build/sbf/harness.so");
     creation["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/creation_checks.d",
-        "tools/host/creation_fixtures.d", "tests/creation_test.d"
+        "tools/host/creation_fixtures.d", "tools/host/registry_fixtures.d",
+        "tests/creation_test.d", "docs/research/discovery-pda.json"
     ]);
     save("build/sbf/creation-execution.json", creation);
     writeln(toJSON(creation, true));
@@ -332,6 +335,18 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/registry-execution.json", registry);
     writeln(toJSON(registry, true));
+    auto discovery = discoveryChecks();
+    discovery["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    discovery["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    discovery["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/discovery_checks.d",
+        "tools/host/discovery_fixtures.d", "tools/host/creation_fixtures.d",
+        "tools/host/creation_checks.d",
+        "tools/host/registry_fixtures.d", "tests/discovery_test.d",
+        "docs/research/discovery-pda.json"
+    ]);
+    save("build/sbf/discovery-execution.json", discovery);
+    writeln(toJSON(discovery, true));
 }
 
 JSONValue runCorpus(string name)

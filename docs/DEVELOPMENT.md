@@ -39,7 +39,7 @@ The [account interpreter](PERSISTENCE.md) derives authority, cash and time from
 initialized runtime accounts, interprets supported maintenance/admin plans and
 appends complete terminal action records, retaining their executable snapshots.
 The [creation handler](CREATION.md) produces
-four bounded `provisionAccount` effects from authenticated rent, address and balance
+five bounded `provisionAccount` effects from authenticated rent, address and balance
 observations. Its interpreter stages records, executes System CPIs and checks each
 postimage before committing headers. Maintenance rejects provisioning effects.
 External execution, completion and resource
@@ -63,7 +63,7 @@ Public codec boundaries still validate their inputs independently.
 | Value | Meaning | Enforced boundary |
 |---|---|---|
 | `Result!T` | Error or value, with a private active tag | Callers must supply both match arms; default initialization is an error |
-| `Plan!S` | Owned next state plus at most four effect descriptions | Composition fails on capacity overflow |
+| `Plan!S` | Owned next state plus at most five effect descriptions | Composition fails on capacity overflow |
 | `Fx` | An inert tag, revision/sequence and expected predecessor | No borrowed byte pointers, closures or ambient authority |
 | `Instruction` | Internal command plus verified observations | Authentication precedes handler invocation |
 | `Handler` | Const state and instruction to an explicit result destination | No syscall or account mutation |
@@ -78,9 +78,11 @@ interpreter's complete account and postcondition checks.
 
 The [registry scanner](REGISTRY.md) is another pure mapping: const cursor and
 account observation to `Result!RegistryBatch`. Its returned cursor describes
-proposed progress and grants no persistent authority. The boundary supplies exact
-runtime account identities; a future interpreter must persist that result before
-claiming durable discovery progress.
+proposed progress and grants no persistent authority. The [discovery handler](../source/aea/discovery.d)
+combines that result with the authenticated core and discovery state, producing
+`Result!(Plan!DiscoveryState)`. The [public interpreter](../source/aea/discovery_input.d)
+checks exact source/PDA binding, both expected revisions and runtime Clock before
+committing one `persistDiscovery` effect. Maintenance rejects that effect type.
 
 ```mermaid
 sequenceDiagram

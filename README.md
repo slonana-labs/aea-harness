@@ -25,7 +25,9 @@ admission and execution remain pending.
 [Registry discovery](docs/REGISTRY.md) reads bounded index batches and binds
 listings to exact programs, with captured network accounts in its regression
 corpus. Listing authority is kept separate from executable trust. Durable scan
-state and authenticated capability admission are still pending.
+state is funded at creation: public scans persist an admitted page cursor, cadence,
+coverage counters and eight pending candidates. Owner pause, revision checks and
+queue backpressure guard progress. Capability admission and execution remain pending.
 
 ```sh
 make format           # apply the pinned D formatter and run lint

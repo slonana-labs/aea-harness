@@ -13,7 +13,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
-| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Reader implemented; durable discovery and admission pending |
+| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans and bounded queue implemented; probe admission and execution pending |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
@@ -223,8 +223,13 @@ them without exposing reserves or assuming every registered tool is honest.
   cursor page/count checks, active-entry binding and explicit holes/duplicates;
   replay captured public accounts through native and compiled read-only boundaries.
   [Discovery evidence](REGISTRY.md) does not establish executable control.
-- [ ] Persist admitted shared/other page cursors, cross-batch deduplication,
-  bounded rescans, coverage metrics, and ingestion of independently verified pages.
+- [x] Fund a canonical discovery account; persist an admitted page cursor,
+  bounded rescan generations, cadence, coverage counters and eight pending
+  candidates through public scans with pause/deadline/revision checks.
+- [x] Support paused owner changes to source/cadence without discarding pending
+  candidates or resetting lifetime counters.
+- [ ] Consume pending candidates through authenticated probes; implement multi-page
+  coverage, cross-batch deduplication and independently verified page ingestion.
 - [ ] Implement prepare/probe/reconcile for accountless list/detail discovery.
 - [ ] Build a bounded JSON parser with duplicate-key, integer, nesting, and UTF-8
   tests; normalize supported `a`, `p`, `args`, `ret`, price, and payee forms.

@@ -145,7 +145,8 @@ struct RegistryBatch
     bool atObservedEnd;
 }
 
-private RegistryStatus indexCount(ref const RegistryAccount account, ref uint output)
+/// Authenticate index layout/owner; the enclosing policy admits its exact key.
+RegistryStatus registryCount(ref const RegistryAccount account, ref uint output)
 {
     output = 0;
     const status = accountShape(account);
@@ -187,7 +188,7 @@ void scanRegistry(scope ref const RegistryCursor cursor, scope ref const Registr
         ref Result!RegistryBatch output)
 {
     uint count;
-    auto status = indexCount(account, count);
+    auto status = registryCount(account, count);
     if (status == RegistryStatus.ok)
         status = cursorBinding(cursor, account, count);
     if (status != RegistryStatus.ok)
@@ -228,7 +229,7 @@ RegistryStatus bindRegistryEntry(ref const RegistryAccount page, uint position,
 {
     output = RegistryEntry.init;
     uint count;
-    auto status = indexCount(page, count);
+    auto status = registryCount(page, count);
     if (status != RegistryStatus.ok)
         return status;
     if (position >= count || equalBytes(page.key[], account.key[]))

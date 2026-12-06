@@ -1,6 +1,6 @@
 # Funded agent creation
 
-`CreateAgent` creates four canonically derived accounts through the System
+`CreateAgent` creates five canonically derived accounts through the System
 program, initializes an agent paused, and binds its administrative signer. The
 [pure handler](../source/aea/creation_policy.d) calculates a bounded funding plan;
 the [interpreter](../source/aea/creation.d) alone invokes syscalls and writes account
@@ -12,7 +12,7 @@ and compute charges remain unverified. No deployment or funding has occurred.
 
 ## Authority and addresses
 
-Creation accepts exactly five or six distinct, nonexecutable accounts. Repeated
+Creation accepts exactly six or seven distinct, nonexecutable accounts. Repeated
 keys and duplicate account aliases reject. Runtime signer flags establish
 authority; a caller-supplied approval list cannot substitute for them.
 
@@ -22,10 +22,11 @@ authority; a caller-supplied approval list cannot substitute for them.
 | 1 | Action journal | Canonical PDA; writable, System-owned, empty data |
 | 2 | Receipt page zero | Canonical PDA; writable, System-owned, empty data |
 | 3 | Treasury | Canonical PDA; writable, System-owned, empty data |
-| 4 | Origin/admin | Signer; with five accounts, also writable System-owned empty-data payer |
-| 5 | Optional separate payer | Signer, writable, System-owned, empty data |
+| 4 | Discovery | Canonical PDA; writable, System-owned, empty data |
+| 5 | Origin/admin | Signer; with six accounts, also writable System-owned empty-data payer |
+| 6 | Optional separate payer | Signer, writable, System-owned, empty data |
 
-With six accounts, the origin may be a program-owned controller PDA, including
+With seven accounts, the origin may be a program-owned controller PDA, including
 one with its own state. A multisig controller can sign through CPI while a
 separate wallet funds creation. The harness checks the controller signature, not
 its member list or threshold. A selected controller's quorum, delay and upgrade
@@ -42,6 +43,7 @@ flowchart TB
     Core --> Journal["Empty journal"]
     Core --> Page["Empty receipt page"]
     Core --> Treasury["System-owned treasury"]
+    Core --> Discovery["Funded discovery cursor and candidate queue"]
 ```
 
 All seeds are raw bytes. Nonce and page number are eight-byte little-endian
@@ -55,6 +57,7 @@ the returned address. Noncanonical bumps are not accepted as alternative identit
 | Journal | UTF-8 `aea-h2-action`, Core key (32) |
 | Page zero | UTF-8 `aea-h2-log`, Core key (32), zero (LE64) |
 | Treasury | UTF-8 `aea-h2-vault`, Core key (32) |
+| Discovery | UTF-8 `aea-h2-discovery`, Core key (32) |
 
 The origin is immutable in this address scheme. Future administrative rotation
 must change authority without deriving a new identity. The present profile has
@@ -63,14 +66,16 @@ before CPI; it cannot clear history or replace the admin.
 
 ## Wire format
 
-The unreleased version-1 instruction is exactly **76 bytes**. Creation has no
-expected revision fields because all records must be unallocated.
+The version-2 instruction is exactly **116 bytes**. Creation has no expected
+revision fields because all records must be unallocated. Version 1 and its old
+account list reject; there is no automatic migration of previously initialized
+profiles.
 
 | Offset | Bytes | Field |
 |---:|---:|---|
 | 0 | 1 | Opcode `00` |
-| 1 | 1 | ABI version `01` |
-| 2 | 2 | Payload length 72, LE16 |
+| 1 | 1 | ABI version `02` |
+| 2 | 2 | Payload length 112, LE16 |
 | 4 | 8 | Creation nonce |
 | 12 | 8 | Minimum treasury balance after creation |
 | 20 | 8 | Maximum total payer debit for this instruction |
@@ -80,6 +85,8 @@ expected revision fields because all records must be unallocated.
 | 52 | 8 | Window duration in slots |
 | 60 | 8 | Last admission slot |
 | 68 | 8 | Mandate end slot |
+| 76 | 32 | Admitted registry index key, nonzero |
+| 108 | 8 | Discovery interval in slots, positive and addable to the current slot |
 
 All eight-byte fields are LE64. Policy geometry follows [Core validation](STATE.md).
 Creation after the last admission slot rejects. The window starts at the observed
@@ -94,6 +101,9 @@ is SHA-256 of the following exact bytes:
 
 This commitment covers the implemented hot policy. It is not a commitment to all
 future goal, custody or service-policy fields in the full specification.
+The discovery source/cadence are stored in their own revisioned account. The
+runtime owner and index shape are checked on every public scan; creation authorizes
+the exact source key without claiming that its listings control executable code.
 
 ## Rent and capped funding
 
@@ -113,6 +123,7 @@ and System-program invocation.
 | Full action record | 1,440 | Runtime rent minimum |
 | Receipt page | 9,136 | Runtime rent minimum |
 | Treasury | 0 | Requested target, positive and at least reserve floor |
+| Discovery | 512 | Runtime rent minimum |
 
 Reserve floor must cover the empty treasury's rent. Each top-up is only the
 positive difference between the target and existing balance. Excess prefunding
@@ -157,8 +168,8 @@ sequenceDiagram
 ```
 
 Creation uses Transfer → Allocate → Assign so prefunded addresses remain usable.
-The treasury remains System-owned and empty. There are at most ten System CPIs;
-a fully prefunded creation needs six. Builtin System is invoked by its all-zero
+The treasury remains System-owned and empty. There are at most thirteen System CPIs;
+a fully prefunded creation needs eight. Builtin System is invoked by its all-zero
 program key, without an executable System account, matching the inspected Slonana
 runtime interface. Each signed Allocate/Assign also checks the PDA through the
 bounded [CPI adapter](CPI.md).
@@ -182,6 +193,9 @@ a kind-4 header, idle lifecycle metadata and a zero snapshot; the kind-5 receipt
 page contains an empty header and six zero slots. Both are schema 1. The treasury balance is contributed
 capital, with no automatic claim to shares or returns. Activation requires a
 separate authenticated pause/resume command. Paid execution remains unsupported.
+Discovery starts at revision/generation one, with an empty queue and cursor,
+zero lifetime counters, and its first scan due at the creation slot. Public scans
+still require an active or conserving core. See the [discovery account and ABI](REGISTRY.md#durable-discovery-account).
 
 | Status | Meaning |
 |---:|---|
@@ -206,7 +220,7 @@ System instruction, seed, C account-info pointer, refreshed length, signer flag,
 status and complete postimage under zero and `0xa5` stack fill. Cases include
 wallet and controller origins, prefunding, replay, fresh reload, malformed input,
 invalid policy, dirty allocation, overflow, syscall failures and failure at each
-of the ten CPI positions.
+of the thirteen CPI positions.
 
 [PDA vectors](research/creation-pdas.json) were derived independently using the
 installed Slonana CLI without a wallet or network request. The receipt identifies
@@ -214,8 +228,11 @@ the executable digest and reports its development-binary status. These vectors
 validate the fixture addresses; they do not establish that an actual bank accepted
 a harness-signed CPI. [Execution evidence](research/creation-execution.json) and
 [the harness build](research/harness-build.json) bind results to source hashes.
-The current suite has 293 pure checks and 136 compiled executions. The largest
-creation run uses 295,881 D-VM instructions under a separate 1,000,000-instruction
+The [discovery PDA vector](research/discovery-pda.json) identifies its own offline
+CLI build and seeds. No wallet or network access is used by either derivation.
+
+The current suite has 294 pure checks and 154 compiled executions. The largest
+creation run uses 390,377 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 

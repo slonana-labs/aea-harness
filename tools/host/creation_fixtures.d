@@ -5,16 +5,19 @@ import host.elf : little, readLE, writeLE;
 import std.conv : parse;
 import std.digest.sha : sha256Of;
 
-enum string[4] addressHex = [
+enum string[5] addressHex = [
     "f2413695b2a648c4da73efa51bebd7eed35dcb28d879059f1b78f1fceba9aeac",
     "6124a5df9a0e8c0a661f25407c5d4658ba4a670da0914ad6159900d7b8f0a987",
     "12e3f6d5cd1442b5a2b39702f5765575e61d988ee045c087a17cb98968b572fd",
-    "d874b581cdfcc372667f8a44e407e0450635a31d2b7c19837673243d9dd90656"
+    "d874b581cdfcc372667f8a44e407e0450635a31d2b7c19837673243d9dd90656",
+    "5fb2fc89284a2aba76ea3ca41fac9fbae4e7ce4d4056157ab310a6350e7a8577"
 ];
-enum ubyte[4] bumps = [254, 253, 254, 254];
-enum string[4] domains = ["aea-h2-agent", "aea-h2-action", "aea-h2-log", "aea-h2-vault"];
-enum size_t[4] sizes = [352, 1440, 9136, 0];
-enum ulong[4] targets = [33_600, 109_760, 648_480, 100_000];
+enum ubyte[5] bumps = [254, 253, 254, 254, 253];
+enum string[5] domains = [
+    "aea-h2-agent", "aea-h2-action", "aea-h2-log", "aea-h2-vault", "aea-h2-discovery"
+];
+enum size_t[5] sizes = [352, 1440, 9136, 0, 512];
+enum ulong[5] targets = [33_600, 109_760, 648_480, 100_000, 44_800];
 
 ubyte[] address(size_t role)
 {
@@ -44,7 +47,7 @@ ubyte[][] seeds(size_t role, bool withBump)
 struct CreationFixture
 {
     ubyte[] bytes;
-    size_t[6] offsets;
+    size_t[7] offsets;
     size_t count;
     size_t instruction;
 }
@@ -95,27 +98,30 @@ private ubyte[] record(const(ubyte)[] key, ubyte owner, ubyte flags, size_t size
     return bytes;
 }
 
-CreationFixture creationFixture(bool multisig = false, ulong[4] prefunding = [0, 0, 0, 0])
+CreationFixture creationFixture(bool multisig = false, ulong[5] prefunding = [0, 0, 0, 0, 0])
 {
     CreationFixture f;
-    f.count = multisig ? 6 : 5;
+    f.count = multisig ? 7 : 6;
     f.bytes = little(f.count);
     foreach (size_t i; 0 .. f.count)
     {
         auto key = new ubyte[32];
-        key[] = i == 4 ? 2 : 7;
-        if (i < 4)
+        key[] = i == 5 ? 2 : 7;
+        if (i < 5)
             key = address(i);
-        const bool controller = multisig && i == 4;
+        const bool controller = multisig && i == 5;
         const size_t length = controller ? 17 : 0;
-        const ulong balance = i < 4 ? prefunding[i] : 2_000_000;
-        const ubyte flags = i < 4 ? 2 : controller ? 1 : 3;
+        const ulong balance = i < 5 ? prefunding[i] : 2_000_000;
+        const ubyte flags = i < 5 ? 2 : controller ? 1 : 3;
         f.offsets[i] = f.bytes.length + 88;
         f.bytes ~= record(key, controller ? 99 : 0, flags, length, balance);
     }
-    ubyte[] instruction = [0, 1, 72, 0];
+    ubyte[] instruction = [0, 2, 112, 0];
     foreach (value; [7UL, 100_000, 1_000_000, 20_000, 10_000, 40_000, 20, 1000, 1100])
         instruction ~= little(value);
+    import host.registry_fixtures : registryFixtureKey;
+
+    instruction ~= registryFixtureKey("CztdTavXgvQGpFD3yqmKEVE3GDHXkcgqtGv82oRbxJGk") ~ little(20);
     f.instruction = f.bytes.length + 8;
     f.bytes ~= little(instruction.length) ~ instruction ~ new ubyte[32];
     f.bytes[$ - 32 .. $] = 42;
@@ -125,12 +131,12 @@ CreationFixture creationFixture(bool multisig = false, ulong[4] prefunding = [0,
 SystemStep[] systemSteps(ref const CreationFixture fixture)
 {
     SystemStep[] result;
-    foreach (size_t role; 0 .. 4)
+    foreach (size_t role; 0 .. 5)
     {
         const balance = readLE(fixture.bytes, fixture.offsets[role] - 16, 8);
         if (balance < targets[role])
             result ~= SystemStep(2, role, targets[role] - balance);
-        if (role < 3)
+        if (role != 3)
         {
             result ~= SystemStep(8, role, sizes[role]);
             result ~= SystemStep(1, role, 0);
@@ -203,6 +209,13 @@ ubyte[] createdExpected(ref const CreationFixture f)
     action[64 .. 352] = header(288, 2);
     bytes[f.offsets[1] .. f.offsets[1] + 1440] = action;
     bytes[f.offsets[2] .. f.offsets[2] + 9136] = header(9136, 5);
+    auto discovery = header(512, 6);
+    discovery[64 .. 96] = f.bytes[f.instruction + 76 .. f.instruction + 108];
+    writeLE(discovery, 96, 20, 8);
+    writeLE(discovery, 104, 105, 8);
+    writeLE(discovery, 112, 1, 8);
+    writeLE(discovery, 160, 105, 8);
+    bytes[f.offsets[4] .. f.offsets[4] + 512] = discovery;
     return bytes;
 }
 
@@ -240,7 +253,9 @@ CreationCase[] creationCases()
     }
 
     foreach (multisig; [false, true])
-        foreach (funding; [[0UL, 0UL, 0UL, 0UL], [100UL, 50_000UL, 500_000UL, 200_000UL], targets])
+        foreach (funding; [
+                [0UL, 0UL, 0UL, 0UL, 0UL], [100UL, 50_000UL, 500_000UL, 200_000UL, 100UL], targets
+            ])
         {
             auto fixture = creationFixture(multisig, funding);
             cases ~= CreationCase("funded canonical PDAs", fixture, createdExpected(fixture), 0,
@@ -248,18 +263,22 @@ CreationCase[] creationCases()
 
             const postimage = createdExpected(fixture);
             auto repeated = reload(fixture, postimage,
-                    fixture.bytes[fixture.instruction .. fixture.instruction + 76], fixture.count);
+                    fixture.bytes[fixture.instruction .. fixture.instruction + 116], fixture.count);
             reject("reject repeated creation after reload", repeated, 641);
 
             ubyte[] resume = [0x0b, 1, 17, 0];
             resume ~= little(1) ~ little(1) ~ [cast(ubyte) 0];
-            auto resumed = reload(fixture, postimage, resume, 5);
+            // Maintenance has four account roles followed by the admin. Discovery
+            // is independently addressed and is omitted from this envelope.
+            auto maintenance = fixture;
+            maintenance.offsets[4] = fixture.offsets[5];
+            auto resumed = reload(maintenance, postimage, resume, 5);
             auto expected = resumed.bytes.dup;
             writeLE(expected, resumed.offsets[0] + 20, 2, 8);
             expected[resumed.offsets[0] + 208] = 1;
             cases ~= CreationCase("resume newly created agent after reload", resumed, expected, 0);
         }
-    foreach (role; 0 .. 5)
+    foreach (role; 0 .. 6)
     {
         auto bad = creationFixture();
         bad.bytes[bad.offsets[role] - 86] = 0;
@@ -269,7 +288,7 @@ CreationCase[] creationCases()
         reject("non-System creation role", bad, 641);
     }
     auto bad = creationFixture();
-    bad.bytes[bad.instruction + 1] = 2;
+    bad.bytes[bad.instruction + 1] = 1;
     reject("unknown creation version", bad, 640);
     bad = creationFixture();
     bad.bytes[bad.instruction + 2] = 71;
@@ -288,34 +307,43 @@ CreationCase[] creationCases()
         reject("invalid hot policy", bad, 640);
     }
     bad = creationFixture();
+    bad.bytes[bad.instruction + 76 .. bad.instruction + 108] = 0;
+    reject("zero discovery source", bad, 640);
+    foreach (interval; [0UL, ulong.max])
+    {
+        bad = creationFixture();
+        writeLE(bad.bytes, bad.instruction + 108, interval, 8);
+        reject("invalid initial discovery interval", bad, 640);
+    }
+    bad = creationFixture();
     writeLE(bad.bytes, bad.instruction + 60, 104, 8);
     reject("creation after last admission", bad, 645);
     bad = creationFixture();
     writeLE(bad.bytes, bad.instruction + 12, ulong.max, 8);
     reject("funding sum overflow", bad, 645);
     bad = creationFixture();
-    bad.bytes[bad.offsets[4] - 87] = 0;
+    bad.bytes[bad.offsets[5] - 87] = 0;
     reject("unsigned origin/payer", bad, 642);
     bad = creationFixture(true);
-    bad.bytes[bad.offsets[4] - 87] = 0;
+    bad.bytes[bad.offsets[5] - 87] = 0;
     reject("unsigned controller", bad, 642);
     bad = creationFixture(true);
-    bad.bytes[bad.offsets[5] - 87] = 0;
+    bad.bytes[bad.offsets[6] - 87] = 0;
     reject("unsigned separate payer", bad, 642);
-    foreach (role; 0 .. 4)
+    foreach (role; 0 .. 5)
     {
         bad = creationFixture();
         bad.bytes[bad.offsets[role] - 80] ^= 1;
         reject("wrong PDA", bad, 644);
     }
     bad = creationFixture();
-    writeLE(bad.bytes, bad.instruction + 20, 891_839, 8);
+    writeLE(bad.bytes, bad.instruction + 20, 936_639, 8);
     reject("maximum funding debit", bad, 645);
     bad = creationFixture();
-    writeLE(bad.bytes, bad.offsets[4] - 16, 891_839, 8);
+    writeLE(bad.bytes, bad.offsets[5] - 16, 936_639, 8);
     reject("insufficient payer", bad, 645);
     bad = creationFixture();
-    writeLE(bad.bytes, bad.offsets[4] - 16, 891_841, 8);
+    writeLE(bad.bytes, bad.offsets[5] - 16, 936_641, 8);
     reject("payer would become rent-paying", bad, 643);
     bad = creationFixture();
     writeLE(bad.bytes, bad.instruction + 28, 8959, 8);
@@ -330,7 +358,7 @@ CreationCase[] creationCases()
     applyStep(deriveExpected, deriveInput, systemSteps(deriveInput)[0]);
     cases ~= CreationCase("PDA signing derivation failure", deriveInput, deriveExpected,
             407, Fault.derive, 1, 1);
-    foreach (size_t failAt; 1 .. 11)
+    foreach (size_t failAt; 1 .. 14)
     {
         auto fixture = creationFixture();
         auto expected = fixture.bytes.dup;
@@ -361,6 +389,6 @@ CreationCase[] creationCases()
         applyStep(dirtyExpected, dirty, step);
     dirtyExpected[dirty.offsets[2]] = 1;
     cases ~= CreationCase("reject nonzero newly allocated data", dirty, dirtyExpected, 646,
-            Fault.dirtyData, 9, 10);
+            Fault.dirtyData, 9, 13);
     return cases;
 }
