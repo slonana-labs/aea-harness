@@ -30,11 +30,11 @@
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
         "source\/aea\/handler.d": "c036c0a327d2b1ff1c10ed2805a0cc1f190a65587e6d22fb4cca844f8731a1da",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
-        "source\/aea\/slonad.d": "f7e80bec55813da517aa0cd83cac299c3892e0b029c5b1f0b3c4b86501a92bf4",
+        "source\/aea\/slonad.d": "70223a9fa68e8fb2982902cab36e229ea48bb56953abe7ebd470751c9ff6674b",
         "source\/aea\/snapshot.d": "c17dcdf5863ef30a4f892f1ef45fe591a8ab94e3161ad7f66d9609fd6d2ab1fd",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
-        "tools\/aea.d": "672ead75bbc32e719fda24e12722fd95026cd909c311dcac5410538f3fadf5c7",
+        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

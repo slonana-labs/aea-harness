@@ -48,6 +48,7 @@ struct DiscoveryState
     bool passComplete;
     ulong lastScanSlot, configuredAt;
     Candidate[registryScanWidth] candidates;
+    ulong probeSequence, activeProbe;
 }
 
 struct DiscoveryObservation
@@ -121,7 +122,16 @@ DiscoveryStatus validateDiscovery(ref const DiscoveryState state)
         return DiscoveryStatus.shape;
     if (state.examined < state.offset || state.skipped > state.examined)
         return DiscoveryStatus.shape;
+    if (!validProbeCounters(state))
+        return DiscoveryStatus.shape;
     return validQueue(state) ? DiscoveryStatus.ok : DiscoveryStatus.shape;
+}
+
+private bool validProbeCounters(ref const DiscoveryState state)
+{
+    if (state.probeSequence >= state.revision)
+        return false;
+    return state.activeProbe == 0 || (state.activeProbe == state.probeSequence && state.queued != 0);
 }
 
 DiscoveryStatus encodeDiscovery(ref const DiscoveryState state, ubyte[] output)
@@ -155,6 +165,8 @@ DiscoveryStatus encodeDiscovery(ref const DiscoveryState state, ubyte[] output)
         copyBytes(state.candidates[i].program[], bytes[at .. at + 32]);
         putNumber!4(bytes[], at + 32, state.candidates[i].position);
     }
+    putNumber!8(bytes[], 496, state.probeSequence);
+    putNumber!8(bytes[], 504, state.activeProbe);
     copyBytes(bytes[], output);
     return DiscoveryStatus.ok;
 }
@@ -183,6 +195,8 @@ DiscoveryStatus decodeDiscovery(const(ubyte)[] bytes, ref DiscoveryState output)
         copyBytes(bytes[at .. at + 32], state.candidates[i].program[]);
         state.candidates[i].position = cast(uint) readNumber!4(bytes, at + 32);
     }
+    state.probeSequence = readNumber!8(bytes, 496);
+    state.activeProbe = readNumber!8(bytes, 504);
     ubyte[discoveryBytes] canonical;
     const status = encodeDiscovery(state, canonical[]);
     if (status != DiscoveryStatus.ok)

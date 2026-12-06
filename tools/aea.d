@@ -17,6 +17,7 @@ import host.mcp_checks;
 import host.json_checks;
 import host.descriptor_checks;
 import host.executable_checks;
+import host.probe_lifecycle_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -215,7 +216,9 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
             "source/aea/action_record.d", "source/aea/snapshot.d",
             "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
-            "source/aea/discovery_input.d", "source/aea/cpi_abi.d", "source/aea/mcp.d"
+            "source/aea/discovery_input.d", "source/aea/cpi_abi.d", "source/aea/mcp.d",
+            "source/aea/probe_state.d", "source/aea/probe_record.d", "source/aea/probe_funding.d",
+            "source/aea/probe_input.d", "source/aea/probe.d", "source/aea/executable.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -296,7 +299,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable"
+        "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -440,6 +443,19 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/executable-execution.json", executable);
     writeln(toJSON(executable, true));
+
+    auto lifecycle = probeLifecycleChecks();
+    lifecycle["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    lifecycle["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    lifecycle["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/probe_lifecycle_checks.d",
+        "tools/host/probe_lifecycle_fixtures.d", "tests/probe_lifecycle_test.d",
+        "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
+        "tools/host/executable_fixtures.d",
+        "tools/host/mcp_fixtures.d", "docs/research/probe-pda.json"
+    ]);
+    save("build/sbf/probe-lifecycle-execution.json", lifecycle);
+    writeln(toJSON(lifecycle, true));
 }
 
 JSONValue runCorpus(string name)

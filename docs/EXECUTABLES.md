@@ -5,9 +5,9 @@ shape. Neither identifies the code that will execute later. The
 [D executable boundary](../source/aea/executable.d) validates loader-account
 bindings and hashes their complete contents into a version commitment.
 
-The implementation supplies a prerequisite for durable probing and action
-admission. It does not yet connect public probe attempts or action execution to
-that commitment. A hash also does not establish that code is safe or authorized
+The [durable list lifecycle](PROBING.md) records this commitment at preparation
+and compares it before and after execution. Action admission still needs the same
+boundary. A hash does not establish that code is safe or authorized
 to spend the agent's money.
 
 ## Supported account layouts
@@ -85,8 +85,9 @@ flowchart TB
     Call --> Post["Recheck identity and postconditions<br/>before committing outcome"]
 ```
 
-The diagram describes the required integration. Public Prepare/Execute and durable
-probe orchestration are still pending. A stored digest must come from authenticated
+The diagram describes the required integration for authority-bearing actions.
+Public action Prepare/Execute remain pending; accountless list probes already
+enforce preparation and pre/post-CPI commitments. A stored digest must come from authenticated
 harness state; a caller-supplied expected digest is not an admission decision.
 
 ## Functional and runtime boundaries

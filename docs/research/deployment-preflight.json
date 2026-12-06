@@ -2,25 +2,25 @@
   "observedOn": "2026-12-06",
   "network": "slonana",
   "genesisHash": "91Jih1Tm7RSi8Df2WBQV7CyYpubhPsMiPDnMGjm93x2n",
-  "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
-  "artifactBytes": 1035264,
+  "artifactSha256": "73e7657fcc59ef5e1345df1f62278831601731dd82669d971597592b9d21bd66",
+  "artifactBytes": 1419000,
   "configuredSigner": "7UxuQ3YDkuPZRTcEZzkZXbDGCnVgNCMtDUZ995QgTt52",
-  "balanceObservationSlot": 117704207,
+  "balanceObservationSlot": 117837155,
   "balanceLamports": 0,
   "rentQuotes": [
-    {"role": "uploadBuffer", "bytes": 1035301, "lamports": 72480030},
-    {"role": "programDataWithDoubleCapacity", "bytes": 2070573, "lamports": 144949070}
+    {"role": "uploadBuffer", "bytes": 1419037, "lamports": 99341550},
+    {"role": "programDataWithDoubleCapacity", "bytes": 2838045, "lamports": 198672110}
   ],
-  "quotedRentSubtotalLamports": 217429100,
+  "quotedRentSubtotalLamports": 298013660,
   "subtotalExcludes": ["program-account rent", "transaction fees", "AEA registration costs"],
-  "proposedFundingLamports": 250000000,
+  "proposedFundingLamports": 350000000,
   "fundingConfirmed": false,
   "deploymentSubmitted": false,
   "registryEntryConfirmed": false,
   "observationsAtomic": false,
   "sources": [
     "aeX402 solana_rpc getGenesisHash and getBalance, network slonana",
-    "slonana -u https://rpc.slonana.com rent 1035301",
-    "slonana -u https://rpc.slonana.com rent 2070573"
+    "slonana -u https://rpc.slonana.com rent 1419037",
+    "slonana -u https://rpc.slonana.com rent 2838045"
   ]
 }

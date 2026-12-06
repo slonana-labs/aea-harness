@@ -1,0 +1,30 @@
+{
+    "actualBankRollbackProven": false,
+    "artifactSha256": "73e7657fcc59ef5e1345df1f62278831601731dd82669d971597592b9d21bd66",
+    "capturedAt": "2026-12-06T08:14:32.3304925Z",
+    "fullPostimagesChecked": true,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 201006,
+    "restartRuns": 108,
+    "runs": 864,
+    "sourceDigests": {
+        "docs\/research\/probe-pda.json": "e93d09ddb287fbc1b0ad847c07b1cd8c00f01b5b41af60d8a7eae06e4de09075",
+        "tests\/probe_lifecycle_test.d": "d3a198aec6d5fe1f7a92866ea88f49c7a6288d36ce28218f1222dcb77819066f",
+        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
+        "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
+        "tools\/host\/discovery_fixtures.d": "d29d19d2e05b6fcc28879b898d544d2860583728e71f535ed96b7ae6d3198280",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
+        "tools\/host\/mcp_fixtures.d": "b196b9b1d4e370cf483030fae7aeef6c983124d4b4b3335b496e8a497862a744",
+        "tools\/host\/probe_lifecycle_checks.d": "960eedf998d20074f2da03fe80e65f8030e52886070a99ba53d8a1c80038a712",
+        "tools\/host\/probe_lifecycle_fixtures.d": "4d09c52b2faa8794a8dd6bd43a67d9aa8410db22b3623f5d903a360fe15c8fa5",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    },
+    "stackFill": [
+        0,
+        165
+    ],
+    "targetAccountMetas": 0,
+    "targetSignerSeeds": 0,
+    "walletAliasAndAgentSelectors": true
+}

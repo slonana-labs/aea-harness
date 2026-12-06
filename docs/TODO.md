@@ -13,7 +13,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
-| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans and bounded queue implemented; probe admission and execution pending |
+| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, list probes and retained outcomes implemented; detail admission and action execution pending |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
@@ -233,18 +233,27 @@ them without exposing reserves or assuming every registered tool is honest.
   candidates through public scans with pause/deadline/revision checks.
 - [x] Support paused owner changes to source/cadence without discarding pending
   candidates or resetting lifetime counters.
-- [ ] Consume pending candidates through authenticated probes; implement multi-page
-  coverage, cross-batch deduplication and independently verified page ingestion.
-- [ ] Implement prepare/probe/reconcile for accountless list/detail discovery.
+- [x] Consume pending candidates through authenticated, code-pinned list probes;
+  retain preparation and observed/rejected/unresolved terminal accounts.
+- [ ] Implement multi-page coverage, cross-batch deduplication and independently
+  verified page ingestion.
+- [ ] Extend prepare/probe/reconcile to isolated detail requests, authenticated
+  retained-list consumption and typed capability admission.
+- [ ] Record authenticated disposition for unsupported/missing/malformed executable
+  queue heads so they cannot stall discovery indefinitely; never add unchecked skip.
+- [ ] Add autonomous rent sponsorship, policy exploration budgets, retention
+  funding and bounded retry policy; the current payer explicitly funds each attempt.
 - [x] Implement the [accountless description transport](PROBING.md): pure call
   construction, exact executable binding, zero account metas/seeds, stale-return
-  clearing, producer/size checks and propagated CPI errors. Durable lifecycle
+  clearing, producer/size checks and propagated CPI errors. Detail orchestration
   and admission remain unchecked above.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
 - [x] Validate canonical loader account bindings and hash complete executable
   account contents, including same-slot changes and authority metadata.
-- [ ] Integrate executable commitments into durable attempts and Prepare/Execute;
-  verify actual-bank dispatch and measured SHA cost under cold/warm cache conditions.
+- [x] Integrate executable commitments into durable list attempts, including
+  pre/post-CPI comparison and later-slot execution after preparation.
+- [ ] Integrate commitments into action Prepare/Execute; verify actual-bank
+  dispatch and measured SHA cost under cold/warm cache conditions.
 - [x] Implement bounded allocation-free JSON parsing with Unicode validation,
   decoded duplicate-key rejection, exact integer readers and collision-work limits.
 - [x] Normalize fixed-type descriptor fields into owned records; reconcile `p`/`a`

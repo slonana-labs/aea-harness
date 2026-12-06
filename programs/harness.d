@@ -8,6 +8,7 @@ import aea.runtime_input;
 import aea.creation;
 import aea.discovery_input;
 import aea.mcp;
+import aea.probe_input;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
@@ -33,6 +34,8 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runCreateInstruction(bytes);
     case 3:
         return runDiscoveryInstruction(bytes);
+    case 4:
+        return runProbeInstruction(bytes);
     default:
         return runPersistedInstruction(bytes);
     }

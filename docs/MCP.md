@@ -75,6 +75,11 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `coordinate` | `02` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `discover` | `03` | Core readonly; discovery writable; registry index readonly | `1 / 17`, operation `0` |
 | `discover_config` | `31` | Same discovery roles plus admin signer | `1 / 25`, operation `1` |
+| `probe_prepare` | `32` | Core readonly; discovery/attempt writable; target readonly executable; payer signer/writable; ProgramData readonly | `1 / 33`, operation `0` |
+| `probe_run` | `33` | Core readonly; discovery/attempt writable; target readonly executable; ProgramData readonly | `1 / 25`, operation `1` |
+| `probe_expire` | `34` | Core readonly; discovery/attempt writable | `1 / 25`, operation `2` |
+| `probe_prep_raw` | `35` | Preparation roles without ProgramData, for legacy loaders | `1 / 33`, operation `0` |
+| `probe_run_raw` | `36` | Run roles without ProgramData, for legacy loaders | `1 / 25`, operation `1` |
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
@@ -86,12 +91,16 @@ controller creation and administrator cadence configuration. The older `00`
 seven-account form and `03` configuration subcommand remain accepted for existing
 callers. The controller wrapper requires a separate payer; the cadence wrapper
 rejects the scan subcommand. Proposed job/swarm opcodes retain their assignments.
+Probe aliases select the exact operation and role count for the generic `04`
+[durable lifecycle](PROBING.md#public-lifecycle). They expose list observation and
+timeout, not paid tool execution. The payer cap covers preparation's rent deficit;
+no payer or treasury authority reaches the probed executable.
 
 No descriptor advertises paid execution, inference, recovery, disputes or swarms
 before those instructions exist. `coordinate` currently performs maintenance;
 it does not install a timer. `expire` does not release reserved funds. `archive`
 cannot bypass recovery. The declared zero service fee does not mean a transaction
-is free: transaction fees and creation's capped account funding still apply.
+is free: transaction fees and capped creation/probe account funding still apply.
 
 Multisig control is an authenticated program signature, not a boolean argument.
 A controller executes the harness instruction through CPI and signs its configured

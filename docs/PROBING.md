@@ -1,18 +1,131 @@
-# Accountless AEA description transport
+# Durable AEA probing and accountless transport
 
 The [D adapter](../source/aea/probe.d) constructs and executes bounded
 `tools/list` and `tools/detail` calls. It clears ambient return data, authenticates
 the executable account, supplies no account metas or signer seeds, and accepts
 only a nonempty reply of at most 1,024 bytes whose producer is the target program.
-The [compiled entrypoint](../probes/description_entry.d) exercises this adapter
-with fixed synthetic candidate bindings. Public harness opcode `04` remains
-disabled until durable attempts, descriptor admission and executable identity
-checks surround this transport boundary.
+The [public interpreter](../source/aea/probe_input.d) surrounds list probing with
+durable preparation, executable commitments and terminal records. The separate
+[compiled adapter probe](../probes/description_entry.d) also exercises detail
+transport. Public detail orchestration and capability admission remain pending;
+retaining a list reply never grants execution or spending authority.
 
 This implements the accountless interface described in the
 [AEA documentation](https://slonana.com/docs/aea). The inspected runtime's
 return-data behavior is pinned in the [source manifest](research/probe-sources.json).
 Source inspection does not establish equivalence with a deployed validator.
+
+## Public lifecycle
+
+Each attempt has its own 1,536-byte PDA, derived from the 16-byte zero-padded
+`aea-h2-probe` domain, Core key and LE64 sequence, followed by the canonical bump.
+The [CLI vector](research/probe-pda.json) independently checks this derivation.
+The sequence is monotone within the discovery account. Terminal accounts are
+retained; no close, refund or overwrite instruction exists.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Queued: Registry scan commits candidate
+    Queued --> Prepared: Payer funds PDA; pin code and policy
+    Prepared --> Prepared: Failed transaction; earlier commitment survives
+    Prepared --> Observed: Later slot; successful CPI and valid transport
+    Prepared --> Rejected: Successful CPI; empty, oversized or foreign reply
+    Prepared --> Unresolved: Permissionless timeout after deadline
+    Observed --> Retained: Store raw reply and digest; consume queue head
+    Rejected --> Retained: Store transport reason; consume queue head
+    Unresolved --> Retained: Store unresolved outcome; consume queue head
+    Retained --> [*]
+```
+
+Preparation requires an active/conserving, idle Core and a nonempty discovery
+queue with no outstanding probe. It commits the first candidate, registry page,
+position/generation, policy epoch/hash, predecessor revisions and complete
+[executable identity](EXECUTABLES.md). A distinct System-owned signing payer funds
+only the rent deficit, subject to its explicit debit cap. Existing donations reduce
+that debit; excess donations remain in the retained account. This bootstrap path
+does not yet provide autonomous treasury funding or lifetime exploration budgets.
+
+Execution must occur in a **strictly later slot** than preparation. Otherwise a
+caller could put preparation and a failing CPI in one transaction and erase the
+only durable attempt. The deadline is the earlier of preparation plus 10,000 slots
+and the Core admission deadline; callers cannot choose a one-slot deadline.
+Execution checks current policy, the exact pending queue head and full code
+identity before and after the CPI. Changes to protected state or code abort.
+
+Timeout needs only Core, discovery and attempt accounts. After the deadline it
+remains available while paused or after policy changes. It records `unresolved`,
+not success, fraud or a compensable loss. A transaction failure cannot write its
+own failure receipt; the earlier preparation is the evidence of unresolved work.
+No path records a number of failed transactions as a durable retry count.
+
+| Operation | Generic opcode/subcommand | Payload bytes after four-byte header | Account roles in order |
+|---|---|---:|---|
+| Prepare | `04 / 0` | 33 | Core readonly, discovery writable, fresh attempt writable, target executable readonly, payer signer/writable, optional ProgramData readonly |
+| Run | `04 / 1` | 25 | Core readonly, discovery writable, prepared attempt writable, target executable readonly, optional ProgramData readonly |
+| Expire | `04 / 2` | 25 | Core readonly, discovery writable, prepared attempt writable |
+
+All forms use version `1`, LE16 payload length, then Core revision (LE64 at 4),
+discovery revision (at 12), attempt revision (at 20), and operation (byte 28).
+Prepare requires attempt revision zero and appends maximum debit (LE64 at 29).
+Run/expire require the prepared revision `1`. Accounts must be distinct canonical
+roles, with exact owners, flags and PDA bindings. The [MCP interface](MCP.md)
+publishes separate fixed-role aliases for legacy and upgradeable executables.
+
+```mermaid
+flowchart TD
+    Envelope["Exact roles, owners, PDA and revisions"] --> Observe["Clock; executable hash; rent on prepare"]
+    Observe --> Pure["Const state + observations<br/>Result of Plan of ProbeAttempt"]
+    Pure --> Match{"Result.match"}
+    Match -- Error --> Abort["No logical persistence"]
+    Match -- Prepare --> Fund["Bounded System funding, allocation and assignment"]
+    Match -- Terminal --> Check["Check protected accounts and exact effect order"]
+    Fund --> Check
+    Check --> Commit["Persist attempt and matching discovery transition"]
+    Commit --> Bank["Transaction commit or bank rollback"]
+```
+
+## Retained record
+
+The canonical codec is [probe_record.d](../source/aea/probe_record.d). Kind `7`
+uses a 512-byte header and 1,024-byte reply area. Unknown/reserved bytes and unused
+reply tail must be zero. Preparation is revision `1`; terminal state is revision `2`.
+
+| Offset | Bytes | Content |
+|---:|---:|---|
+| 0 | 64 | `AEAHARN2`, schema 1, kind 7, payload 1472, revision, agent key |
+| 64 | 160 | Program, loader, ProgramData, observed authority and executable digest |
+| 224 | 96 | Policy hash, registry page and response digest |
+| 320 | 32 | Reserved zero bytes |
+| 352 | 72 | Nine LE64 values: nonce, policy epoch, Core revision, discovery predecessor revision, generation, prepared slot, deadline, finished slot, payer debit |
+| 424 | 8 | Observed upgrade slot |
+| 432 | 12 | LE32 program length, ProgramData length, registry position |
+| 444 | 5 | LE16 response length; loader kind, authority-present boolean, attempt phase |
+| 449 | 7 | Reserved zero bytes |
+| 456 | 8 | Transport reason: zero or 722–724 |
+| 464 | 32 | Preparation payer |
+| 496 | 16 | Reserved zero bytes |
+| 512 | 1024 | Original bounded reply followed by zero tail |
+
+The response digest hashes a 128-byte prefix and the exact reply. The prefix is
+`AEA-H2-PROBE1` padded to 16 bytes, agent key at 16, LE64 nonce at 48, zero bytes
+56–63, program key at 64 and executable digest at 96. Decoding validates structure;
+future evidence consumers must authenticate the PDA/owner and recompute this hash.
+Raw response bytes, including malformed JSON, are retained as observations. They
+must pass syntax, typed normalization and policy admission before becoming a tool.
+
+The [compiled lifecycle receipt](research/probe-lifecycle-execution.json) checks
+full account postimages, fixed wallet/agent variants, funding failures, fresh return
+data, code/state substitution, timeout and restart sequences across all supported
+loaders. Fault postimages describe the VM buffer **before bank rollback**, not
+committed chain state. The D VM uses a 250,000-instruction ceiling; syscall charging,
+real compute limits and actual bank rollback still require live runtime proof.
+
+An unsupported loader, missing executable or malformed program at the queue head
+currently prevents preparation. The queue deliberately has no unchecked skip.
+A bounded rejection record authenticated to the observed candidate is required
+before discovery can safely advance past such a head. Permanent record retention
+also grows storage with attempts; the current explicit payer bears that cost.
+Autonomous policy budgets and retention financing are still required for survival.
 
 ## Construction and interpretation
 

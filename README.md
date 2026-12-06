@@ -31,8 +31,9 @@ queue backpressure guard progress. Capability admission and execution remain pen
 
 The [AEA description adapter](docs/PROBING.md) performs accountless list/detail
 CPIs and verifies fresh, bounded return data from the exact target program.
-Durable probe attempts, typed descriptor admission and executable pinning must surround
-this adapter before public capability probing can consume the queue.
+Public list probes prepare a retained PDA, pin executable identity, run in a later
+slot, and store the reply or transport outcome before consuming the queue head.
+Expired attempts become unresolved records. Typed detail admission remains pending.
 
 The [bounded JSON parser](docs/JSON.md) validates description syntax, Unicode,
 decoded-key uniqueness and exact integers without allocation. The
@@ -42,11 +43,11 @@ Capability admission still needs executable, account-role and economic checks.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
-It must be integrated with durable attempts and verified against actual bank
-dispatch before an admitted tool can execute.
+Durable list attempts enforce this commitment before and after their accountless
+call. Action admission and actual-bank dispatch verification remain pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and nine implemented tools, callable through wallet opcodes
+list/detail discovery and fourteen implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

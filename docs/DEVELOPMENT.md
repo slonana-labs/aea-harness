@@ -88,7 +88,12 @@ The [description adapter](PROBING.md) uses a pure `Result!ProbeCall` constructor
 for owned list/detail wire data. Its interpreter authenticates the exact target
 account, clears return data, performs an accountless CPI and checks the producer
 and bounds before publishing reply bytes. This transport primitive grants no
-capability authority; durable probe state and descriptor admission must enclose it.
+capability authority. The [durable probe handler](../source/aea/probe_state.d)
+maps const Core/discovery/attempt observations to `Result!(Plan!ProbeAttempt)`.
+Preparation emits exact provision, attempt and discovery effects; completion emits
+attempt and discovery effects. Its interpreter validates their order, funds only
+the capped deficit, and verifies protected account postimages before persistence.
+Descriptor admission remains a separate boundary.
 
 The [harness MCP interface](MCP.md) separates pure instruction selection from
 return-data publication. Compile-time descriptions emit bounded literal bytes;

@@ -12,10 +12,11 @@ module aea.mcp;
     enum ulong mcpAccounts = 742;
     enum ulong mcpReturn = 743;
 
-    enum ubyte[] toolOpcodes = [0, 1, 2, 3, 7, 11, 15, 0x30, 0x31];
+    enum ubyte[] toolOpcodes = [0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
-        "pause", "archive", "create_control", "discover_config"
+        "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
+        "probe_expire", "probe_prep_raw", "probe_run_raw"
     ];
 
     ulong nameSelector(string name)
@@ -69,6 +70,13 @@ module aea.mcp;
         case 0x31:
             output.opcode = 3;
             break;
+        case 0x32:
+        case 0x33:
+        case 0x34:
+        case 0x35:
+        case 0x36:
+            output.opcode = 4;
+            break;
         default:
             output.opcode = output.variant;
             break;
@@ -92,6 +100,9 @@ private enum revisions = `"version":"u8","payload_length":"u16",` ~
     `"core_revision":"u64","journal_revision":"u64"`;
 private enum discoveryRevisions = `"version":"u8","payload_length":"u16",` ~
     `"core_revision":"u64","discovery_revision":"u64","operation":"u8"`;
+private enum probeAccounts = `"core_r":"pubkey","discovery_w":"pubkey","attempt_w":"pubkey"`;
+private enum probeRevisions = `"version":"u8","payload_length":"u16",` ~
+    `"core_revision":"u64","discovery_revision":"u64","attempt_revision":"u64","operation":"u8"`;
 private enum creationFields = `"version":"u8","payload_length":"u16","nonce":"u64",` ~
     `"treasury_target":"u64","maximum_debit":"u64",` ~ policyFields ~
     `,"discovery_page":"pubkey","discovery_interval":"u64"`;
@@ -118,6 +129,18 @@ private template fields(ubyte opcode)
                 return discoveryAccounts ~ discoveryRevisions;
             case 0x31:
                 return discoveryAccounts ~ `"admin_s":"pubkey",` ~ discoveryRevisions ~ `,"interval":"u64"`;
+            case 0x32:
+                return probeAccounts ~ `,"target_r":"pubkey","payer_sw":"pubkey","programdata_r":"pubkey",` ~
+                    probeRevisions ~ `,"maximum_debit":"u64"`;
+            case 0x35:
+                return probeAccounts ~ `,"target_r":"pubkey","payer_sw":"pubkey",` ~
+                    probeRevisions ~ `,"maximum_debit":"u64"`;
+            case 0x33:
+                return probeAccounts ~ `,"target_r":"pubkey","programdata_r":"pubkey",` ~ probeRevisions;
+            case 0x36:
+                return probeAccounts ~ `,"target_r":"pubkey",` ~ probeRevisions;
+            case 0x34:
+                return probeAccounts ~ `,` ~ probeRevisions;
             default:
                 return "";
             }
@@ -129,6 +152,17 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x32:
+            case 0x35:
+                return "Fund and commit a list probe of the queued executable; raw variant uses a legacy loader. " ~
+                    "v=1, payload_length=33, attempt_revision=0, operation=0. Payer caps rent debit.";
+            case 0x33:
+            case 0x36:
+                return "Run the committed accountless list probe in a later slot; raw variant uses a legacy loader. " ~
+                    "v=1, payload_length=25, operation=1. Verify code before/after; retain reply and advance queue.";
+            case 0x34:
+                return "After deadline, retain an inconclusive probe outcome and advance the queue; no fraud claim. " ~
+                    "v=1, payload_length=25, operation=2.";
             case 0:
                 return "Fund five canonical PDAs; start paused. Admin pays; v=2, payload_length=112. " ~
                     "Targets/cap are lamports; policy times are slots.";

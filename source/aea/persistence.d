@@ -262,6 +262,7 @@ private bool permitsEffect(EffectPhase phase, FxTag effect) @safe pure nothrow @
             return true;
         case FxTag.provisionAccount:
         case FxTag.persistDiscovery:
+        case FxTag.persistProbe:
             return false;
         }
     case EffectPhase.receipt:
@@ -322,6 +323,7 @@ private bool auditEffect(ref const AgentState before, ref const Plan!AgentState 
     {
     case FxTag.provisionAccount:
     case FxTag.persistDiscovery:
+    case FxTag.persistProbe:
         return false;
     case FxTag.appendReceipt:
         if (!validAppend(before, plan, effect))

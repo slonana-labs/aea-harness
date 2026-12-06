@@ -147,7 +147,7 @@ rent, token transfers, nested calls or other side effects.
 JSON parsing retains its own [syntax errors](JSON.md). A rejected claim cannot
 cause an AEA dispute by itself; it is a compatibility or trust observation.
 
-[Native checks](../tests/descriptor_test.d) cover all nine harness descriptors,
+[Native checks](../tests/descriptor_test.d) cover all fourteen harness descriptors,
 result replacement and independent golden fixtures. The [compiled probe](../probes/descriptor_entry.d)
 publishes an explicit test encoding of every retained field, rather than compiler
 struct memory. [Independent fixtures](../tools/host/descriptor_fixtures.d) exercise
@@ -155,8 +155,8 @@ fees, conflicts, order, field limits and name storage. The VM compares exact sta
 return bytes, publication count and complete readonly input under two stack fills.
 This probe is a test endpoint, not a public admission instruction.
 
-The native suite passes 714 checks. Compiled verification passes 1,424 executions,
-including 18 round trips that obtain each real harness descriptor under both stack
+The native suite passes 719 checks. Compiled verification passes 1,444 executions,
+including 28 round trips that obtain each real harness descriptor under both stack
 fills and normalize it into an independently expected record. The maximum observed
 normalization is 130,433 VM instructions under the unchanged 200,000 ceiling.
 These local measurements are not chain compute-unit or gas quotes.

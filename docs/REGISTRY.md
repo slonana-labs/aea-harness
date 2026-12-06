@@ -10,12 +10,13 @@ The reader is compiled and exercised through a [read-only SBF probe](../probes/r
 The public `ScanRegistry` instruction also uses it through a
 [pure discovery handler](../source/aea/discovery.d) and an
 [authenticated interpreter](../source/aea/discovery_input.d). Creation funds its
-durable cursor and candidate queue. Timer scheduling, candidate probing and
-capability admission remain integration work. Public PrepareAction and
+durable cursor and candidate queue. Timer scheduling and capability admission
+remain integration work. Public PrepareAction and
 ExecuteAction remain disabled.
 The [accountless description adapter](PROBING.md) implements bounded list/detail
-transport, including fresh return-data and producer checks. It has not yet been
-connected to durable attempt records or candidate consumption.
+transport, including fresh return-data and producer checks. Public list probing
+commits a separate attempt, pins the executable, records its terminal disposition
+and consumes the queue head. Detail admission remains pending.
 
 ## What a listing proves
 
@@ -145,18 +146,22 @@ the signed creation instruction.
 | 160 | 8 | Source/cadence configuration slot |
 | 168 | 8 | Zero padding |
 | 176 | 320 | Eight candidate slots: program key (32), index position (LE32), zero padding (4) |
-| 496 | 16 | Zero padding |
+| 496 | 8 | Lifetime probe sequence; zero before the first preparation |
+| 504 | 8 | Outstanding probe sequence; zero when none is prepared |
 
 Unused candidate slots must be entirely zero. Occupied positions are strictly
 increasing within the most recent scan window, keys are nonzero and distinct,
 and counters must agree with the cursor and pending count. Decoding checks every
 reserved byte by canonical re-encoding and clears its output on failure.
+The probe sequence is strictly below the discovery revision. An outstanding
+sequence must equal the lifetime sequence and requires a nonempty queue. Existing
+records with a zero tail represent no prior probe and remain valid.
 
 The queue contains **untrusted discovery candidates**, not authorized capabilities.
-A public scan cannot replace a nonempty queue. The next adapter must consume a
-candidate through authenticated probe/reconciliation and record its disposition;
-there is currently no public dequeue, discard, execute, or caller-claimed-success
-operation. This backpressure deliberately stops scanning after candidates arrive.
+A public scan cannot replace a nonempty queue. The [durable probe interpreter](PROBING.md)
+consumes its head only while recording an observed, transport-rejected or unresolved
+terminal attempt. There is no arbitrary dequeue, discard, execute or
+caller-claimed-success operation. Backpressure stops scanning until the queue drains.
 Mandatory lifecycle maintenance uses separate accounts and remains available.
 
 ```mermaid
@@ -165,7 +170,8 @@ stateDiagram-v2
     Due --> Waiting: Commit scan with no candidates
     Due --> Pending: Commit scan with candidates
     Waiting --> Due: Runtime Clock reaches nextScanSlot
-    Pending --> Waiting: Future verified probe consumption
+    Pending --> Pending: Commit terminal probe; candidates remain
+    Pending --> Waiting: Commit terminal probe for final candidate
     Waiting --> NewPass: Prior scan reached observed end
     NewPass --> Due: Increment generation and reset cursor when due
     Due --> Rejected: Paused, busy, expired, stale revision or source mismatch
@@ -277,7 +283,7 @@ revision replay, queue preservation, empty-pass rescans, holes, duplicate keys,
 index shrink, all mode/opcode bytes, canonical padding, source substitution,
 Clock/PDA failures, arithmetic exhaustion and the maximum accepted index size.
 Its 1,045 native checks cover the codec and pure handler. The largest observed
-public discovery execution uses 61,137 D-VM instructions against an unchanged
+public discovery execution uses 61,667 D-VM instructions against an unchanged
 200,000-instruction test ceiling. Only the 512-byte discovery account changes.
 The [canonical address vector](research/discovery-pda.json) comes from an offline
 Slonana CLI calculation; the VM hooks still do not prove bank authorization.

@@ -1,6 +1,6 @@
 {
     "artifactSha256": "cf69365211a5f2c80620446eeda2813b7c3fd928624fd2bde269ac51be9722f6",
-    "capturedAt": "2026-12-06T07:46:22.0768872Z",
+    "capturedAt": "2026-12-06T08:14:32.4951432Z",
     "cpiExecution": false,
     "fixtureSha256": "36574100fe29536e82a8221d1f7ba4b683c114d5f4ab6a0b80e3d72856a87da6",
     "fixtures": 243,
@@ -16,7 +16,7 @@
     "runs": 486,
     "runtime": "D bounded SBF v0 test interpreter; not Slonana's runtime",
     "sourceDigests": {
-        "tools\/aea.d": "672ead75bbc32e719fda24e12722fd95026cd909c311dcac5410538f3fadf5c7",
+        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },

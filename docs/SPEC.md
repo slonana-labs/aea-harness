@@ -221,7 +221,7 @@ requirements.
 | `01` | ConfigurePolicy | Owner signer; versioned configuration and validation |
 | `02` | Tick | Public; execute only due safe maintenance and schedule bounded phases |
 | `03` | ScanRegistry | Public; advance verified bounded cursor |
-| `04` | ProbeCapability | Public; execute only a precommitted discovery attempt |
+| `04` | ProbeCapability | Public list prepare/run/timeout; run only a precommitted discovery attempt |
 | `05` | PrepareAction | Public; admit a candidate and persist/reserve intent |
 | `06` | ExecuteAction | Public; consume an admitted intent once and record CPI success |
 | `07` | Reconcile | Public; classify settled result or deadline-qualified absence |
@@ -398,7 +398,11 @@ data from another invocation. Multi-tool indexes use isolated detail probes.
 The implemented [description transport](PROBING.md) clears return data before
 each call and checks both the full returned length and producer. Its CPI supplies
 no metas or signer seeds and only the executable AccountInfo. Public opcode `04`
-remains disabled pending durable attempts, descriptor integration and admission.
+implements list preparation, execution and timeout through a separate retained
+1,536-byte attempt PDA. Execution requires a later slot than preparation and the
+same policy and executable commitment. Terminal persistence consumes the queue
+head; failed transactions leave the earlier attempt pending. Detail integration
+and capability admission remain pending. See the [wire and record contract](PROBING.md).
 One malformed tool SHOULD NOT make another valid tool invisible, but malformed
 program-level structure quarantines the whole descriptor version.
 
@@ -412,8 +416,9 @@ Multi-transaction hashing without a mutation-exclusion proof is insufficient.
 The [implemented executable boundary](EXECUTABLES.md) checks canonical loader
 accounts and computes one domain-separated SHA-256 commitment over their complete
 contents, keys and lengths. It observes upgrade authority without conflating a
-registry registrant with that authority. Public attempt/action integration and
-actual-bank account-to-dispatch equivalence remain required.
+registry registrant with that authority. Durable list attempts compare this
+commitment before and after CPI. Action integration and actual-bank
+account-to-dispatch equivalence remain required.
 
 Registry scans validate registry ownership, entry/program binding and page
 length/count. Duplicate registrations are preserved as provenance but deduplicated

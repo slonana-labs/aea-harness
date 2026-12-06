@@ -1,21 +1,21 @@
 {
     "accountless": true,
-    "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
-    "capturedAt": "2026-12-06T07:46:20.8268953Z",
+    "artifactSha256": "73e7657fcc59ef5e1345df1f62278831601731dd82669d971597592b9d21bd66",
+    "capturedAt": "2026-12-06T08:14:30.1840694Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 15197,
+    "maximum_vm_instructions": 15201,
     "runs": 568,
     "sourceDigests": {
         "docs\/research\/mcp-sources.json": "e2a09e7a4d83e193468868896f4dbf2d83e62e92182a0d8c53b89d2b89f922ce",
-        "source\/aea\/mcp.d": "c618ca11346e505e1fa4465d55ab5e881147da8884bd16a7ab0ac7618d75587c",
-        "tests\/mcp_test.d": "642de57e0bf75601b5d64378daa4583c8022d67183ab549bf79400b3c5a23e13",
-        "tools\/aea.d": "672ead75bbc32e719fda24e12722fd95026cd909c311dcac5410538f3fadf5c7",
-        "tools\/host\/creation_checks.d": "25149ef35179318bd24d4eaaa87881a77d618de6ac9aa2f4c92c6ab9aa7ea3ef",
+        "source\/aea\/mcp.d": "af8b9304cc221d5d3cea78260d3f4015496304d8542c6609e558117a4802c81b",
+        "tests\/mcp_test.d": "5f946875753d5d64406f40f315744148f6b3a2a540900c8f0a020a1ca648e702",
+        "tools\/aea.d": "89da8adbf2c5c9ab1e2e0e690e87cc7ccc307af3c6725db155ad3867d1c6ff2f",
+        "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
-        "tools\/host\/mcp_checks.d": "8f9682bb7194857d6ccce7271e2f8760b6f5106f33c7b156fde76f29c2ba70e5",
-        "tools\/host\/mcp_fixtures.d": "faacbff97833895533fe7d58a81d8b6cf9eb7ba529d0b999ab9b3aaf8947e914",
-        "tools\/host\/persistence_fixtures.d": "be64b0f91c60178e5adc35d60cfe7d383205851ca077da74877ff6abef9b0545",
+        "tools\/host\/mcp_checks.d": "7aa4a8be33f96daea5c617531ae9a888662bc60740e0e8b83402d0bd21b0cfe8",
+        "tools\/host\/mcp_fixtures.d": "b196b9b1d4e370cf483030fae7aeef6c983124d4b4b3335b496e8a497862a744",
+        "tools\/host\/persistence_fixtures.d": "b9542df4e57a8e25862cddd615d116d72f270956d6ca4ce517b9cb991040253f",
         "tools\/host\/snapshot_fixtures.d": "c5af08bb7220d5822752bb4f8b313e9fbfe93d633461c1c90dfa8d57ceccaabc",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
@@ -32,6 +32,11 @@
         "pause",
         "archive",
         "create_control",
-        "discover_config"
+        "discover_config",
+        "probe_prepare",
+        "probe_run",
+        "probe_expire",
+        "probe_prep_raw",
+        "probe_run_raw"
     ]
 }

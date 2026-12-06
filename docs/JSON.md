@@ -122,7 +122,7 @@ truncated documents, token/depth/input boundaries, escaped duplicate names,
 exact token spans and generated hash collisions. Both zero and `0xa5` stack fills
 run through the [compiled probe](../probes/json_entry.d).
 
-The native suite passes 986 checks, and compiled execution passes 1,932 cases.
+The native suite passes 991 checks, and compiled execution passes 1,932 cases.
 The largest observed execution uses 156,646 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 

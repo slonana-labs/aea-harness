@@ -61,14 +61,16 @@ enum FxTag : ubyte
     appendReceipt,
     provisionAccount,
     persistDiscovery,
+    persistProbe,
 }
 
 /// Owned, inert description. Persistence uses a for revision/sequence and b for
 /// its expected predecessor. AppendReceipt refers to the authenticated terminal
 /// journal, never an untrusted byte pointer. ProvisionAccount uses a for the
-/// account role and b for its exact funding deficit; creation alone interprets it.
+/// account role and b for its exact funding deficit; creation/probe funding interprets it.
 /// PersistDiscovery uses a/b for successor/predecessor revisions and is accepted
-/// only by the discovery interpreter.
+/// only by discovery/probe interpreters. PersistProbe has the same revision convention
+/// and is accepted only by the durable probe interpreter.
 struct Fx
 {
     FxTag tag;

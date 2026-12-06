@@ -50,7 +50,7 @@ JSONValue descriptorChecks()
         }
     auto report = parseJSON("{}");
     report["runs"] = runs;
-    report["harnessRoundTrips"] = 18;
+    report["harnessRoundTrips"] = opcodes.length * 2;
     report["maximum_vm_instructions"] = maximum;
     report["maximumAccountClaims"] = 8;
     report["maximumArguments"] = 16;
