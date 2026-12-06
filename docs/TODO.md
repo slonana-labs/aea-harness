@@ -12,7 +12,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 |---:|---|---|---|---|---|
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
-| 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 | Not started |
+| 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure state and metadata transitions tested; account integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Not started |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
@@ -143,21 +143,29 @@ record the exact limitation and revise/disable it before dependent work. No
 unsupported syscall or assumed provider subsidy may be hidden in the prototype.
 The custody/value gates must also pass before protected paid work is planned.
 If no economically plausible product or custody boundary exists, revise the
-product/profile before proceeding with M1–M4.
+product/profile before custody integration in M1–M4. Pure bounded codecs and
+transitions can be developed independently while the runtime gate remains open;
+they confer no spending authority or custody proof.
 
 ## 4. M1 — deterministic state, money, and recovery
 
 **Outcome:** a D agent that safely holds capital, progresses bounded phases,
 reserves obligations, and survives interruptions before touching unknown tools.
 
-- [ ] Implement explicit header/payload codecs and golden vectors, including
-  unknown versions, malformed lengths, aliasing, integer overflow, and zero rules.
+- [x] Implement explicit common-header, Core and action-metadata codecs with
+  golden vectors, unknown versions, malformed lengths, overflow and zero rules.
+  [State evidence](STATE.md) covers this partial layout, not the full account ABI.
+- [ ] Extend the journal to contain the complete bounded executable snapshot;
+  implement remaining account codecs, authenticated loading and role alias checks.
 - [ ] Implement AgentCore, Policy, Treasury, TimerBond, purses, and account creation.
 - [ ] Enforce the ordered objective, last-admission/mandate slots, protected
   distributions where applicable and bounded survival reserves; test AT-34.
 - [ ] Implement lifecycle modes, pause/resume, goal/policy epochs, free-only
   withdrawals, initial activation, and wind-down rules.
-- [ ] Implement pure transition functions and fixed-capacity effect plans.
+- [x] Implement pure single-action reservation, completion, deadline, cleanup and
+  archive transitions, pause/economic modes and fixed expense windows.
+- [ ] Bind transition inputs to authenticated state and implement fixed-capacity
+  effect plans, atomic receipt append and actual-runtime restart/rollback tests.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
   phase authorization, durable terminal receipt, and archive-before-reuse.
 - [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,

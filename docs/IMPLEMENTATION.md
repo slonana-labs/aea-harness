@@ -5,7 +5,8 @@ ELF inspection, offline interpreter, build orchestration and read-only RPC clien
 Make only invokes the D compiler and command runner. No JavaScript, Node, Rust or
 Cargo dependency is required by the current build or tests.
 
-The bounded service core, account decoder, timer/oracle wire codecs and CPI adapter execute in local tests.
+The bounded service core, account decoder, timer/oracle wire codecs, CPI adapter
+and serialized lifecycle/action transitions execute in local tests.
 The autonomous harness is not complete. Custody, actual CPI integration, scheduling,
 inference, registry admission, paid settlement and disputes remain implementation
 work. No program from this repository is deployed.
@@ -17,6 +18,7 @@ work. No program from this repository is deployed.
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
+| [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Pure transitions; account authorization and persistence integration pending |
 | [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
 | [Protocol probe](../probes/protocol_entry.d) | Account descriptors and owned scratch-buffer encoding | No CPI or lamport writes |
 | [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
@@ -45,9 +47,9 @@ not link the D runtime. The pinned tool executables currently target Linux x86-6
 
 ```sh
 make check            # native tests, SBF build, D VM checks and fixture execution
-make test             # native aggregate, protocol, layout and CPI checks
-make build-sbf        # aggregate, protocol and CPI probes
-make test-sbf         # D VM controls, byte corpora and CPI ABI checks
+make test             # native aggregate, protocol, layout, CPI and state checks
+make build-sbf        # aggregate, protocol, CPI and state probes
+make test-sbf         # D VM controls, byte corpora, CPI and state checks
 make test-protocol    # complete current check suite
 make fixtures         # expand pinned reference data and generate new D cases
 make check-docs       # Markdown fences, local file links and JSON
@@ -82,14 +84,16 @@ endpoint, but the pinned genesis check remains mandatory.
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
+| State native tests | 26,074 cases covering wire layouts, restart, lifecycle, reservation and counter boundaries |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
+| State SBF execution | 82 runs with independently constructed poststates and serialized reload between phases |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 47,182 protocol and 28,744 CPI VM instructions; not chain CU or cost quotes |
+| Largest observed executions | 22,705 aggregate, 47,182 protocol, 28,744 CPI and 32,893 state VM instructions; not chain CU or cost quotes |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D
@@ -97,7 +101,9 @@ runner, fixture digests, artifact digests and measured results. The correspondin
 [aggregate build](research/d-aggregate-build.json) and
 [protocol build](research/d-protocol-build.json) bind compiler flags and source
 hashes. The [CPI build](research/cpi-build.json) and [CPI execution](research/cpi-execution.json)
-receipts cover the invocation probe. Rerun after source or toolchain changes.
+receipts cover the invocation probe. [State build](research/state-build.json) and
+[state execution](research/state-execution.json) cover the persistent-state probe.
+Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected
 bytes from commit `3feabac`. D expands it only after verifying the archive and
@@ -138,8 +144,9 @@ standalone runner retained its backing buffers and checked outputs explicitly.
    path, including frame privileges, PDA signing, account resizing and rollback.
 2. Implement the timer/oracle adapters and prove register/fire/cancel,
    Request/Close, response validation and terminal-state recovery.
-3. Implement persistent agent state, bounded registry/tool admission, inference
-   policy, accounting, memory and recoverable action journals.
+3. Integrate the serialized state transitions with authenticated accounts and
+   atomic receipt writes; implement bounded registry/tool admission, inference
+   policy, complete accounting, memory and executable action snapshots.
 4. Prove the protected settlement kernel with the first paid service, including
    timeout/refund paths and complete-cycle costs; measure outside demand separately.
 5. Add enforceable disputes and bounded swarm cooperation against verified ABIs.

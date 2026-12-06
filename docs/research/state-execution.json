@@ -1,0 +1,21 @@
+{
+    "artifactSha256": "e16d1b58e48c2f9c45b69348a789e942a7bfef96fcb9739f7cb019fc6b47aaa7",
+    "authorityOrCustodyProven": false,
+    "capturedAt": "2026-12-06T02:46:25.4365082Z",
+    "durableReloadBetweenSteps": true,
+    "independentExpectedPoststates": true,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 32893,
+    "runs": 82,
+    "sourceDigests": {
+        "tests\/state_test.d": "91644976b00b2955f165f2c47c7cc588ef03c724275a87e8fb96dc334b471966",
+        "tools\/aea.d": "334fee1eaadd19a4c51c2a2d4129e48876bfea84739519f4d8d20b7f99dd81fc",
+        "tools\/host\/elf.d": "ab88abdd903cdbf01cb9019ced6e9ca8cf758ab79da602e86bddf9737cf1c4b8",
+        "tools\/host\/state_checks.d": "687209ae19e8f60216d2b53d110f6570c6ab76072672533dd9867100053288ff",
+        "tools\/host\/vm.d": "f1bbe6feff84981ac43e355f17dc6c7eefcc95b798f5774479df300d68df241d"
+    },
+    "stackFill": [
+        0,
+        165
+    ]
+}
