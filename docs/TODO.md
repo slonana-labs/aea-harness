@@ -347,7 +347,15 @@ results influence future choices without corrupting authority or accounting.
   retain a typed decision before Close and bind its subsequent admission to the
   current policy. Expose only completed operations
   through MCP and retain actual-bank evidence.
-- [ ] Implement strict typed decision decoding and policy-epoch invalidation.
+- [x] Implement [strict typed advice and retained record codecs](DECISIONS.md):
+  five distinct schemas, owned arguments, nonce/epoch/candidate bindings, explicit
+  direct/quoted representations and rejection evidence without usable advice.
+- [ ] Authenticate the committed response profile before selecting a decoder;
+  fund and persist the canonical decision account, preserve exact question/body
+  bindings and settle its storage cost atomically with Close. A public caller
+  must not choose a format that discards usable advice as a parse failure.
+- [ ] Integrate current-policy invalidation, candidate membership and one-time
+  decision admission; a decoded proposal alone grants no authority.
 - [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital
   limits; implement permissionless cleanup verification/bounty if justified.
 - [ ] Implement receipt-linked facts, capability/provider history, stale-data

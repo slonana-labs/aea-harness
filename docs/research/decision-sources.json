@@ -1,0 +1,19 @@
+{
+  "capturedOn": "2026-12-06",
+  "profile": "Source inspection of native HTTP JSON-path extraction; not live-bank execution evidence",
+  "repository": "https://github.com/slonana-labs/slonana.cpp",
+  "checkoutCommit": "fb464e221d518c17b97fc339e5c4ec0cc5640133",
+  "selectedPathsClean": true,
+  "sources": {
+    "src/validator/oracle/http_fetcher.cpp": "f39f81eced6aaeabeb2e6e12ee4b0f7f8f0557cce985fa02bf6e86c866d9124c",
+    "include/common/json_path.h": "dcbb303dfb073a13edb8eac5b087beb48913e684ffca40b1b6d9e24926b382ef"
+  },
+  "observations": [
+    "Nonempty request.path invokes common::json_path_raw after successful HTTP status",
+    "json_path_raw returns the selected leaf as raw JSON text, preserving string quotes",
+    "Path failure produces PathNotFound; extracted bytes are checked against max_response_bytes"
+  ],
+  "walletUsed": false,
+  "networkUsed": false,
+  "liveSlonanaExecution": false
+}

@@ -1,7 +1,7 @@
 {
     "artifactSha256": "e173aa224f78ddf3e1d8418636be4d5440f66c3d23188c8c6bc2959e30ac25aa",
     "bankWritebackOrRollbackProven": false,
-    "capturedAt": "2026-12-06T14:03:01.2609114Z",
+    "capturedAt": "2026-12-06T14:25:49.6624282Z",
     "clockAndHashAbiHooks": true,
     "failurePostimagesUnchanged": true,
     "fullAccountPostimagesChecked": true,
@@ -11,7 +11,7 @@
     "runs": 1224,
     "sourceDigests": {
         "tests\/persistence_test.d": "df9df371abc561f0322c7efbd0234373b9d15c2aeead97dcd11846d99c4bea42",
-        "tools\/aea.d": "db87ff0fd5f293eb1cd108fe38661090f625d3499d0d5a34ebd17e161667e704",
+        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/mcp_fixtures.d": "64bda94d55eb4e1a59f35018209937a65bfb5c9a88307818132a5252d617790e",
         "tools\/host\/persistence_checks.d": "561d91b37d936237d4e38929be899c87923a4a31a87d3b9d38094eff6260b0f2",

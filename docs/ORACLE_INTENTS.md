@@ -16,7 +16,7 @@ Permissionless `abandon_infer`
 settles a never-issued question after its deadline and makes its action eligible
 for archival. Permissionless `cleanup_infer` closes failed, native-expired or
 stale requests, drains their purse to the fixed treasury and settles costs.
-**Provider-policy admission and decision retention remain unimplemented.**
+**Provider-policy admission and public decision retention remain unimplemented.**
 Preparation, submission and both recovery paths resume from saved account
 bytes; live-bank execution remains unverified.
 
@@ -624,8 +624,9 @@ The remaining production boundaries must:
    including external Expire and exact purse reconciliation before release.
 3. Verify the implemented purse funding and Request transaction against the
    actual bank, including rollback when post-CPI checks fail.
-4. Parse and retain an owned typed decision. Advice must independently pass
-   capability, policy, solvency and semantic admission.
+4. Integrate the [owned decision and rejection codecs](DECISIONS.md) with an
+   authenticated committed response profile and funded canonical record before
+   Close. Advice must independently pass capability, policy, solvency and semantic admission.
 5. Extend Close orchestration to retain usable advice before releasing response
    storage; preserve verified treasury settlement and archival before journal reuse.
 6. Expose implemented operations through the harness MCP descriptors and verify

@@ -83,8 +83,13 @@ question after its deadline, releases the reservation and enables archival.
 Permissionless [`cleanup_infer`](docs/ORACLE_INTENTS.md#issued-request-cleanup)
 closes failed, expired or stale requests, returns purse funds to the treasury and
 records costs, including while paused. Autonomous
-policy admission, decision retention and actual-bank verification remain necessary
+policy admission, public decision retention and actual-bank verification remain necessary
 before these components can power an autonomous planning loop.
+
+The [typed decision codecs](docs/DECISIONS.md) parse bounded proposals for calls,
+inspection, offers, waiting and swarm agreements into owned values. Canonical
+records retain either advice or rejection evidence; public account creation,
+committed response-profile authentication and admission remain integration work.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.

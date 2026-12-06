@@ -508,12 +508,13 @@ candidates. These checks MUST be enclosed by canonical account authentication,
 snapshot authorization and verified treasury reconciliation. Its synthetic test
 ABI MUST NOT be exposed as public admission or settlement authority.
 
-Proposed model decision JSON (illustrative values, not a deployed endpoint ABI):
+The [implemented canonical advice schema](DECISIONS.md) uses this shape
+(illustrative IDs; public consumption is not deployed):
 
 ```json
 {
   "v": 1,
-  "question_id": "<64 hex>",
+  "request_nonce": "7",
   "policy_epoch": "7",
   "candidate_set_hash": "<64 hex>",
   "decision": "call",
@@ -531,6 +532,12 @@ IDs, and out-of-range integers are rejected. The D policy computes actual prices
 accounts, deadlines, and permissions from committed data; no model field can
 override them. The normalizer MAY support a separately tested legacy endpoint
 profile, but MUST NOT silently relax the canonical schema.
+
+The question ID hashes the final Request wire and MUST NOT be required inside
+that same request's prompt. The model echoes its known nonce, epoch and candidate
+commitment; the authenticated retained decision binds the actual question ID and
+response digest independently of model text. Response format MUST come from an
+authenticated committed profile, never a caller-selected decoder mode.
 
 Stale output after a goal/policy/capability change is recorded and discarded.
 Repeated invalid output opens a provider circuit breaker and triggers backoff.

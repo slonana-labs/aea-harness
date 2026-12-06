@@ -2,7 +2,7 @@
     "artifactSha256": "e173aa224f78ddf3e1d8418636be4d5440f66c3d23188c8c6bc2959e30ac25aa",
     "candidateCapacity": 8,
     "capabilityAdmissionImplemented": false,
-    "capturedAt": "2026-12-06T14:03:03.5184429Z",
+    "capturedAt": "2026-12-06T14:25:51.8186432Z",
     "clockAndPdaAbiHooks": true,
     "durableCursorImplemented": true,
     "fullPostimagesChecked": true,
@@ -12,7 +12,7 @@
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/discovery_test.d": "7c6e31af1e9fb1a4283fb8f84b5dd4cd5579632c334ab828e0b61a670329aed8",
-        "tools\/aea.d": "db87ff0fd5f293eb1cd108fe38661090f625d3499d0d5a34ebd17e161667e704",
+        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/discovery_checks.d": "25125a6117a97dcf185105e82c578840ac6f2328f709cafdeaba8d2b59565c31",

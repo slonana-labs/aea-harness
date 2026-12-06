@@ -28,6 +28,7 @@ import host.oracle_prepare_checks;
 import host.oracle_abandon_checks;
 import host.oracle_issue_checks;
 import host.oracle_cleanup_checks;
+import host.decision_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -226,7 +227,7 @@ void buildSbf(Tools t)
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
         "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close",
-        "oracle_intent"
+        "oracle_intent", "decision"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -316,6 +317,14 @@ void buildSbf(Tools t)
             "source/aea/slonad.d", "source/aea/json.d", "source/aea/json_unicode.d",
             "source/aea/descriptor.d"
         ];
+        if (name == "decision")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/slonad.d", "source/aea/state.d", "source/aea/json.d",
+            "source/aea/json_unicode.d", "source/aea/descriptor.d", "source/aea/decision.d",
+            "source/aea/decision_values.d", "source/aea/decision_codec.d",
+            "source/aea/decision_record.d"
+        ];
         if (name == "executable")
             sources = [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -398,7 +407,7 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent"
+        "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -518,6 +527,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/json-execution.json", json);
     writeln(toJSON(json, true));
+
+    auto decision = decisionChecks();
+    decision["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    decision["artifactSha256"] = fileDigest("build/sbf/decision_entry.so");
+    decision["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/decision_checks.d",
+        "tools/host/decision_fixtures.d", "tools/host/mcp_fixtures.d",
+        "tools/host/executable_fixtures.d", "tests/decision_test.d"
+    ]);
+    save("build/sbf/decision-execution.json", decision);
+    writeln(toJSON(decision, true));
 
     auto descriptor = descriptorChecks();
     descriptor["capturedAt"] = Clock.currTime.toUTC.toISOExtString();

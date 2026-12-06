@@ -2,7 +2,7 @@
     "archiveRuns": 408,
     "artifactSha256": "e173aa224f78ddf3e1d8418636be4d5440f66c3d23188c8c6bc2959e30ac25aa",
     "bankRollbackVerified": false,
-    "capturedAt": "2026-12-06T14:03:26.2533918Z",
+    "capturedAt": "2026-12-06T14:26:13.3539582Z",
     "fullPostimagesChecked": true,
     "instructionCeiling": 750000,
     "issueRuns": 8,
@@ -16,7 +16,7 @@
     "runs": 3792,
     "sourceDigests": {
         "docs\/research\/oracle-pdas.json": "ae36f8fb942b415772cb328036db58c51e38846320c9555458ffd8f2e8b9acdb",
-        "tools\/aea.d": "db87ff0fd5f293eb1cd108fe38661090f625d3499d0d5a34ebd17e161667e704",
+        "tools\/aea.d": "25b1404a6905ab7ae1fed9bbc38fba540278483fd84497d1db9536ec0f90adad",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",

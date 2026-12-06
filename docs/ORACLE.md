@@ -389,7 +389,8 @@ CPI before publishing Pending. Public cleanup closes failed, native-expired or
 stale responses, verifies the entire purse transfer to the fixed treasury and
 settles costs without crediting returned capital as revenue. Usable advice is
 preserved. Autonomous admission, durable consumption exactly once and typed
-decision retention remain required. Pending expiry cannot be sent
+decision retention through the [owned advice codecs](DECISIONS.md) remain required.
+Pending expiry cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be
 accounted separately from earned revenue. Model advice can only propose actions
