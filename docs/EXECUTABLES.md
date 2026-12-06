@@ -85,10 +85,11 @@ flowchart TB
     Call --> Post["Recheck identity and postconditions<br/>before committing outcome"]
 ```
 
-The diagram describes the required integration for authority-bearing actions.
-Public action Prepare/Execute remain pending; accountless list probes already
-enforce preparation and pre/post-CPI commitments. A stored digest must come from authenticated
-harness state; a caller-supplied expected digest is not an admission decision.
+The diagram describes the integration for authority-bearing actions.
+[Public readonly actions](READ_ACTIONS.md) and accountless list probes enforce
+preparation and pre/post-CPI commitments. A stored executable digest must come
+from authenticated harness state; a caller-supplied code digest is not an
+admission decision.
 
 ## Functional and runtime boundaries
 

@@ -74,7 +74,7 @@ private bool keyMatches(const(ubyte)[] bytes, ref const Frame frame, size_t inde
     return equalBytes(bytes[offset .. offset + 32], key[]);
 }
 
-private ulong reconcileReceipts(ref const AgentState state, ref const ReceiptHead head)
+package(aea) ulong reconcileReceipts(ref const AgentState state, ref const ReceiptHead head)
 @safe pure nothrow @nogc
 {
     ref const Core core = state.core;

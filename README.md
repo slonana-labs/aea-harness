@@ -19,15 +19,17 @@ separate tested behavior from the full vision.
 Executable intent snapshots now bind tool arguments, account permissions, policy,
 costs and deadlines, with hash verification after serialized reload. Their
 [full records](docs/SNAPSHOTS.md) are allocated during creation, authenticated on
-load, preserved on expiry and archived before journal reuse. Public action
-admission and execution remain pending.
+load, preserved on expiry and archived before journal reuse. The
+[readonly action path](docs/READ_ACTIONS.md) accepts controller-authorized calls,
+executes them permissionlessly in a later slot, verifies an exact return commitment
+and persists completion for archival.
 
 [Registry discovery](docs/REGISTRY.md) reads bounded index batches and binds
 listings to exact programs, with captured network accounts in its regression
 corpus. Listing authority is kept separate from executable trust. Durable scan
 state is funded at creation: public scans persist an admitted page cursor, cadence,
 coverage counters and eight pending candidates. Owner pause, revision checks and
-queue backpressure guard progress. Multi-page coverage and tool execution remain pending.
+queue backpressure guard progress. Multi-page coverage and autonomous selection remain pending.
 
 The [AEA description adapter](docs/PROBING.md) performs accountless list/detail
 CPIs and verifies fresh, bounded return data from the exact target program.
@@ -49,16 +51,17 @@ exact account resolution and economic authorization.
 The [typed readonly call adapter](docs/TOOL_CALLS.md) binds fixed-width arguments
 and ordered accounts to a snapshot, pins current code before and after CPI, and
 checks exact return layouts. It passes only callee accounts and the target to CPI.
-Public action authorization, semantic verification and completion persistence
-still need to wrap this tested transport.
+The public readonly action boundary authenticates inventory PDAs and controller
+authority, protects state across CPI and commits exact-result completion.
+Autonomous economic admission, general semantic verifiers and paid effects remain open.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
 Durable list attempts enforce this commitment before and after their accountless
-call. Action admission and actual-bank dispatch verification remain pending.
+call and readonly actions. Actual-bank dispatch verification remains pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and twenty implemented tools, callable through wallet opcodes
+list/detail discovery and twenty-two implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

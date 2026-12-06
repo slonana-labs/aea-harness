@@ -12,7 +12,7 @@ The account interpreter authenticates initialized records and persists maintenan
 administrative changes, durable registry scans/probes and chained terminal receipts. The autonomous harness is
 not complete. Canonical PDA creation and capped rent-qualified funding are implemented
 with wallet or controller origins. Custody, actual CPI integration, scheduling,
-inference, action admission, paid settlement and disputes remain implementation
+inference, autonomous economic admission, paid settlement and disputes remain implementation
 work. No program from this repository is deployed.
 
 ## What exists
@@ -23,16 +23,17 @@ work. No program from this repository is deployed.
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
-| [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Public action admission, execution and actual-bank proof pending |
+| [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Used by readonly actions; paid profiles and actual-bank proof pending |
 | [Registry discovery](REGISTRY.md) | Bounded scans and listing reader; funded discovery PDA; public cursor/queue persistence, cadence, replay guards and paused admin source selection | Multi-page coverage pending; no actual-bank proof |
 | [AEA description transport and durable probes](PROBING.md) | Public list/detail preparation, parent-list authentication, exact code pinning, later-slot execution and retained replies/rejections/timeouts; terminal list probes consume the queue head | External rent payer; unsupported-head disposition pending; no actual-bank proof |
-| [Typed capability inventory](CAPABILITIES.md) | Authenticated list/detail consumption, exact name/opcode matching, canonical typed claims, content commitments and immutable externally funded records | Inventory confers no execution authority; public action policy pending |
-| [Typed readonly calls](TOOL_CALLS.md) | Owned fixed-width call compilation, snapshot role resolution, minimum CPI infos, pre/post code pins, preserved readonly inputs and typed return checks | Test probe only; candidate authorization, semantic verification and atomic completion pending |
-| [Harness MCP interface](MCP.md) | Accountless list/detail, twenty implemented tool descriptors, wallet opcodes and agent-name selectors, explicit controller/payer roles | Compiled local checks; deployment, live gateway and AEA registration readback pending |
+| [Typed capability inventory](CAPABILITIES.md) | Authenticated list/detail consumption, exact name/opcode matching, canonical typed claims, content commitments and immutable externally funded records | Inventory alone confers no execution authority |
+| [Typed readonly calls](TOOL_CALLS.md) | Owned fixed-width call compilation, snapshot role resolution, minimum CPI infos, pre/post code pins, preserved readonly inputs and typed return checks | Transport checks are separate from semantic and economic admission |
+| [Durable readonly actions](READ_ACTIONS.md) | Controller-authorized preparation, canonical inventory authentication, later permissionless execution, protected-state checks, exact-result completion and archival | Zero debit; autonomous selection, general verifiers and paid settlement pending |
+| [Harness MCP interface](MCP.md) | Accountless list/detail, twenty-two implemented tool descriptors, wallet opcodes and agent-name selectors, explicit controller/payer roles | Compiled local checks; deployment, live gateway and AEA registration readback pending |
 | [Bounded JSON parser](JSON.md) | Strict Unicode, decoded duplicate-key rejection, checked integer readers, ordered token tape and collision-work limits | Syntax and accessor boundary; executable trust remains separate |
-| [Typed MCP claims](DESCRIPTORS.md) | Owned fixed-type records, `p`/`a`/`args` consistency, return layouts, explicit presence flags and exact fee/payee parsing | Pure normalization and compiled probe; executable, account-authority and economic admission remain pending |
-| [Executable identity](EXECUTABLES.md) | Loader/ProgramData bindings, authority observations and complete-content commitment; pre/post-CPI checks for durable list attempts | Action integration and actual-bank dispatch equivalence pending |
-| [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
+| [Typed MCP claims](DESCRIPTORS.md) | Owned fixed-type records, `p`/`a`/`args` consistency, return layouts, explicit presence flags and exact fee/payee parsing | Unsupported layouts reject explicitly; claims grant no authority |
+| [Executable identity](EXECUTABLES.md) | Loader/ProgramData bindings, authority observations and complete-content commitment; pre/post-CPI checks for durable probes and readonly actions | Actual-bank dispatch equivalence pending |
+| [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by supported authenticated account boundaries |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
 | [Aggregate probe](../probes/aggregate_entry.d) | Canonical result through the zero-account loader envelope | Test ABI, not autonomous agent execution |
@@ -99,7 +100,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 111 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 115 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -107,15 +108,15 @@ endpoint, but the pinned genesis check remains mandatory.
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
 | State native tests | 27,354 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
 | Slonad native tests | 70,794 checks covering composition laws, error propagation, all 65,536 effect-count pairs, immutable inputs, authority rejection and unknown commands |
-| Account persistence native tests | 308 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; discovery and controller variants have separate suites |
+| Account persistence native tests | 306 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; discovery and controller variants have separate suites |
 | Pure creation tests | 294 checks covering prefunding, five account roles, debit caps, payer remainders, rent arithmetic and reset rejection |
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
 | Registry native tests | 873 envelope cases plus cleared-output checks, including captured shared-index/listing accounts |
 | Durable discovery native tests | 1,045 codec and pure-handler checks, including canonical padding, truncation, unknown operations and pending-queue protection |
 | AEA description native tests | 1,144 checks covering pure call construction, default-call rejection, exact accountless ABI, fresh producer-bound replies and unchanged output on failure |
-| Harness MCP native tests | 88 checks covering zero-copy agent/wallet selection, exact selector lengths, accountless discovery and failed return-data publication |
-| JSON native tests | 997 checks covering syntax, Unicode, decoded-key collisions, exact integer ranges, nested lookup, output preservation and all twenty-one harness MCP documents |
-| Descriptor native tests | 725 checks covering owned-buffer lifetime, cleared failure results, golden layouts, all opcode bytes, escaped identifiers, truncation, fee boundaries, conflicting declarations and all twenty harness tools |
+| Harness MCP native tests | 94 checks covering zero-copy agent/wallet selection, exact selector lengths, accountless discovery and failed return-data publication |
+| JSON native tests | 999 checks covering syntax, Unicode, decoded-key collisions, exact integer ranges, nested lookup, output preservation and all twenty-three harness MCP documents |
+| Descriptor native tests | 727 checks covering owned-buffer lifetime, cleared failure results, golden layouts, all opcode bytes, escaped identifiers, truncation, fee boundaries, conflicting declarations and all twenty-two harness tools |
 | Executable identity native tests | 2,136 checks covering loader/ProgramData roles, malformed states/options, same-slot content mutation, maximum account sizes, exact independent commitments and failed-result replacement |
 | Durable probe native tests | 4,647 state/record checks across all supported loaders, canonical record truncation/padding and execution/timeout slot boundaries |
 | Capability native tests | 2,943 checks covering canonical claim round trips, legacy unnamed account roles, record truncation/corruption, independent schema/identity hashes and pure admission plans |
@@ -124,24 +125,25 @@ endpoint, but the pinned genesis check remains mandatory.
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
 | State SBF execution | 2,612 runs including independently constructed poststates, serialized reload, completion permissions for all 256 mode bytes and every unknown phase/outcome byte |
-| Account-backed harness SBF execution | 1,232 maintenance runs across wallet and agent selectors against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
+| Account-backed harness SBF execution | 1,224 maintenance runs across wallet and agent selectors against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
 | Creation SBF execution | 316 runs across wallet and agent selectors, controller/payer variants, prefunding, all thirteen CPI failure positions, discovery initialization, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,134 VM instructions |
 | Durable discovery SBF execution | 4,744 public instruction runs across wallet and agent selectors with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 61,672 VM instructions |
 | AEA description SBF execution | 1,770 runs covering list/detail transport, zero metas/seeds, every opcode, stale/empty/oversized/wrong-producer replies and CPI failures; maximum 32,160 VM instructions |
 | Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,202 VM instructions |
-| JSON SBF execution | 1,932 runs with readonly input and both stack fills; maximum 157,038 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
-| Descriptor SBF execution | 1,468 executions including 40 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 130,830 VM instructions under the unchanged 200,000 ceiling |
+| JSON SBF execution | 1,932 runs with readonly input and both stack fills; maximum 158,316 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
+| Descriptor SBF execution | 1,476 executions including 44 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 134,850 VM instructions under the unchanged 200,000 ceiling |
 | Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 11,969 VM instructions, excluding host SHA work and actual chain syscall cost |
-| Durable probe and inventory SBF execution | 1,734 full-postimage runs, including 348 capability runs, plus 108 list, 144 list-to-detail and 36 detail-to-inventory restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 222,455 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
+| Durable probe and inventory SBF execution | 1,734 full-postimage runs, including 348 capability runs, plus 108 list, 144 list-to-detail and 36 detail-to-inventory restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 223,872 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
 | Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 149,003 VM instructions under a 200,000 ceiling |
+| Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 280,669 VM instructions under a 500,000 ceiling |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
 | Heap | No heap mapped in the D test VM |
 | Largest observed executions | 22,705 aggregate, 24,975 protocol, 26,612 CPI and 26,694 state VM instructions; not chain CU or cost quotes |
-| Account interpreter execution | Maximum 184,801 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
+| Account interpreter execution | Maximum 184,804 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
 | Creation execution | Maximum 389,581 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
@@ -177,7 +179,11 @@ derived child PDAs, checked against the [detail CLI vector](research/detail-pda.
 The same receipt covers [capability admission](CAPABILITIES.md), including
 independently encoded records and the [capability CLI vector](research/capability-pda.json).
 Restart checks consume actual committed detail outcomes and reject inventory replay.
-Current-code action authorization remains unimplemented.
+[Public readonly actions](READ_ACTIONS.md) authenticate inventory PDAs, require
+controller authorization for preparation, pin current code, execute committed
+calls permissionlessly and persist exact-result completion. Their
+[execution receipt](research/read-action-execution.json) covers complete restarted
+lifecycles through archival and adversarial failures.
 [Typed-call build](research/tool-build.json) and [execution](research/tool-execution.json)
 cover the separate readonly transport probe, including exact CPI infos/metas and
 pre/post executable and input-account commitments. The probe authenticates the

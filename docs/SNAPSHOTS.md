@@ -6,13 +6,15 @@ keeps that snapshot alongside its lifecycle metadata, and the
 [hash boundary](../source/aea/snapshot_hash.d) checks the commitment again on reload.
 These components compile to SBF and execute in native and D-VM tests.
 
-They are not yet connected to public `PrepareAction` or `ExecuteAction` handlers.
+The [public readonly action profile](READ_ACTIONS.md) connects these components
+to controller-authorized preparation and permissionless execution.
 The harness creates full action accounts and six-slot [receipt pages](PERSISTENCE.md),
 authenticates the exact intent on load, retains it on expiry and archives it before
 clearing the journal. [Capability inventory](CAPABILITIES.md) and the
-[readonly call adapter](TOOL_CALLS.md) are implemented; public action authorization,
-purse funding, semantic result verification and completion integration remain
-incomplete. A successfully parsed snapshot does not authorize spending.
+[readonly call adapter](TOOL_CALLS.md) authenticate and bind the intended call;
+exact-result verification precedes durable completion. Autonomous economic admission,
+purse funding and other semantic verifier profiles remain incomplete. A successfully
+parsed snapshot does not authorize spending.
 
 ## From a candidate to an executable record
 

@@ -19,6 +19,7 @@ import host.descriptor_checks;
 import host.executable_checks;
 import host.probe_lifecycle_checks;
 import host.tool_checks;
+import host.read_action_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -225,7 +226,8 @@ void buildSbf(Tools t)
             "source/aea/detail_state.d", "source/aea/descriptor.d", "source/aea/json.d",
             "source/aea/json_unicode.d", "source/aea/probe_hash.d", "source/aea/capability.d",
             "source/aea/capability_hash.d", "source/aea/capability_record.d",
-            "source/aea/capability_input.d"
+            "source/aea/capability_input.d", "source/aea/tool_call.d", "source/aea/tool_invoke.d",
+            "source/aea/read_action.d", "source/aea/read_action_input.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -281,7 +283,8 @@ void buildSbf(Tools t)
         report["profile"] = name == "cpi" ? "C ABI probe; no custody or live-runtime attestation"
             : name ~ " probe; no custody, CPI or autonomous runtime";
         if (name == "harness")
-            report["profile"] = "Funded PDA creation, durable discovery and maintenance/admin program; " ~
+            report["profile"] = "Funded PDA creation, durable discovery, readonly actions " ~
+                "and maintenance/admin program; " ~
                 "paid action execution and actual-runtime verification pending";
         if (name == "description")
             report["profile"] = "Accountless AEA description transport; " ~
@@ -493,6 +496,20 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/tool-execution.json", tool);
     writeln(toJSON(tool, true));
+
+    auto readAction = readActionChecks();
+    readAction["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    readAction["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    readAction["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/read_action_checks.d",
+        "tools/host/read_action_fixtures.d", "tools/host/tool_fixtures.d",
+        "tools/host/capability_fixtures.d",
+        "tools/host/probe_lifecycle_fixtures.d", "tools/host/executable_fixtures.d",
+        "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
+        "tools/host/mcp_fixtures.d"
+    ]);
+    save("build/sbf/read-action-execution.json", readAction);
+    writeln(toJSON(readAction, true));
 }
 
 JSONValue runCorpus(string name)

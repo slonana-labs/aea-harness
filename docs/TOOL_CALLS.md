@@ -6,11 +6,12 @@ to the exact bytes and ordered accounts of an executable snapshot. The
 identity, invokes that call with minimum privileges, and accepts only a fresh
 result of the declared fixed-width layout.
 
-These are implemented transport components, exercised through a
-[compiled test probe](../probes/tool_entry.d). Public PrepareAction and ExecuteAction,
-candidate authorization, semantic result verification and atomic completion
-persistence still need to surround them. The test probe accepts synthetic
-inventory and snapshots in instruction data; it is not an authorized action endpoint.
+These transport components serve the [durable readonly action path](READ_ACTIONS.md),
+which authenticates inventory, authorizes controller proposals, verifies exact
+result commitments and persists completion. A separate
+[compiled test probe](../probes/tool_entry.d) exercises synthetic inventory and
+snapshots without granting public action authority. Autonomous economic selection,
+general semantic predicates and paid settlement remain separate integrations.
 
 ```mermaid
 flowchart TD
@@ -22,7 +23,7 @@ flowchart TD
     Clear --> CPI["Invoke with callee accounts plus target only"]
     CPI --> Recheck["Refresh account layout<br/>Recheck code, owners, balances and input bytes"]
     Recheck --> Result["Exact result length and producer<br/>Canonical returned booleans"]
-    Result -. Required enclosing action .-> Verify["Apply admitted semantic predicate<br/>Persist terminal evidence atomically"]
+    Result --> Verify["Public readonly action: match expected digest<br/>Persist terminal evidence atomically"]
 ```
 
 ## Compilation contract
@@ -110,17 +111,17 @@ transaction. Failed CPI must propagate rather than commit a fabricated outcome.
 
 ## Integration gates
 
-Before enabling public execution, the action boundary must authenticate the
-inventory owner/PDA and schema/identity hashes, authorize the candidate, verify
-Core/Journal phase and revisions, bind Clock and admission/mandate limits, and
-authenticate the snapshot commitment. A public caller must not be able to consume
-the agent's finite journal/receipt capacity by choosing arbitrary readonly jobs.
+The public readonly boundary authenticates the inventory owner/PDA and
+schema/identity hashes, requires a controller signature for preparation, verifies
+Core/Journal phase and revisions, binds Clock and admission/mandate limits, and
+authenticates the snapshot commitment. Permissionless execution consumes only an
+already committed action. Arbitrary callers cannot allocate the agent's finite
+journal/receipt capacity by proposing readonly jobs.
 
-Execution must consume a previously committed intent, recheck its deadlines and
-policy, apply an admitted semantic verifier, retain result evidence and atomically
-mark completion. Those obligations cannot be replaced by a successful transport
-call. Paid tools additionally need a bounded purse, independently verified asset
-rules, settlement checks and recovery.
+The exact-result verifier retains the expected digest and completion commitment.
+Other semantic verifiers and raw result retention need dedicated profiles. Paid
+tools additionally need a bounded purse, independently verified asset rules,
+settlement checks and recovery.
 
 The [native tests](../tests/tool_call_test.d) check owned lifetimes, fixed-width
 layouts, every boolean byte and failed-result replacement. The

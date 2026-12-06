@@ -49,16 +49,21 @@ int main()
         parsed.match!((SlonError error) { assert(false, to!string(error.detail)); }, (ref const JsonView view) {
             Result!ToolClaim result;
             normalizeTool(view, 0, result);
-            result.match!((SlonError error) { assert(false, text ~ ": " ~ to!string(error.detail)); }, (
+            const expected = harnessClaimStatus(i);
+            result.match!((SlonError error) {
+                assert(expected != 0 && error.detail == expected, text ~ ": " ~ to!string(error
+                .detail));
+            }, (
                 ref const ToolClaim claim) {
+                assert(expected == 0);
                 assert(claim.feeKnown && claim.fee == 0 && claim.versioned);
                 assert(claim.walletOpcodeKnown && claim.count > 0);
                 assert(claim.argumentsKnown && claim.returnsKnown);
             });
             ubyte[1024] encoded;
             size_t written;
-            assert(descriptorQuery(view, 0, encoded[], written) == 0);
-            assert(encoded[0 .. written] == harnessClaim(i));
+            assert(descriptorQuery(view, 0, encoded[], written) == expected);
+            assert(encoded[0 .. written] == (expected ? null : harnessClaim(i)));
             // A failure replaces prior success and exposes no partial claim.
             normalizeTool(view, 255, result);
             assert(result.match!((SlonError e) => e.detail == 786, (ref const ToolClaim c) => false));

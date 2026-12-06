@@ -23,14 +23,20 @@ string parameterType(string name)
     case "version":
     case "operation":
     case "ordinal":
+    case "account_count":
+    case "reserved":
         return "u8";
     case "payload_length":
+    case "instruction_length":
         return "u16";
     case "paused":
         return "bool";
     case "policy_hash":
     case "discovery_page":
+    case "expected_output":
         return "pubkey";
+    case "instruction_and_bindings":
+        return "bytes";
     default:
         return "u64";
     }
@@ -48,6 +54,10 @@ private JSONValue document(const(ubyte)[] bytes)
 
 string[] parameterNames(size_t i)
 {
+    if (opcodes[i] >= 0x37 && opcodes[i] <= 0x3b)
+        return detailParameters(opcodes[i]);
+    if (opcodes[i] >= 0x32 && opcodes[i] <= 0x36)
+        return probeParameters(opcodes[i]);
     string[] policy = [
         "reserve_floor", "action_cap", "window_cap", "window_slots",
         "last_admission", "mandate_end"
@@ -56,23 +66,26 @@ string[] parameterNames(size_t i)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcodes[i])
     {
+    case 5:
+        return [
+            "core_w", "action_w", "receipts_r", "treasury_r", "capability_r", "target_r",
+            "programdata_r", "admin_s"
+        ] ~
+            revisions ~ [
+                "capability_revision", "deadline", "expected_output", "instruction_length",
+                "account_count", "reserved", "instruction_and_bindings"
+        ];
+    case 6:
+        return [
+            "core_w", "action_w", "capability_r", "target_r", "programdata_r", "input0_r", "input1_r",
+            "input2_r", "input3_r"
+        ] ~
+            revisions ~ ["capability_revision"];
     case 0x3c:
         return [
             "core_r", "parent_r", "capability_w", "detail_r", "payer_sw", "version",
             "payload_length", "core_revision", "parent_revision", "detail_revision", "maximum_debit"
         ];
-    case 0x37:
-    case 0x38:
-    case 0x39:
-    case 0x3a:
-    case 0x3b:
-        return detailParameters(opcodes[i]);
-    case 0x32:
-    case 0x33:
-    case 0x34:
-    case 0x35:
-    case 0x36:
-        return probeParameters(opcodes[i]);
     case 0:
     case 0x30:
         return ["core_w", "action_w", "receipts_w", "treasury_w", "discovery_w"] ~

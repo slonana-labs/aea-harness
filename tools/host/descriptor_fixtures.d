@@ -228,6 +228,19 @@ DescriptorCase[] descriptorCases()
 
 /// Expectation assembled from the established instruction ABI, never from the
 /// production descriptor or normalizer being tested.
+ulong harnessClaimStatus(size_t index)
+{
+    switch (opcodes[index])
+    {
+    case 5:
+        return 781; // Variable bytes need a specialized encoder.
+    case 6:
+        return 782; // Nine fixed roles exceed the generic adapter's eight.
+    default:
+        return 0;
+    }
+}
+
 ubyte[] harnessClaim(size_t index)
 {
     ubyte[] fields;
@@ -317,7 +330,7 @@ private DescriptorCase[] textLimits()
 private DescriptorCase[] toolLimits()
 {
     DescriptorCase[] cases;
-    foreach (count; [20, 21])
+    foreach (count; [22, 23])
     {
         string tools;
         foreach (i; 0 .. count)
@@ -326,8 +339,8 @@ private DescriptorCase[] toolLimits()
                 tools ~= ",";
             tools ~= `{"n":"x` ~ to!string(i) ~ `","a":""}`;
         }
-        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 21 ? 782 : 0,
-                count == 21 ? null : declared(header("x19", 0, 0), 2), 19);
+        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 23 ? 782 : 0,
+                count == 23 ? null : declared(header("x21", 0, 0), 2), 21);
     }
     return cases;
 }

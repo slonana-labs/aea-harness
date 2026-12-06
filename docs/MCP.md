@@ -75,6 +75,8 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `coordinate` | `02` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `discover` | `03` | Core readonly; discovery writable; registry index readonly | `1 / 17`, operation `0` |
 | `discover_config` | `31` | Same discovery roles plus admin signer | `1 / 25`, operation `1` |
+| `prepare_read` | `05` | Core/action writable; receipts/treasury/capability/target/ProgramData readonly; admin signer | `1 / 68 + instruction_length + account_count * 64` |
+| `execute_read` | `06` | Core/action writable; capability/target/ProgramData and four input slots readonly | `1 / 24` |
 | `probe_prepare` | `32` | Core readonly; discovery/attempt writable; target readonly executable; payer signer/writable; ProgramData readonly | `1 / 33`, operation `0` |
 | `probe_run` | `33` | Core readonly; discovery/attempt writable; target readonly executable; ProgramData readonly | `1 / 25`, operation `1` |
 | `probe_expire` | `34` | Core readonly; discovery/attempt writable | `1 / 25`, operation `2` |
@@ -110,6 +112,11 @@ typed inventory record under a fresh PDA. Its payload binds Core, list and detai
 revisions and a maximum rent debit. The [capability contract](CAPABILITIES.md)
 defines its classifications and commitments. Admission grants no signer or
 execution authority; the payer only funds the inventory account.
+
+The [readonly action ABI](READ_ACTIONS.md) specifies preparation's compact `bytes`
+tail, the exact-result digest, and execution's duplicate target placeholders.
+Preparation requires the configured controller signature; execution is permissionless
+for an authenticated committed intent. Both retain revision and deadline checks.
 
 No descriptor advertises paid execution, inference, recovery, disputes or swarms
 before those instructions exist. `coordinate` currently performs maintenance;

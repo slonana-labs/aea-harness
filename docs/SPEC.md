@@ -3,7 +3,8 @@
 **Status:** harness requirements and proposed ABI. The bounded service predicate,
 account/wire codecs, CPI boundary and core/action metadata transitions have native
 and SBF tests; see [evidence](IMPLEMENTATION.md) and [implemented state layouts](STATE.md).
-The harness ABI and custody kernel are not implemented. Research baseline: 2026-12-05.
+The full harness ABI and custody kernel remain incomplete; implemented subsets
+are identified below. Research baseline: 2026-12-05.
 
 `MUST`, `MUST NOT`, and `SHOULD` describe requirements for the future implementation.
 Existing Slonana wire formats are identified separately from proposed harness
@@ -213,8 +214,10 @@ metadata archival on initialized accounts. [Creation](CREATION.md) implements
 funding and a wallet or controller signer. It initializes paused without counting
 contributions as revenue. [Discovery](REGISTRY.md) implements `03` as bounded
 public scans and paused source/cadence configuration. Actual bank verification
-remains open. Execution, scheduling and the other opcodes below remain target
-requirements.
+remains open. The [readonly action profile](READ_ACTIONS.md) implements `05` with
+controller authorization and `06` with permissionless exact-result execution.
+Autonomous preparation, paid execution, scheduling and the other unimplemented
+opcodes below remain target requirements.
 
 | Opcode | Instruction | Authority and effect |
 |---|---|---|
@@ -223,8 +226,8 @@ requirements.
 | `02` | Tick | Public; execute only due safe maintenance and schedule bounded phases |
 | `03` | ScanRegistry | Public; advance verified bounded cursor |
 | `04` | ProbeCapability | Public list prepare/run/timeout; run only a precommitted discovery attempt |
-| `05` | PrepareAction | Public; admit a candidate and persist/reserve intent |
-| `06` | ExecuteAction | Public; consume an admitted intent once and record CPI success |
+| `05` | PrepareAction | Controller-authorized readonly profile; autonomous economic candidate admission remains target scope |
+| `06` | ExecuteAction | Public; consume a committed intent once and verify its result before recording completion |
 | `07` | Reconcile | Public; classify settled result or deadline-qualified absence |
 | `08` | RequestInference | Public; only for admitted question, cost, endpoint, and nonce |
 | `09` | ConsumeInference | Public; validate committed oracle response and parse candidate |
@@ -382,7 +385,7 @@ derivations that cannot be reproduced deterministically. Strings are length-boun
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
-112 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+122 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
 The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
 reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.
@@ -427,8 +430,8 @@ The [implemented executable boundary](EXECUTABLES.md) checks canonical loader
 accounts and computes one domain-separated SHA-256 commitment over their complete
 contents, keys and lengths. It observes upgrade authority without conflating a
 registry registrant with that authority. Durable list attempts compare this
-commitment before and after CPI. Action integration and actual-bank
-account-to-dispatch equivalence remain required.
+commitment before and after CPI, as do public readonly actions. Actual-bank
+account-to-dispatch equivalence remains required.
 
 Registry scans validate registry ownership, entry/program binding and page
 length/count. Duplicate registrations are preserved as provenance but deduplicated

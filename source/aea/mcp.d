@@ -14,13 +14,14 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
-        "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit"
+        "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
+        "execute_read"
     ];
 
     ulong nameSelector(string name)
@@ -124,6 +125,17 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 5:
+                return `"core_w":"pubkey","action_w":"pubkey","receipts_r":"pubkey","treasury_r":"pubkey",` ~
+                    `"capability_r":"pubkey","target_r":"pubkey","programdata_r":"pubkey","admin_s":"pubkey",` ~
+                    revisions ~ `,"capability_revision":"u64","deadline":"u64","expected_output":"pubkey",` ~
+                    `"instruction_length":"u16","account_count":"u8","reserved":"u8",` ~
+                    `"instruction_and_bindings":"bytes"`;
+            case 6:
+                return `"core_w":"pubkey","action_w":"pubkey","capability_r":"pubkey","target_r":"pubkey",` ~
+                    `"programdata_r":"pubkey","input0_r":"pubkey","input1_r":"pubkey",` ~
+                    `"input2_r":"pubkey","input3_r":"pubkey",` ~
+                    revisions ~ `,"capability_revision":"u64"`;
             case 0x3c:
                 return `"core_r":"pubkey","parent_r":"pubkey","capability_w":"pubkey",` ~
                     `"detail_r":"pubkey","payer_sw":"pubkey","version":"u8","payload_length":"u16",` ~
@@ -180,6 +192,14 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 5:
+                return "Controller commits a readonly call and exact result hash. v=1; reserved=0. " ~
+                    "Tail: instruction bytes then account_count key32/owner32 pairs. " ~
+                    "Legacy programdata duplicates target.";
+            case 6:
+                return "Execute committed readonly call in a later slot. v=1, payload_length=24. " ~
+                    "Unused input roles duplicate target. Exact result required; no debit. " ~
+                    "Legacy programdata duplicates target.";
             case 0x3c:
                 return "Retain typed inventory from authenticated list/detail evidence. " ~
                     "v=1, payload_length=32. Classify readonly eligibility or required adapters; no tool execution.";

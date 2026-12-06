@@ -31,7 +31,7 @@ flowchart TB
 |---|---:|---|
 | Input | 1,024 bytes | Includes leading/trailing whitespace and escaped spelling |
 | Open containers | 8 | Objects and arrays share one explicit stack; no recursive descent |
-| Tokens | 112 | Containers, keys and scalar values each consume one token |
+| Tokens | 122 | Containers, keys and scalar values each consume one token |
 | Key comparison work | 256 scalar pairs | Shared across the document; exhaustion is an explicit limit error |
 | Token representation | 8 bytes | Kind, parent index, byte span and next sibling/subtree index |
 | Heap | None | Owned tape and temporary parser scratch are bounded local storage |
@@ -122,8 +122,8 @@ truncated documents, token/depth/input boundaries, escaped duplicate names,
 exact token spans and generated hash collisions. Both zero and `0xa5` stack fills
 run through the [compiled probe](../probes/json_entry.d).
 
-The native suite passes 997 checks, and compiled execution passes 1,932 cases.
-The largest observed execution uses 157,038 D-VM instructions under the unchanged
+The native suite passes 999 checks, and compiled execution passes 1,932 cases.
+The largest observed execution uses 158,316 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 
 [Build](research/json-build.json) and [execution](research/json-execution.json)

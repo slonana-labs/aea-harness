@@ -42,8 +42,10 @@ JSONValue descriptorChecks()
             enforce(reply.status == 0 && reply.calls == 1 && reply.input == discovery, "MCP publication");
             const input = accountless([cast(ubyte) 0] ~ reply.output);
             const result = execute(image, input, false, fill, 200_000);
-            enforce(result.status == 0 && result.calls == 1, "normalize actual harness MCP descriptor");
-            enforce(result.output == harnessClaim(i), "exact compiled harness claim");
+            const expected = harnessClaimStatus(i);
+            const classified = result.status == expected && result.calls == (expected == 0 ? 1 : 0);
+            enforce(classified, "classify actual harness MCP descriptor");
+            enforce(result.output == (expected ? null : harnessClaim(i)), "exact compiled harness claim");
             enforce(result.input == input, "harness descriptor input preserved");
             maximum = max(maximum, result.instructions);
             runs += 2;

@@ -7,7 +7,7 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 112;
+enum size_t jsonNodes = 122;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 
@@ -95,7 +95,12 @@ private struct Level
 
 private struct Parser
 {
-    JsonView view;
+    JsonView[] tape;
+    ref JsonView view() @safe pure nothrow @nogc
+    {
+        return tape[0];
+    }
+
     size_t at;
     Level[jsonDepth] levels;
     ubyte depth;
@@ -367,7 +372,9 @@ void parseJson(const(ubyte)[] input, ref Result!JsonView output)
     // Separate bounded aggregates avoid unsupported >1 KiB SBF initialization.
     // Only the parser borrows this hash scratch; no scratch pointer escapes.
     uint[jsonNodes] hashes;
+    JsonView[1] views;
     Parser parser;
+    parser.tape = views[];
     parser.keyHashes = hashes[];
     parser.view.input = input;
     auto status = value(parser, 255);
@@ -381,7 +388,7 @@ void parseJson(const(ubyte)[] input, ref Result!JsonView output)
         fail(status == JsonStatus.limit ? ErrKind.capacity : ErrKind.badInstruction, status, output);
         return;
     }
-    ok(parser.view, output);
+    ok(views[0], output);
 }
 
 private bool bounds(ref const JsonView view, size_t index, ref JsonNode node)

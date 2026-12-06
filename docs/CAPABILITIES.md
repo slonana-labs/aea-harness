@@ -47,9 +47,10 @@ it is not proof that a registrant controls or honestly operates the executable.
 Admission uses the observed code identity. It does **not** claim that the executable
 is still unchanged at the admission slot: no target executable account is supplied.
 Action preparation and execution must reauthenticate current code, policy, account
-roles and the intended effect. Those public action adapters remain pending.
-The [readonly call adapter](TOOL_CALLS.md) implements typed snapshot binding and
-transport; its success does not replace action authorization or semantic verification.
+roles and the intended effect. The [public readonly action profile](READ_ACTIONS.md)
+performs these checks with controller authorization and an exact-result verifier.
+The [readonly call adapter](TOOL_CALLS.md) supplies typed snapshot binding and
+transport. Paid and autonomous economic admission require additional adapters.
 
 | Access value | Meaning |
 |---|---|

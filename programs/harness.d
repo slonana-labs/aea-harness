@@ -1,5 +1,5 @@
-/// Funded creation, durable discovery and maintenance/admin. Paid execution and dynamic
-/// tool execution remain disabled until their authenticated adapters exist.
+/// Funded creation, discovery, readonly exact-result actions and maintenance/admin.
+/// Paid execution remains disabled until authenticated custody adapters exist.
 module harness;
 
 import aea.loader;
@@ -10,6 +10,7 @@ import aea.discovery_input;
 import aea.mcp;
 import aea.probe_input;
 import aea.capability_input;
+import aea.read_action_input;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
@@ -39,6 +40,9 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runProbeInstruction(bytes);
     case 0x3c:
         return runCapabilityInstruction(bytes);
+    case 5:
+    case 6:
+        return runReadActionInstruction(bytes);
     default:
         return runPersistedInstruction(bytes);
     }

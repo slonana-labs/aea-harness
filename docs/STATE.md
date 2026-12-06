@@ -118,8 +118,8 @@ execution snapshot. Those fields are not represented by this metadata layout.
 The [kind-4 full action record](SNAPSHOTS.md#durable-action-record) embeds this
 metadata together with exact bounded execution bytes. Creation and persistence
 use kind 4; kind 2 remains the embedded lifecycle codec, not an accepted journal
-account. Public action execution remains disabled pending authenticated admission
-and the execution adapter.
+account. [Public readonly actions](READ_ACTIONS.md) authenticate that full record,
+bind controller-authorized admission and verify exact results before completion.
 No ExecuteAction instruction may use this metadata alone. Any layout extension
 must retain exact-length/version checks and rerun native and compiled fixtures
 before an account ABI is released.
