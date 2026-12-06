@@ -20,7 +20,8 @@ work. No program from this repository is deployed.
 | Component | Behavior | Boundary |
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
-| [Fixed-price obligation core](OBLIGATIONS.md) | Canonical 1,280-byte records, complete-result verification, earned entitlement, exact price/refund/surplus plans, rent preservation and checked prefunding | Pure Slonad plans and synthetic SBF probe; public custody/MCP interpreter and harness job admission pending |
+| [Fixed-price obligation core](OBLIGATIONS.md) | Canonical 1,280-byte records, complete-result verification, earned entitlement, exact price/refund/surplus plans, rent preservation and checked prefunding | Pure Slonad plans and synthetic SBF probe. Custody and harness job admission remain open |
+| [Kernel entrypoint](../programs/kernel.d) | Accountless MCP list/detail, authenticated job status and complete earned result by wallet opcode or FNV name | Requires a canonical job record. Funding, settlement and live registry publication remain open |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Autonomous provider policy and actual-bank proof pending |
 | [Retained oracle questions](ORACLE_INTENTS.md) | Canonical 6,144-byte record, native-oracle action snapshot, cross-record commitment checks, restart reload, pure issue/close/abandon plans and expense candidates | Autonomous provider admission pending |
@@ -116,7 +117,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 177 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 186 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -230,8 +231,15 @@ inventory and native fulfillment are modeled; this is not live-bank evidence.
 [Obligation build](research/job-build.json) and
 [execution evidence](research/job-execution.json) bind the separate contract-core
 probe and its independent byte oracle. Its input observations and output payment
-plans are synthetic; the public kernel interpreter, actual balance effects and
-immutable loader enforcement remain required.
+plans are synthetic. The public kernel read suite exercises two selectors, account
+authentication and the result bytes of a maximum-size job. Its PDA syscall is
+modeled against an independently derived address. A local Agave 3.0.8 validator
+also executed the public discovery, status and result instructions with a
+preloaded Earned job. Status used 39,599 compute units and returned the expected
+74 bytes. Result used 39,290 and returned all 347 expected bytes. The receipt
+includes the ELF hash, genesis fixture and unsigned simulation requests and
+responses. Actual balance effects and Slonana deployment remain open.
+[Local validator evidence](research/kernel-local-bank.json)
 [Typed-call build](research/tool-build.json) and [execution](research/tool-execution.json)
 cover the separate readonly transport probe, including exact CPI infos/metas and
 pre/post executable and input-account commitments. The probe authenticates the

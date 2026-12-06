@@ -1,0 +1,219 @@
+{
+  "artifactSha256": "436b840bf105cba78bedf3a68c99fb4ff4cf862b9b1bc846cb0d0cb9ee93d410",
+  "validator": "Agave 3.0.8",
+  "profile": "Local validator with genesis-installed kernel and preloaded Earned record. Unsigned simulations. Status and result bytes compared against independent expected output.",
+  "slonanaDeployment": false,
+  "fixture": {
+    "account": {
+      "data": [
+        "QUVBT0JMMDEBAwAA4AEAAMAEAAADAAAAAAAAAMmpx9Fd6/3fjgt0Lw5Zj7Rky6S+LzbAA32WcE36AB6AAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBga/0VFURU9K8JnUsE2GicwPweop9EBYFjaMtII4AWrGwPOWzPiXuOOnlz//HsSAt+MzCvU1jYU6oqHRdZYA44jopPH9fvN7H5CtL4g0NiYVu6zeCFprFvFO5Z4vOGJ7nDEJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQcAAAAAAAAAMgAAAAAAAABkAAAAAAAAAHgAAAAAAAAAlgAAAAAAAABuAAAAAAAAAIwAAAAAAAAAAAAAAAAAAADoAwAAAAAAAGQAAAAAAAAAtgMAAAAAAAAAAAAAAAAAAEMBWwEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgBAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAgAAAAAAAAAGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgMAAAAAAAAABQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBQAAAAAAAAADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYAAAAAAAAAAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAAAAAAAAAAAAAAAAAEBCAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBCAAAAAAAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcAAAAAAAAAAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBQAAAAAAAAAFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQAAAAAAAAABgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYDAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAgAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAEAAAAAAAAAJAAAAAAAAAABAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "base64"
+      ],
+      "executable": false,
+      "lamports": 20000000,
+      "owner": "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF",
+      "rentEpoch": 0,
+      "space": 1280
+    },
+    "pubkey": "EaD6vC7JbHRn25SAVPMywogH8LyyWKNx3qG2fFhVgyUj"
+  },
+  "cases": [
+    {
+      "request": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "method": "simulateTransaction",
+        "params": [
+          "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEACBWzojgn6mrz",
+          {
+            "commitment": "confirmed",
+            "encoding": "base64",
+            "replaceRecentBlockhash": true,
+            "sigVerify": false
+          }
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "3.0.8",
+            "slot": 153
+          },
+          "value": {
+            "accounts": null,
+            "err": null,
+            "fee": 5000,
+            "innerInstructions": null,
+            "loadedAccountsDataSize": 251233,
+            "loadedAddresses": {
+              "readonly": [],
+              "writable": []
+            },
+            "logs": [
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF invoke [1]",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF consumed 3046 of 200000 compute units",
+              "Program return: QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF eyJ2IjoiMjAyNC0xMS0wNSIsIm5hbWUiOiJhZWFfam9iX3YxIiwiZmVlIjoiMCIsImRldGFpbCI6InRvb2xzL2RldGFpbCIsInRvb2xzIjpbeyJuIjoiam9iX3N0YXR1cyIsImQiOiIwOCJ9LHsibiI6ImpvYl9yZXN1bHQiLCJkIjoiMDkifV19",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF success"
+            ],
+            "postBalances": [
+              499999999999995000,
+              1141440
+            ],
+            "postTokenBalances": [],
+            "preBalances": [
+              500000000000000000,
+              1141440
+            ],
+            "preTokenBalances": [],
+            "replacementBlockhash": {
+              "blockhash": "GvP4u8jSZsxeNnEqTCmJRFvTUrReE7YUFDcL2Y28bcgW",
+              "lastValidBlockHeight": 303
+            },
+            "returnData": {
+              "data": [
+                "eyJ2IjoiMjAyNC0xMS0wNSIsIm5hbWUiOiJhZWFfam9iX3YxIiwiZmVlIjoiMCIsImRldGFpbCI6InRvb2xzL2RldGFpbCIsInRvb2xzIjpbeyJuIjoiam9iX3N0YXR1cyIsImQiOiIwOCJ9LHsibiI6ImpvYl9yZXN1bHQiLCJkIjoiMDkifV19",
+                "base64"
+              ],
+              "programId": "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF"
+            },
+            "unitsConsumed": 3046
+          }
+        },
+        "id": 1
+      }
+    },
+    {
+      "request": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "method": "simulateTransaction",
+        "params": [
+          "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAIDAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLJqcfRXev9344LdC8OWY+0ZMukvi82wAN9lnBN+gAegAYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgEBAQg=",
+          {
+            "encoding": "base64",
+            "replaceRecentBlockhash": true,
+            "sigVerify": false
+          }
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "3.0.8",
+            "slot": 136
+          },
+          "value": {
+            "accounts": null,
+            "err": null,
+            "fee": 5000,
+            "innerInstructions": null,
+            "loadedAccountsDataSize": 252577,
+            "loadedAddresses": {
+              "readonly": [],
+              "writable": []
+            },
+            "logs": [
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF invoke [1]",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF consumed 39599 of 200000 compute units",
+              "Program return: QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF AwADAAAAAAAAADIAAAAAAAAAlgAAAAAAAACMAAAAAAAAAAAAAAAAAAAAv9FRVEVPSvCZ1LBNhonMD8HqKfRAWBY2jLSCOAFqxsA=",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF success"
+            ],
+            "postBalances": [
+              499999999999995000,
+              20000000,
+              1141440
+            ],
+            "postTokenBalances": [],
+            "preBalances": [
+              500000000000000000,
+              20000000,
+              1141440
+            ],
+            "preTokenBalances": [],
+            "replacementBlockhash": {
+              "blockhash": "65u9oG2xJ2knhn2j8Loqo1aZ2jGfXU88oMVddBgCojRf",
+              "lastValidBlockHeight": 286
+            },
+            "returnData": {
+              "data": [
+                "AwADAAAAAAAAADIAAAAAAAAAlgAAAAAAAACMAAAAAAAAAAAAAAAAAAAAv9FRVEVPSvCZ1LBNhonMD8HqKfRAWBY2jLSCOAFqxsA=",
+                "base64"
+              ],
+              "programId": "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF"
+            },
+            "unitsConsumed": 39599
+          }
+        },
+        "id": 1
+      }
+    },
+    {
+      "request": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "method": "simulateTransaction",
+        "params": [
+          "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAIDAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLJqcfRXev9344LdC8OWY+0ZMukvi82wAN9lnBN+gAegAYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgEBAQk=",
+          {
+            "encoding": "base64",
+            "replaceRecentBlockhash": true,
+            "sigVerify": false
+          }
+        ]
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "3.0.8",
+            "slot": 136
+          },
+          "value": {
+            "accounts": null,
+            "err": null,
+            "fee": 5000,
+            "innerInstructions": null,
+            "loadedAccountsDataSize": 252577,
+            "loadedAddresses": {
+              "readonly": [],
+              "writable": []
+            },
+            "logs": [
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF invoke [1]",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF consumed 39290 of 200000 compute units",
+              "Program return: QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF AQEIAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEIAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwAAAAAAAAADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQFAAAAAAAAAAUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBAAAAAAAAAAGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgMAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcCAAAAAAAAAAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAQAAAAAAAAAkAAAAAAAAAAEAAAAAAAAACAAAAAAAAAA=",
+              "Program QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF success"
+            ],
+            "postBalances": [
+              499999999999995000,
+              20000000,
+              1141440
+            ],
+            "postTokenBalances": [],
+            "preBalances": [
+              500000000000000000,
+              20000000,
+              1141440
+            ],
+            "preTokenBalances": [],
+            "replacementBlockhash": {
+              "blockhash": "65u9oG2xJ2knhn2j8Loqo1aZ2jGfXU88oMVddBgCojRf",
+              "lastValidBlockHeight": 286
+            },
+            "returnData": {
+              "data": [
+                "AQEIAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEIAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwAAAAAAAAADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwYAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQFAAAAAAAAAAUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBAAAAAAAAAAGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgMAAAAAAAAABwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcCAAAAAAAAAAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAQAAAAAAAAAkAAAAAAAAAAEAAAAAAAAACAAAAAAAAAA=",
+                "base64"
+              ],
+              "programId": "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF"
+            },
+            "unitsConsumed": 39290
+          }
+        },
+        "id": 1
+      }
+    }
+  ]
+}

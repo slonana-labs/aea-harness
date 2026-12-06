@@ -1,0 +1,14 @@
+{
+    "artifactSha256": "436b840bf105cba78bedf3a68c99fb4ff4cf862b9b1bc846cb0d0cb9ee93d410",
+    "discoveryRuns": 8,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 35749,
+    "pdaSyscallModeled": true,
+    "publicReadRuns": 32,
+    "sourceDigests": {
+        "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
+        "tools\/host\/job_fixtures.d": "f47f8252e33522c324ae1e051e567377b68bf7ca9f3124f90e3129d9657ab396",
+        "tools\/host\/kernel_checks.d": "ad31eacf99985b942e9f28f6df630e94db4d030b5ec9777f33bdfb88e8cdae54",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    }
+}

@@ -8,10 +8,25 @@ the harness planner, controller, timer, oracle or indexer.
 
 The D state machine, canonical records, funding arithmetic, commitments and owned
 payment plans are implemented. Native tests and a compiled SBF **test probe**
-exercise them. The public custody interpreter, funded offer instruction, onchain
-MCP service interface, deployment immutability proof and harness job admission
+exercise them. The public custody interpreter, funded offer instruction,
+deployment immutability proof and harness job admission
 remain required. The probe accepts synthetic observations and transfers no money.
 It is not a custody program and must not be registered as a payable service.
+
+The separate [kernel entrypoint](../programs/kernel.d) publishes its MCP catalog
+through accountless `tools/list` and `tools/detail`. Each read accepts one
+readonly job account and zero instruction arguments. Wallet clients use a
+one-byte opcode and agent clients use the LE64 FNV selector of the tool name.
+
+| Tool | Opcode | Return data |
+|---|---|---|
+| `job_status` | 8 | Phase and reason as bytes, followed by revision, price, delivery deadline, completion slot and settlement slot as LE64, then the 32-byte terms hash |
+| `job_result` | 9 | Complete BoundedAggregateV1 output in Earned or Paid, 67 to 347 bytes. The caller needs a bounded bytes adapter. |
+
+Both reads check the executing program, account owner and key, the PDA derived
+from customer and nonce, complete record validity, and content and terms hashes
+before publishing. A client can compare the status terms hash to its original
+offer even after settlement. This release has no funded offer entrypoint.
 
 This fixed-worker offer is the contract layer under the
 [request and quote protocol](FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent).
@@ -234,7 +249,7 @@ payment plans against independent bytes.
 
 These tests do not prove System allocation/assignment, PDA signer forwarding,
 transaction rollback, real lamport conservation, immutable loader enforcement or
-public MCP dispatch. The [implementation evidence](IMPLEMENTATION.md) and
+public paid operations. The [implementation evidence](IMPLEMENTATION.md) and
 [M4 queue](TODO.md#7-m4--first-earning-loop) track those gates. Before paid use:
 
 1. Implement the kernel account interpreter, capped funded offers, strict account

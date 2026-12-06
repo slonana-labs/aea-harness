@@ -102,9 +102,10 @@ delegation does not yet implement paid work or autonomous provider selection.
 The [fixed-price obligation core](docs/OBLIGATIONS.md) binds complete aggregate
 results to prepaid terms and produces deterministic earned-payout, refund and
 surplus-return plans. It retains full evidence, preserves rent, rejects duplicate
-settlement and keeps late collection separate from delivery expiry. The account
-interpreter, public kernel MCP interface and protected custody proof remain open;
-the compiled obligation probe is only a test of the contract logic.
+settlement and keeps late collection separate from delivery expiry. A separate
+[kernel program](programs/kernel.d) exposes accountless MCP discovery and two
+reads. Clients can verify the phase and terms of a job or retrieve its complete
+earned result. Funded offers, custody and registry publication remain open.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.

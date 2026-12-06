@@ -408,6 +408,8 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
   acceptance, fixed earned entitlement, explicit refund states, retained records,
   checked funding and payment plans. Test with independent bytes natively and in
   a compiled SBF probe. Synthetic observations do not prove authority or custody.
+- [x] Publish kernel MCP list/detail and authenticated `job_status` and
+  `job_result` reads through a separate D program.
 - [ ] Implement the public kernel interpreter: canonical funded offers, authentic
   signer/rent/Clock observations, exact balance effects and immutable-code admission.
   Expose accountless MCP descriptions plus typed offer/status/result/remedy tools;

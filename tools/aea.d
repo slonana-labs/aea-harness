@@ -32,6 +32,7 @@ import host.oracle_consume_checks;
 import host.decision_checks;
 import host.decision_choice_checks;
 import host.job_checks;
+import host.kernel_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -196,6 +197,8 @@ private string[] artifactImports(string name)
         return oracleIntentImports.dup;
     case "job":
         return jobImports.dup;
+    case "kernel":
+        return kernelImports.dup;
     default:
         return ["sol_set_return_data"];
     }
@@ -232,6 +235,11 @@ private string[] initialSources(string name)
     {
     case "aggregate":
         return ["source/aea/aggregate.d"];
+    case "kernel":
+        return initialSources("job") ~ [
+            "source/aea/job_address.d", "source/aea/job_mcp.d", "source/aea/mcp.d",
+            "source/aea/job_read.d", "source/aea/job_wire.d", "source/aea/cpi_abi.d"
+        ];
     case "state":
         return [
             "source/aea/bytes.d", "source/aea/state.d",
@@ -258,11 +266,12 @@ void buildSbf(Tools t)
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
         "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close",
-        "oracle_intent", "decision", "job"
+        "oracle_intent", "decision", "job", "kernel"
     ])
     {
-        const stem = name == "harness" ? "harness" : name ~ "_entry";
-        const source = name == "harness" ? "programs/harness.d" : "probes/" ~ name ~ "_entry.d";
+        const production = name == "harness" || name == "kernel";
+        const stem = production ? name : name ~ "_entry";
+        const source = (production ? "programs/" : "probes/") ~ stem ~ ".d";
         const obj = "build/sbf/" ~ stem ~ ".o", artifact = "build/sbf/" ~ stem ~ ".so";
         string[] flags = [
             "-betterC", "-Oz", "-boundscheck=off", "-mtriple=bpfel-none-none",
@@ -387,6 +396,8 @@ void buildSbf(Tools t)
             report["profile"] = "Funded PDA creation, durable discovery, readonly actions " ~
                 "and maintenance/admin program; " ~
                 "paid action execution and actual-runtime verification pending";
+        if (name == "kernel")
+            report["profile"] = "Public kernel MCP discovery and authenticated job reads";
         if (name == "description")
             report["profile"] = "Accountless AEA description transport; " ~
                 "test bindings and ABI hooks, no public admission";
@@ -439,7 +450,7 @@ void nativeTests(Tools t)
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
-        "decision_choice", "job"
+        "decision_choice", "job", "job_wire", "job_mcp", "job_read"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -785,6 +796,14 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/job-execution.json", jobs);
     writeln(toJSON(jobs, true));
+    auto kernel = kernelChecks();
+    kernel["artifactSha256"] = fileDigest("build/sbf/kernel.so");
+    kernel["sourceDigests"] = digests([
+        "tools/host/kernel_checks.d", "tools/host/job_fixtures.d",
+        "tools/host/vm.d", "tools/host/elf.d"
+    ]);
+    save("build/sbf/kernel-execution.json", kernel);
+    writeln(toJSON(kernel, true));
 }
 
 JSONValue runCorpus(string name)
