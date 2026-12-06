@@ -236,10 +236,12 @@ private bool auditEffects(ref const AgentState before, ref const Plan!AgentState
     foreach (size_t i; 0 .. plan.effectCount)
     {
         ref const Fx effect = plan.effects[i];
-        if (effect.tag > FxTag.appendReceipt)
+        if (effect.tag > FxTag.provisionAccount)
             return false;
         final switch (effect.tag)
         {
+        case FxTag.provisionAccount:
+            return false; // Only the authenticated creation interpreter may provision.
         case FxTag.appendReceipt:
             if (phase != EffectPhase.start || before.core.reserved != 0)
                 return false;

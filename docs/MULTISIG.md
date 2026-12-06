@@ -166,6 +166,13 @@ does not change the agent ID, purse derivations, receipts, or liabilities. Repla
 the controller itself requires an old-controller-approved, delayed transfer plus
 acceptance by the new controller, with no authority-free intermediate state.
 
+The implemented [creation profile](CREATION.md#authority-and-addresses) accepts
+a controller PDA as the origin/admin signer and a separate System-owned funding
+signer. It permits controller state without treating that state as a wallet.
+Compiled D fixtures cover this binding and subsequent administrative resume.
+They do not implement or verify a controller's threshold, delays, upgrades or
+member rotation; actual controller-to-harness CPI remains an integration gate.
+
 ## 6. Upgrade scope and swarms
 
 An agent's owner multisig and the shared program's loader upgrade authority are

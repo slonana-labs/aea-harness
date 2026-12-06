@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "163fd093085cc8ccca19e50d383bb8c92cf200ee8f37bda71be13c9d5ce28097",
+    "artifactSha256": "6bac86e8c3b89925ab8403d3f5581b7e6f1b25589396fdf31440159a77095311",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,28 +13,37 @@
         "programs\/harness.d"
     ],
     "inspection": {
-        "bytes": 349648,
+        "bytes": 554896,
         "imports": [
+            "sol_create_program_address",
             "sol_get_clock_sysvar",
-            "sol_sha256"
+            "sol_get_rent_sysvar",
+            "sol_invoke_signed_c",
+            "sol_sha256",
+            "sol_try_find_program_address"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 328024
+        "textBytes": 525736
     },
-    "profile": "Account-backed maintenance\/admin program; initialization, funded execution and actual-runtime verification pending",
+    "profile": "Funded PDA creation and maintenance\/admin program; paid action execution and actual-runtime verification pending",
     "sourceDigests": {
-        "programs\/harness.d": "27b238b9c3981b9418588391bf73efebe4ddcbb9f908ab6d02d1c74df281eb5e",
+        "programs\/harness.d": "9695ecab02baaaf86475240cf1346a7ae0be0739e399bf1df9194a958bab13e7",
+        "source\/aea\/account_layout.d": "40e298f67ffddb7d5374ce5a60001537a1767ff2083e6a54feeef48b92ffc810",
         "source\/aea\/bytes.d": "96737f5a2e1d461ec352fe7587a3395535e2bb3628c1f06f83a976f8f2ecd0c6",
+        "source\/aea\/cpi.d": "faa6aa9fdef19a8c7a8f96047724830802bfdfc0bfe65aebd6e6b94760e74ddc",
+        "source\/aea\/creation.d": "c15a4b2285d7df1cf65efd89a801931eb21ed3e3aeed4421fb968bdd03a92163",
+        "source\/aea\/creation_policy.d": "5e29e4abec13db68398338093dad27e4289501200654ca701a54e09ec95840da",
         "source\/aea\/handler.d": "cb4de6ea0ff2e825c6b8e7694beac1eabdede9073e03f9ae332c79f73ce2b988",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
-        "source\/aea\/persistence.d": "3f37a991f0fdff18e7d02c5ecf7b9b38f3f62680839091703973f3f5255d56b4",
-        "source\/aea\/receipts.d": "15ec1d3c3fda86225d976a7c04ed298ea14c699858c17d370af6b6b249f82a12",
+        "source\/aea\/persistence.d": "76aa87646d551c674153c728363ab2d504f76bd0e91c8f7c24c7be3659219e99",
+        "source\/aea\/receipt_layout.d": "0fc4f61ca1eeef4da8ecbacb31495f4f137dc17fb2baf6ac328fb2f53180f635",
+        "source\/aea\/receipts.d": "8ed0faae8275496e7bdf71c325b23d501679eccd8b7bc101becbf0f960db2895",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "53b035e8999880342eedce62993f7736993e1036dc3e3103d77d773d546c84c8",
+        "source\/aea\/slonad.d": "89c5767246b149ce6a53297c2698d1831e89dfd035b56d15402125df57107512",
         "source\/aea\/state.d": "4e53d3da89dd3938e2072ee4c30a9c5c67348befd67e670e0f659dc7d8b9316f",
-        "tools\/aea.d": "a2b5144ad3e416a9538ba2802eef55db55f894cd5c1ee593c76109d88b900dfb",
+        "tools\/aea.d": "f8740a90608f2e390230c88d53be9a24ed751216ec96cd328f1e2cdd43c0087d",
         "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

@@ -9,9 +9,10 @@ must authenticate inputs and atomically interpret the resulting effects.
 
 This is part of the eventual harness core. The [executable probe](../probes/state_entry.d)
 uses a test ABI and returns new serialized records; it does not create or modify
-on-chain agent accounts. Funded account initialization and complete executable
-action snapshots remain implementation work. The separate
-[account interpreter](PERSISTENCE.md) now persists supported maintenance/admin
+on-chain agent accounts. The [funded creation path](CREATION.md) initializes bound
+Core, Journal, receipt-page and treasury PDAs; complete executable action snapshots
+remain implementation work. The separate
+[account interpreter](PERSISTENCE.md) persists supported maintenance/admin
 transitions and chained terminal metadata receipts on initialized account buffers.
 The metadata commitment alone is deliberately insufficient to execute a tool.
 
@@ -178,8 +179,8 @@ actual bank writeback and rollback remain unverified.
 Each preparation consumes a receipt slot. Neither expiry nor successful archival
 replenishes it. The current profile stops after sixteen admitted actions until a
 separate, authenticated page-allocation mechanism exists. This prevents successful
-cleanup from silently granting unlimited unrecorded work. Page creation, capacity
-funding and complete evidence retention are still pending. The implemented first
+cleanup from silently granting unlimited unrecorded work. Additional page allocation,
+capacity funding and complete evidence retention are still pending. The implemented first
 page stores sixteen hash-linked terminal metadata records and reconciles their
 amounts with the core's lifetime counters.
 
@@ -222,8 +223,8 @@ The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and
 bounded signatures; native compilation alone did not establish this compatibility.
 
-Before these transitions control capital, the program must implement authenticated
-funded account creation, verified multisig controller integration, complete intent
+Before release, the program must prove funded creation through the actual bank
+and a verified multisig controller, and implement complete intent
 snapshots, verified settlement and cleanup, timer recovery and actual-runtime fault
 injection. The account interpreter supplies initialized-account binding, runtime
 clock observation and staged metadata receipt writes; test-model execution cannot

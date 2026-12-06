@@ -201,6 +201,7 @@ PersistenceCase[] persistenceCases()
     {
         switch (opcode)
         {
+        case 0x00: // Creation has a separate account and instruction profile.
         case 0x01:
         case 0x02:
         case 0x07:

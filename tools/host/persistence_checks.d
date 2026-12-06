@@ -5,6 +5,7 @@ module host.persistence_checks;
 import host.elf;
 import host.vm;
 import host.persistence_fixtures;
+import host.creation_checks : harnessImports;
 import std.algorithm : max;
 import std.digest.sha : SHA256;
 import std.exception : enforce;
@@ -13,8 +14,7 @@ import std.json : JSONValue, parseJSON;
 
 JSONValue persistenceChecks()
 {
-    auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"),
-            ["sol_sha256", "sol_get_clock_sysvar"]);
+    auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);
     auto cases = persistenceCases();
     size_t runs, maximumHashes;
     ulong maximum;

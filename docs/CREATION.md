@@ -1,0 +1,223 @@
+# Funded agent creation
+
+`CreateAgent` creates four canonically derived accounts through the System
+program, initializes an agent paused, and binds its administrative signer. The
+[pure handler](../source/aea/creation_policy.d) calculates a bounded funding plan;
+the [interpreter](../source/aea/creation.d) alone invokes syscalls and writes account
+bytes. It is part of `build/sbf/harness.so`.
+
+This path has native and compiled D test coverage. System calls and PDA syscalls
+in the D VM are ABI test doubles; actual bank authorization, writeback, rollback
+and compute charges remain unverified. No deployment or funding has occurred.
+
+## Authority and addresses
+
+Creation accepts exactly five or six distinct, nonexecutable accounts. Repeated
+keys and duplicate account aliases reject. Runtime signer flags establish
+authority; a caller-supplied approval list cannot substitute for them.
+
+| Position | Role | Required initial state |
+|---:|---|---|
+| 0 | AgentCore | Canonical PDA; writable, System-owned, empty data |
+| 1 | Action journal | Canonical PDA; writable, System-owned, empty data |
+| 2 | Receipt page zero | Canonical PDA; writable, System-owned, empty data |
+| 3 | Treasury | Canonical PDA; writable, System-owned, empty data |
+| 4 | Origin/admin | Signer; with five accounts, also writable System-owned empty-data payer |
+| 5 | Optional separate payer | Signer, writable, System-owned, empty data |
+
+With six accounts, the origin may be a program-owned controller PDA, including
+one with its own state. A multisig controller can sign through CPI while a
+separate wallet funds creation. The harness checks the controller signature, not
+its member list or threshold. A selected controller's quorum, delay and upgrade
+behavior still require the [multisig integration proof](MULTISIG.md).
+
+```mermaid
+flowchart TB
+    Members["Multisig members"] --> Controller["Controller executes approved instruction"]
+    Controller -- "PDA signer" --> Origin["Origin and bound admin"]
+    Wallet["Separate funding signer"] --> Payer["Capped payer debit"]
+    Origin --> Create["CreateAgent"]
+    Payer --> Create
+    Create --> Core["Paused agent core"]
+    Core --> Journal["Empty journal"]
+    Core --> Page["Empty receipt page"]
+    Core --> Treasury["System-owned treasury"]
+```
+
+All seeds are raw bytes. Nonce and page number are eight-byte little-endian
+integers. `sol_try_find_program_address` supplies the canonical bump, which is
+appended as the final one-byte signing seed. The supplied account key must equal
+the returned address. Noncanonical bumps are not accepted as alternative identities.
+
+| Account | Seeds before bump |
+|---|---|
+| Core | UTF-8 `aea-h2-agent`, origin key (32), creation nonce (LE64) |
+| Journal | UTF-8 `aea-h2-action`, Core key (32) |
+| Page zero | UTF-8 `aea-h2-log`, Core key (32), zero (LE64) |
+| Treasury | UTF-8 `aea-h2-vault`, Core key (32) |
+
+The origin is immutable in this address scheme. Future administrative rotation
+must change authority without deriving a new identity. The present profile has
+no rotation instruction. Repeating creation for an initialized identity rejects
+before CPI; it cannot clear history or replace the admin.
+
+## Wire format
+
+The unreleased version-1 instruction is exactly **76 bytes**. Creation has no
+expected revision fields because all records must be unallocated.
+
+| Offset | Bytes | Field |
+|---:|---:|---|
+| 0 | 1 | Opcode `00` |
+| 1 | 1 | ABI version `01` |
+| 2 | 2 | Payload length 72, LE16 |
+| 4 | 8 | Creation nonce |
+| 12 | 8 | Minimum treasury balance after creation |
+| 20 | 8 | Maximum total payer debit for this instruction |
+| 28 | 8 | Treasury reserve floor |
+| 36 | 8 | Per-action cap |
+| 44 | 8 | Expense-window cap |
+| 52 | 8 | Window duration in slots |
+| 60 | 8 | Last admission slot |
+| 68 | 8 | Mandate end slot |
+
+All eight-byte fields are LE64. Policy geometry follows [Core validation](STATE.md).
+Creation after the last admission slot rejects. The window starts at the observed
+runtime Clock slot, not a caller-provided timestamp. The initial policy commitment
+is SHA-256 of the following exact bytes:
+
+```text
+"AEA-H2-HOTPOL1" padded with two zero bytes to 16 bytes
+| agent_key (32)
+| six policy fields from instruction offsets 28 through 75 (48)
+```
+
+This commitment covers the implemented hot policy. It is not a commitment to all
+future goal, custody or service-policy fields in the full specification.
+
+## Rent and capped funding
+
+Rent is read through `sol_get_rent_sysvar`. The supported profile requires the
+exemption threshold to have the exact IEEE-754 encoding for `2.0`. It reads the
+lamports-per-byte-year rate from the runtime rather than hardcoding today's rate.
+The integer calculation is `(data_length + 128) × rate × 2`, with the yearly
+product bounded by `2^53` so it agrees exactly with the runtime's floating-point
+calculation in this profile. Unsupported thresholds or rates reject before CPI.
+The [Slonana account documentation](https://slonana.com/docs/accounts) describes
+rent; the [program interface](https://slonana.com/docs/programs) describes sysvars
+and System-program invocation.
+
+| Account | Data bytes | Required balance |
+|---|---:|---|
+| Core | 352 | Runtime rent minimum |
+| Journal | 288 | Runtime rent minimum |
+| Receipt page | 5,744 | Runtime rent minimum |
+| Treasury | 0 | Requested target, positive and at least reserve floor |
+
+Reserve floor must cover the empty treasury's rent. Each top-up is only the
+positive difference between the target and existing balance. Excess prefunding
+is preserved; creation neither refunds it nor treats it as earned revenue.
+All top-ups are summed with overflow checks before invoking System. The sum must
+fit both the caller's debit cap and the observed payer balance. A debited payer
+must either end at zero or retain the empty-account rent minimum. Transaction
+fees are outside this CPI debit cap and require separate payer budgeting.
+
+## Effect interpretation and failure
+
+```mermaid
+sequenceDiagram
+    participant E as Entry boundary
+    participant H as Pure creation handler
+    participant I as Effect interpreter
+    participant S as System program
+    participant B as Transaction bank
+    E->>E: Authenticate roles, Clock, Rent and canonical addresses
+    E->>H: Blank state and authenticated observations
+    H-->>I: Four ordered provisionAccount effects and paused state
+    I->>I: Stage encoded core, journal and page header
+    loop Four account roles
+        opt Balance below target
+            I->>S: Transfer missing balance from payer
+            S-->>I: Status and refreshed account observations
+        end
+        opt Core, journal or receipt page
+            I->>S: Allocate exact size with PDA signature
+            S-->>I: Status and refreshed observations
+            I->>S: Assign invoking program owner with PDA signature
+            S-->>I: Status and refreshed observations
+        end
+        I->>I: Verify balances, lengths, owners and payer after every CPI
+    end
+    alt Every CPI and postcondition succeeds
+        I->>I: Require zero data and write staged records
+        I-->>B: Success
+    else Any failure
+        I-->>B: Nonzero error; transaction rollback required
+    end
+```
+
+Creation uses Transfer → Allocate → Assign so prefunded addresses remain usable.
+The treasury remains System-owned and empty. There are at most ten System CPIs;
+a fully prefunded creation needs six. Builtin System is invoked by its all-zero
+program key, without an executable System account, matching the inspected Slonana
+runtime interface. Each signed Allocate/Assign also checks the PDA through the
+bounded [CPI adapter](CPI.md).
+
+Account offsets are captured before CPI. Resizing refreshes lengths at those
+original positions rather than reparsing the envelope using changed lengths.
+Subsequent transactions receive freshly serialized envelopes. Compiled fixtures
+cover that reload followed by an authenticated resume.
+
+No header is written until provisioning succeeds and all new record data is
+zero. Failures propagate to the entrypoint. A failed later CPI can leave earlier
+CPI effects visible inside the test interpreter; only the actual bank can roll
+them back. These tests deliberately retain and check those partial postimages.
+Returning success, ignoring an error, or attempting compensating transfers would
+break this contract.
+
+Initial Core/Journal revisions and policy epoch are one. Next sequence is one;
+archived sequence, active action, reservations, spending and earnings are zero.
+All sixteen receipt slots are available. The treasury balance is contributed
+capital, with no automatic claim to shares or returns. Activation requires a
+separate authenticated pause/resume command. Paid execution remains unsupported.
+
+| Status | Meaning |
+|---:|---|
+| 640 | Malformed creation instruction or policy |
+| 641 | Invalid account role or nonblank state |
+| 642 | Missing origin or payer authority |
+| 643 | Unsupported rent profile or invalid payer remainder |
+| 644 | Canonical address derivation failure or mismatch |
+| 645 | Funding, reserve, deadline or debit-cap rejection |
+| 646 | Invalid effect plan or unexpected System postimage |
+| 647 | Failed Clock, Rent or policy-hash observation |
+
+Loader, state and CPI errors retain their existing ranges. A nonzero result never
+means partial success.
+
+## Evidence and remaining gates
+
+[Pure tests](../tests/creation_test.d) cover prefunding, caps, payer balances,
+checked rent arithmetic and reset rejection. [Compiled fixtures](../tools/host/creation_fixtures.d)
+build expected bytes independently of production code. Their runner checks every
+System instruction, seed, C account-info pointer, refreshed length, signer flag,
+status and complete postimage under zero and `0xa5` stack fill. Cases include
+wallet and controller origins, prefunding, replay, fresh reload, malformed input,
+invalid policy, dirty allocation, overflow, syscall failures and failure at each
+of the ten CPI positions.
+
+[PDA vectors](research/creation-pdas.json) were derived independently using the
+installed Slonana CLI without a wallet or network request. The receipt identifies
+the executable digest and reports its development-binary status. These vectors
+validate the fixture addresses; they do not establish that an actual bank accepted
+a harness-signed CPI. [Execution evidence](research/creation-execution.json) and
+[the harness build](research/harness-build.json) bind results to source hashes.
+The current suite has 293 pure checks and 136 compiled executions. The largest
+creation run uses 348,217 D-VM instructions under a separate 1,000,000-instruction
+ceiling for this one-time operation. This does not establish a chain CU budget
+or fit within a timer callback's limits.
+
+Actual-runtime creation, authorized controller CPI, prefunding races, bank rollback,
+rent enforcement and measured worst-case CU remain release gates. Complete action
+snapshots, custody/settlement, oracle/timer integration and dynamic tool admission
+remain separate implementation work.

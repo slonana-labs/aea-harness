@@ -12,7 +12,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 |---:|---|---|---|---|---|
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
-| 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure state and metadata transitions tested; account integration pending |
+| 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Not started |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
@@ -170,8 +170,13 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Bind supported maintenance/admin handlers to initialized accounts, runtime
   clock, treasury observations and the exact administrative signer; stage writes
   and append hash-linked terminal metadata receipts with full postimage tests.
-- [ ] Implement funded PDA creation and full executable snapshots, extend receipts
-  with complete evidence, and prove actual-runtime restart/writeback/rollback.
+- [x] Implement funded canonical PDA creation, rent-qualified capped top-ups,
+  prefunding preservation and wallet/controller origins with a separate payer;
+  test System CPI ABI, failure postimages and serialized reload.
+- [ ] Prove funded creation with actual bank rent enforcement, PDA authority,
+  controller CPI, transaction rollback and measured worst-case compute.
+- [ ] Implement full executable snapshots, extend receipts with complete evidence,
+  and prove actual-runtime restart/writeback/rollback.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
   phase authorization, durable terminal receipt, and archive-before-reuse.
 - [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,

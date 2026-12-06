@@ -1,0 +1,55 @@
+{
+  "profile": "Independent offline canonical PDA vectors; not bank execution evidence",
+  "capturedDate": "2026-12-05",
+  "cli": {
+    "version": "slonana-cli v0.1.9305-slon",
+    "buildStatus": "dev (the release key will not sign this binary)",
+    "sha256": "fed61fdf724026e747959b3050342a2d0fa19c5ee5e5280e37bff41cc45a5b6d",
+    "command": "slonana find-program-derived-address PROGRAM SEEDS...",
+    "walletUsed": false,
+    "networkUsed": false
+  },
+  "program": "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+  "programHex": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+  "vectors": [
+    {
+      "role": "core",
+      "cliSeeds": ["aea-h2-agent", "hex:0202020202020202020202020202020202020202020202020202020202020202", "hex:0700000000000000"],
+      "address": "HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+      "hex": "f2413695b2a648c4da73efa51bebd7eed35dcb28d879059f1b78f1fceba9aeac",
+      "bump": 254
+    },
+    {
+      "role": "journal",
+      "cliSeeds": ["aea-h2-action", "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as"],
+      "address": "7YCxakh4WevWTwmgU54nKL6Xma7fE512CMdrfm3kRbYA",
+      "hex": "6124a5df9a0e8c0a661f25407c5d4658ba4a670da0914ad6159900d7b8f0a987",
+      "bump": 253
+    },
+    {
+      "role": "receipt page zero",
+      "cliSeeds": ["aea-h2-log", "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as", "hex:0000000000000000"],
+      "address": "2GjxB21W2rZfJMPBqW3Db9whonoGfpprWR6bJdW5x87n",
+      "hex": "12e3f6d5cd1442b5a2b39702f5765575e61d988ee045c087a17cb98968b572fd",
+      "bump": 254
+    },
+    {
+      "role": "treasury",
+      "cliSeeds": ["aea-h2-vault", "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as"],
+      "address": "FZxHHUJ83F8GfAm1jC39ETpsvgnVnxGDeTXL3uGhcVqo",
+      "hex": "d874b581cdfcc372667f8a44e407e0450635a31d2b7c19837673243d9dd90656",
+      "bump": 254
+    }
+  ],
+  "runtimeSourceInspected": {
+    "repository": "https://github.com/slonana-labs/slonana.cpp",
+    "commit": "b3fbc4d87e4fdc94abb90aa08fb9c9b0297eb075",
+    "files": {
+      "src/svm/engine.cpp": "bcb249e8de8674118b9c3f77f85a43775cf3ea93b578b62ad0f3e82b26c73339",
+      "src/svm/syscall_dispatch.cpp": "ece3acf61b54dd153c2fd994dea7331d30f86f4f2135f79553403c22e2d77b79",
+      "src/svm/syscalls_program.cpp": "bc2b32b22f69f91f35474e6bb3ce2090013e4ba875b0e9bd10bd8f77be931d03"
+    },
+    "interfaces": ["System Transfer/Allocate/Assign", "Clock and Rent sysvars", "PDA find and create syscall C ABI"],
+    "deployedRuntimeMatchProven": false
+  }
+}

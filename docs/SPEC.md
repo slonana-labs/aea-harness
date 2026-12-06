@@ -203,8 +203,11 @@ before mutation decoding. Every mutation has an explicit typed error result.
 The implemented [maintenance profile](PERSISTENCE.md#instruction-profile) also
 binds expected Core and Journal revisions in every command payload. It supports
 only configuration, pause, economic coordination, clock-qualified expiry and
-metadata archival on initialized accounts. Creation, execution, scheduling and
-other opcodes below remain target requirements, not implemented capabilities.
+metadata archival on initialized accounts. [Creation](CREATION.md) implements
+`00` separately, with a 72-byte payload, canonical PDA derivation, rent-qualified
+funding and a wallet or controller signer. It initializes paused without counting
+contributions as revenue. Actual bank verification remains open. Execution,
+scheduling and the other opcodes below remain target requirements.
 
 | Opcode | Instruction | Authority and effect |
 |---|---|---|

@@ -37,7 +37,11 @@ direct primitive calls are reserved for internal construction and regression tes
 
 The [account interpreter](PERSISTENCE.md) derives authority, cash and time from
 initialized runtime accounts, interprets supported maintenance/admin plans and
-appends terminal metadata receipts. External execution, completion and resource
+appends terminal metadata receipts. The [creation handler](CREATION.md) produces
+four bounded `provisionAccount` effects from authenticated rent, address and balance
+observations. Its interpreter stages records, executes System CPIs and checks each
+postimage before committing headers. Maintenance rejects provisioning effects.
+External execution, completion and resource
 recovery adapters remain pending. The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test
 inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or

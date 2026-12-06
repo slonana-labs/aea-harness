@@ -5,11 +5,12 @@ executes maintenance and administrative instructions against initialized account
 bytes. It authenticates account roles, invokes the pure handler, validates the
 effect sequence and stages every fallible operation before writing records.
 
-This is an implemented part of the full harness. It does **not** initialize or
-fund accounts, admit executable actions, perform paid work or schedule itself.
-Those opcodes remain unsupported. The current executable fixtures start with
-independently constructed initialized accounts; they are not creation transactions
-or evidence of deployment. The program has not run through Slonana's actual bank.
+This is an implemented part of the full harness. A separate [creation path](CREATION.md)
+funds and initializes canonical PDAs before this interpreter can load them.
+Executable action admission, paid work and scheduling remain unsupported. The
+maintenance corpus starts with independently constructed initialized accounts;
+the creation corpus additionally checks fresh serialization and administrative
+resume after creation. The program has not run through Slonana's actual bank.
 
 ## Authority and execution
 
@@ -45,9 +46,9 @@ Signer bits are supplied by the runtime after transaction/CPI authorization. The
 program does not treat an instruction field, an approval list or an individual
 multisig member as authority. A bound multisig controller PDA can authorize the
 call by signing through CPI. Verification of a selected controller implementation,
-initial binding, authority rotation and upgrade trust remains a separate gate in
+authority rotation and upgrade trust remains a separate gate in
 [MULTISIG.md](MULTISIG.md). This interpreter never signs for the treasury or moves
-lamports. Treasury PDA derivation must be established during authenticated creation.
+lamports. The creation path establishes the treasury's canonical PDA binding.
 
 The slot comes from `sol_get_clock_sysvar`'s 40-byte output. Cash comes from the
 bound treasury account. Clients cannot supply a trusted slot, balance, settlement
@@ -72,7 +73,9 @@ with its old revisions cannot append a second receipt.
 | `0b` | Pause/resume using the bound administrative signer | One byte, exactly 0 or 1 |
 | `0f` | Archive a terminal journal whose reservation is already zero | Empty |
 
-All other opcodes return `606` on valid initialized accounts. Input/account errors
+All other maintenance opcodes return `606` on valid initialized accounts. The
+entrypoint dispatches `00` to creation, which rejects already initialized records.
+Input/account errors
 can be returned earlier. In particular, callers cannot invoke the pure core's
 completion or recovery transition through a public proof boolean. Future execution
 adapters must derive those observations from bound settlement/resource accounts.
@@ -87,7 +90,7 @@ failure and `624` capacity. No error path reports success or returns a partial p
 ## Receipt storage
 
 [receipts.d](../source/aea/receipts.d) implements one fixed page, numbered zero in
-the future creation scheme. The page is **5,744 bytes**: a 112-byte header plus
+the creation scheme. The page is **5,744 bytes**: a 112-byte header plus
 sixteen 352-byte entries. It uses common-header kind 3 and schema 1. This metadata
 profile preserves terminal state and commitments; it does not replace the future
 complete executable snapshot, provider evidence or dispute attachments.
@@ -169,21 +172,21 @@ links do not make upgradeable storage independently immutable.
 
 The [independent fixtures](../tools/host/persistence_fixtures.d) construct account
 bytes, commands, expected postimages and hashes without importing production code.
-The [native suite](../tests/persistence_test.d) runs 322 cases; the
+The [native suite](../tests/persistence_test.d) runs 321 cases; the
 [compiled checks](../tools/host/persistence_checks.d) run all of them with zero and
-`0xa5` stack fill, for 644 executions. They include administrative authority,
+`0xa5` stack fill, for 642 executions. They include administrative authority,
 wrong keys/owners, readonly destinations, all unsupported opcode bytes, stale
 replays, deadline edges, all sixteen receipt positions, old-history corruption,
 page substitution, ledger mismatches and early/late SHA failures after output
 mutation. Failed calls preserve the entire input envelope.
 
-The largest observed run uses 163,097 D-VM instructions and at most sixteen SHA
+The largest observed run uses 168,247 D-VM instructions and at most sixteen SHA
 calls, under the 200,000 test-instruction limit. SHA/Clock hooks do not charge real
 syscall CU, so this is **not** a chain cost or timer-budget measurement.
 [Build](research/harness-build.json) and [execution](research/harness-execution.json)
 receipts bind this evidence to exact source and artifact hashes.
 
-Next requirements are authenticated PDA creation/funding and rent checks, complete
-executable snapshots, verified completion/recovery, full receipt/evidence retention,
+Next requirements are actual-bank creation/funding proof, complete executable
+snapshots, verified completion/recovery, full receipt/evidence retention,
 actual bank fault injection, timer/oracle integration, dynamic tool admission and
 the first paid service. This program does not yet satisfy the autonomous-agent goal.

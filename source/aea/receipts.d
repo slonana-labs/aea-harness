@@ -6,10 +6,7 @@ import aea.bytes;
 import aea.hashing;
 import aea.state;
 
-enum size_t receiptCapacity = 16;
-enum size_t receiptHeaderBytes = 112;
-enum size_t receiptBytes = journalBytes + 64;
-enum size_t receiptPageBytes = receiptHeaderBytes + receiptCapacity * receiptBytes;
+public import aea.receipt_layout;
 
 enum ReceiptStatus : ulong
 {

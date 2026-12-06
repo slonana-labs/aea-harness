@@ -8,6 +8,7 @@ import host.docs;
 import host.cpi_checks;
 import host.state_checks;
 import host.persistence_checks;
+import host.creation_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -173,7 +174,7 @@ void buildSbf(Tools t)
             "sol_set_return_data", "sol_invoke_signed_c", "sol_create_program_address"
         ] : ["sol_set_return_data"];
         if (name == "harness")
-            imports = ["sol_sha256", "sol_get_clock_sysvar"];
+            imports = harnessImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -190,7 +191,9 @@ void buildSbf(Tools t)
             sources = [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/state.d", "source/aea/slonad.d", "source/aea/handler.d",
-            "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d"
+            "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d",
+            "source/aea/receipt_layout.d", "source/aea/creation.d", "source/aea/creation_policy.d",
+            "source/aea/account_layout.d", "source/aea/cpi.d"
         ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
@@ -199,8 +202,8 @@ void buildSbf(Tools t)
         report["profile"] = name == "cpi" ? "C ABI probe; no custody or live-runtime attestation"
             : name ~ " probe; no custody, CPI or autonomous runtime";
         if (name == "harness")
-            report["profile"] = "Account-backed maintenance/admin program; initialization, " ~
-                "funded execution and actual-runtime verification pending";
+            report["profile"] = "Funded PDA creation and maintenance/admin program; " ~
+                "paid action execution and actual-runtime verification pending";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -230,7 +233,7 @@ void nativeTests(Tools t)
         if (name == "aggregate")
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
-    foreach (name; ["account_layout", "cpi", "state", "slonad", "persistence"])
+    foreach (name; ["account_layout", "cpi", "state", "slonad", "persistence", "creation"])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
         run([
@@ -276,6 +279,15 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/harness-execution.json", persistence);
     writeln(toJSON(persistence, true));
+    auto creation = creationChecks();
+    creation["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    creation["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    creation["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/creation_checks.d",
+        "tools/host/creation_fixtures.d", "tests/creation_test.d"
+    ]);
+    save("build/sbf/creation-execution.json", creation);
+    writeln(toJSON(creation, true));
 }
 
 JSONValue runCorpus(string name)

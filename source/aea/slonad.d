@@ -59,11 +59,13 @@ enum FxTag : ubyte
     persistCore,
     persistJournal,
     appendReceipt,
+    provisionAccount,
 }
 
-/// Owned, inert description. a identifies a revision or sequence; b is its
-/// expected predecessor. AppendReceipt refers to the original terminal journal
-/// in the interpreter's authenticated prestate, never an untrusted byte pointer.
+/// Owned, inert description. Persistence uses a for revision/sequence and b for
+/// its expected predecessor. AppendReceipt refers to the authenticated terminal
+/// journal, never an untrusted byte pointer. ProvisionAccount uses a for the
+/// account role and b for its exact funding deficit; creation alone interprets it.
 struct Fx
 {
     FxTag tag;
