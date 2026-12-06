@@ -49,6 +49,12 @@ inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or
 attributes: pure business arms remain pure, while the interpreter can perform IO
 after selecting a successful plan.
 
+[Executable snapshot views](SNAPSHOTS.md) borrow canonical bytes and revalidate
+them at binding boundaries. Their accessors retain explicit bounds even if backing
+bytes change. Durable-record encoding stages source bytes before writing, including
+when input and output overlap. Slice getters use output parameters, and grouped
+load results keep SBF calls within the backend's register limit.
+
 | Value | Meaning | Enforced boundary |
 |---|---|---|
 | `Result!T` | Error or value, with a private active tag | Callers must supply both match arms; default initialization is an error |

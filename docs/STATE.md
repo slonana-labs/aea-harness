@@ -10,8 +10,9 @@ must authenticate inputs and atomically interpret the resulting effects.
 This is part of the eventual harness core. The [executable probe](../probes/state_entry.d)
 uses a test ABI and returns new serialized records; it does not create or modify
 on-chain agent accounts. The [funded creation path](CREATION.md) initializes bound
-Core, Journal, receipt-page and treasury PDAs; complete executable action snapshots
-remain implementation work. The separate
+Core, Journal, receipt-page and treasury PDAs. [Full action snapshots](SNAPSHOTS.md)
+have codecs, commitments and tested restart validation; adopting them in actual
+account storage and receipt retention remains implementation work. The separate
 [account interpreter](PERSISTENCE.md) persists supported maintenance/admin
 transitions and chained terminal metadata receipts on initialized account buffers.
 The metadata commitment alone is deliberately insufficient to execute a tool.
@@ -114,6 +115,10 @@ released deployment ABI.
 The complete ActionJournal specified in SPEC additionally needs ordered account
 bindings, argument bytes, executable identity, postconditions and their bounded
 execution snapshot. Those fields are not represented by this metadata layout.
+The [kind-4 full action record](SNAPSHOTS.md#durable-action-record) embeds this
+metadata together with exact bounded execution bytes. Creation and persistence
+currently use kind 2; public action execution remains disabled until storage and
+admission use the full record.
 No ExecuteAction instruction may use this metadata alone. Any layout extension
 must retain exact-length/version checks and rerun native and compiled fixtures
 before an account ABI is released.
@@ -224,8 +229,8 @@ register calling convention. The state implementation uses output parameters and
 bounded signatures; native compilation alone did not establish this compatibility.
 
 Before release, the program must prove funded creation through the actual bank
-and a verified multisig controller, and implement complete intent
-snapshots, verified settlement and cleanup, timer recovery and actual-runtime fault
+and a verified multisig controller, and integrate complete intent records,
+verified settlement and cleanup, timer recovery and actual-runtime fault
 injection. The account interpreter supplies initialized-account binding, runtime
 clock observation and staged metadata receipt writes; test-model execution cannot
 establish real bank authorization, custody or rollback.

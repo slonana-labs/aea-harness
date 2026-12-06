@@ -32,7 +32,7 @@
         "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
         "source\/aea\/protocol.d": "fda209fc4bf5c5a287cae4a73be22882286731362fcd8d5a84b41d6d0c73f131",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "tools\/aea.d": "f8740a90608f2e390230c88d53be9a24ed751216ec96cd328f1e2cdd43c0087d",
+        "tools\/aea.d": "3c0263e743f42a0b6f812566c1b888c359ef1326cc1ec042ee24008ce485adaf",
         "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

@@ -16,6 +16,11 @@ terminal receipts. The autonomous loop and custody kernel remain incomplete;
 actual bank execution is unverified and no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
+Executable intent snapshots now bind tool arguments, account permissions, policy,
+costs and deadlines, with hash verification after serialized reload. Their
+[full-record codec](docs/SNAPSHOTS.md) is tested; public action admission, execution
+and receipt-storage integration remain pending.
+
 ```sh
 make format           # apply the pinned D formatter and run lint
 make check            # formatting, lint, native D tests, SBF build and execution
@@ -138,6 +143,7 @@ whether the service is useful and economically viable.
 | How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
 | How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
+| How is the exact authorized tool call preserved and checked after restart? | [Executable snapshots and durable records](docs/SNAPSHOTS.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
 | How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
 | What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |
@@ -158,6 +164,7 @@ whether the service is useful and economically viable.
 | Account bytes and authority | [Decoder, bindings and protocol boundary](docs/PROTOCOL.md#from-bytes-to-authority) |
 | External invocation | [CPI checks and refreshed account views](docs/CPI.md#invocation-sequence) |
 | Reservations and restart | [State persistence and action lifecycle](docs/STATE.md#the-transaction-boundary) |
+| Frozen tool calls and replay checks | [Snapshot admission and restart](docs/SNAPSHOTS.md#from-a-candidate-to-an-executable-record) |
 | Execution and durability | [Agent loop and transaction boundaries](docs/DESIGN.md#5-the-agentic-loop) |
 | Work discovery and competing quotes | [Demand-to-contract sequence](docs/FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent) |
 | Success, failure and funds | [Job lifecycle and reconciled ledger](docs/FIRST_SERVICE.md#5-every-unit-has-a-destination) |

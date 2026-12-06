@@ -9,6 +9,7 @@ import host.cpi_checks;
 import host.state_checks;
 import host.persistence_checks;
 import host.creation_checks;
+import host.snapshot_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -150,7 +151,7 @@ JSONValue inspection(ref ElfImage image)
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
-    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness"])
+    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness", "snapshot"])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
         const source = name == "harness" ? "programs/harness.d" : "probes/" ~ name ~ "_entry.d";
@@ -175,6 +176,8 @@ void buildSbf(Tools t)
         ] : ["sol_set_return_data"];
         if (name == "harness")
             imports = harnessImports.dup;
+        if (name == "snapshot")
+            imports = snapshotImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -194,6 +197,12 @@ void buildSbf(Tools t)
             "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d",
             "source/aea/receipt_layout.d", "source/aea/creation.d", "source/aea/creation_policy.d",
             "source/aea/account_layout.d", "source/aea/cpi.d"
+        ];
+        if (name == "snapshot")
+            sources = [
+            "source/aea/bytes.d", "source/aea/state.d", "source/aea/slonad.d",
+            "source/aea/handler.d", "source/aea/hashing.d", "source/aea/snapshot.d",
+            "source/aea/snapshot_hash.d", "source/aea/action_record.d"
         ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
@@ -233,7 +242,9 @@ void nativeTests(Tools t)
         if (name == "aggregate")
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
-    foreach (name; ["account_layout", "cpi", "state", "slonad", "persistence", "creation"])
+    foreach (name; [
+        "account_layout", "cpi", "state", "slonad", "persistence", "creation", "snapshot"
+    ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
         run([
@@ -288,6 +299,15 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/creation-execution.json", creation);
     writeln(toJSON(creation, true));
+    auto snapshot = snapshotChecks();
+    snapshot["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    snapshot["artifactSha256"] = fileDigest("build/sbf/snapshot_entry.so");
+    snapshot["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/snapshot_checks.d",
+        "tools/host/snapshot_fixtures.d", "tests/snapshot_test.d"
+    ]);
+    save("build/sbf/snapshot-execution.json", snapshot);
+    writeln(toJSON(snapshot, true));
 }
 
 JSONValue runCorpus(string name)

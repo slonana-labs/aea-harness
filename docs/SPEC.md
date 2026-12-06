@@ -476,6 +476,12 @@ intent commitment. All accounts and arguments are fixed at admission. At Execute
 revalidate current policy, allowed phase, code/schema identity, quote, balances,
 required preconditions, and any deadline-sensitive acceptance state.
 
+The implemented [snapshot profile](SNAPSHOTS.md) defines 1,088 canonical bytes,
+four ordered account bindings, 256 instruction bytes, intent/action hashes and
+a 1,440-byte full-record codec. Its tested pure admission and restart checks do
+not replace authenticated capability admission or actual account integration.
+The current public harness still rejects PrepareAction and ExecuteAction.
+
 The purse contains no other job's funds, token approvals, owned assets, or reusable
 authority. Exposure includes any rent that the callee could transfer. The callee
 gets only the purse signer and admitted accounts. There is no callable "top up"

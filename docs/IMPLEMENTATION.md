@@ -22,7 +22,8 @@ work. No program from this repository is deployed.
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
-| [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Full executable snapshots and verified settlement/cleanup adapters pending |
+| [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Full-record account integration and verified settlement/cleanup adapters pending |
+| [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, domain-separated commitments, pure admission checks and restart verification | Tested record codec and SBF probe; actual account storage, capability admission and execution integration pending |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
@@ -90,7 +91,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 43 D files pass pinned dfmt and D-Scanner checks |
+| Formatting and lint | All 50 D files pass pinned dfmt and D-Scanner checks |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
@@ -99,12 +100,14 @@ endpoint, but the pinned genesis check remains mandatory.
 | Slonad native tests | 5,258 checks covering composition laws, error propagation, bounded effects, immutable inputs, authority rejection and unknown commands |
 | Account persistence native tests | 321 cases covering authority, revisions, unsupported maintenance commands, receipt-chain corruption, cumulative accounting and failed syscalls without writes |
 | Pure creation tests | 293 checks covering prefunding, debit caps, payer remainders, rent arithmetic and reset rejection |
+| Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
 | State SBF execution | 2,100 runs including independently constructed poststates, serialized reload and every unknown mode/phase/outcome byte |
 | Account-backed harness SBF execution | 642 maintenance runs against independently built full postimages; sixteen-entry receipt history and SHA/Clock ABI hooks |
 | Creation SBF execution | 136 runs covering wallet/controller origins, prefunding, CPI failure at each step, full C ABI, malformed postimages, replay and serialized reload/resume |
+| Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
@@ -126,6 +129,9 @@ receipts cover the invocation probe. [State build](research/state-build.json) an
 with Clock/SHA ABI hooks and exact expected account postimages.
 [Creation execution](research/creation-execution.json) covers the same harness
 artifact with rent/PDA/System ABI hooks and [independent CLI vectors](research/creation-pdas.json).
+[Snapshot build](research/snapshot-build.json) and [snapshot execution](research/snapshot-execution.json)
+cover the full-record probe. Its scratch storage is a test output buffer, not an
+authenticated bank account or public Prepare/Execute endpoint.
 Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected
@@ -168,8 +174,8 @@ standalone runner retained its backing buffers and checked outputs explicitly.
    path, including frame privileges, PDA signing, account resizing and rollback.
 2. Implement the timer/oracle adapters and prove register/fire/cancel,
    Request/Close, response validation and terminal-state recovery.
-3. Implement full action snapshots and verified settlement/
-   cleanup around the account interpreter; extend metadata receipts with executable
+3. Integrate full action records and verified settlement/
+   cleanup into the account interpreter; extend metadata receipts with executable
    evidence and implement registry/tool admission, inference policy and memory.
 4. Prove the protected settlement kernel with the first paid service, including
    timeout/refund paths and complete-cycle costs; measure outside demand separately.

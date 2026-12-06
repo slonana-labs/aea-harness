@@ -155,8 +155,12 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Implement explicit common-header, Core and action-metadata codecs with
   golden vectors, unknown versions, malformed lengths, overflow and zero rules.
   [State evidence](STATE.md) covers this partial layout, not the full account ABI.
-- [ ] Extend the journal to contain the complete bounded executable snapshot;
-  implement remaining account codecs, authenticated loading and role alias checks.
+- [x] Implement canonical executable snapshot and full-record codecs, intent/action
+  hashes, permission/identity/metadata binding and serialized restart checks.
+  [Snapshot evidence](SNAPSHOTS.md) is a tested component, not public execution.
+- [ ] Adopt full action records in funded creation, account loading and lifecycle
+  writes; resize receipt storage to retain complete intent before journal reuse.
+- [ ] Implement remaining account codecs, authenticated admission and role alias checks.
 - [ ] Implement AgentCore, Policy, Treasury, TimerBond, purses, and account creation.
 - [ ] Enforce the ordered objective, last-admission/mandate slots, protected
   distributions where applicable and bounded survival reserves; test AT-34.
@@ -175,8 +179,8 @@ reserves obligations, and survives interruptions before touching unknown tools.
   test System CPI ABI, failure postimages and serialized reload.
 - [ ] Prove funded creation with actual bank rent enforcement, PDA authority,
   controller CPI, transaction rollback and measured worst-case compute.
-- [ ] Implement full executable snapshots, extend receipts with complete evidence,
-  and prove actual-runtime restart/writeback/rollback.
+- [ ] Integrate executable snapshots with admitted tool calls, extend receipts
+  with complete evidence, and prove actual-runtime restart/writeback/rollback.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
   phase authorization, durable terminal receipt, and archive-before-reuse.
 - [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,
