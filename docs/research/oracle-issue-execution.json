@@ -1,0 +1,39 @@
+{
+    "artifactSha256": "5a0185f65cf248ac082cb1b37a20c364a4740d1afc31782926637f7f19ed04fa",
+    "bankRollbackVerified": false,
+    "capturedAt": "2026-12-06T13:31:01.5714156Z",
+    "fullPostimagesChecked": true,
+    "instructionCeiling": 500000,
+    "liveSlonanaExecution": false,
+    "maximumHashCalls": 44,
+    "maximumRegistryEntriesBeforeRequest": 1023,
+    "maximum_vm_instructions": 499041,
+    "preparationRuns": 8,
+    "publicEntrypoint": true,
+    "registryAddressComparisonLimit": 1280,
+    "restartReplayRejections": 72,
+    "runs": 1936,
+    "sourceDigests": {
+        "docs\/research\/oracle-pdas.json": "f7832e41aed3c870a8780820a75508b3bc6c40eb4963649a39ac82363c2a7d4b",
+        "tools\/aea.d": "b54c56ca052ec77eda146de72743cafdd396db9ab7ba17f07cd2ffbe2b3aa400",
+        "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
+        "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
+        "tools\/host\/mcp_fixtures.d": "327d4d19addf81de7d77a57cef00a0efffe565fc25721496440a4f759b66eba0",
+        "tools\/host\/oracle_fixtures.d": "ef663dc96b78215a572b13c3259981c8b787595224c4b51282f4a0c537366cb9",
+        "tools\/host\/oracle_intent_fixtures.d": "6407f9fcdea39e7102fc8aa0447a30b05919ad1ebbf7bf449749d9708d104df6",
+        "tools\/host\/oracle_issue_checks.d": "e5d7ee3266e3d507ebfd8f7c2e2e2780b6cdb44f22ebf62963745073ab37eef0",
+        "tools\/host\/oracle_issue_fixtures.d": "6ac90713b99306996589569fb6f3df14e72ef55be3da820ab111b44395b44b8c",
+        "tools\/host\/oracle_prepare_checks.d": "846ef3628939047f0404839a872d7eb015e570dcda332c59ea683a6e71b795f4",
+        "tools\/host\/oracle_prepare_fixtures.d": "aefc4c8294433535b7c3444d57fcf6deacb81ce4380c092cede90fcbfe02df98",
+        "tools\/host\/snapshot_fixtures.d": "b4f2baab124515d13d210e9868069a38c25a1e16d13d491ab50491e1b89ec704",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    },
+    "stackFill": [
+        0,
+        165
+    ],
+    "systemAndNativeOracleCpiAbiHooks": true,
+    "walletAndAgentSelectors": true
+}

@@ -75,9 +75,12 @@ across restarts. A dedicated native-oracle snapshot binds the exact request,
 question account, provider profile, candidate set and funding limits. Public
 [`prepare_infer`](docs/ORACLE_INTENTS.md#public-preparation) authenticates a wallet
 or multisig controller, reserves action capital and funds a canonical question
-from the treasury. Permissionless `abandon_infer` accounts for a never-issued
+from the treasury. Public [`issue_infer`](docs/ORACLE_INTENTS.md#native-request-submission)
+funds the exact purse shortfall and submits that committed request, verifying
+native response, registry and balance changes before persisting Pending.
+Permissionless `abandon_infer` accounts for a never-issued
 question after its deadline, releases the reservation and enables archival.
-Request/Close orchestration, issued-request recovery, autonomous
+Close orchestration, issued-request recovery, autonomous
 policy admission, decision parsing and complete purse accounting remain necessary
 before these components can power an autonomous planning loop.
 
@@ -87,7 +90,7 @@ Durable list attempts enforce this commitment before and after their accountless
 call and readonly actions. Actual-bank dispatch verification remains pending.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
-list/detail discovery and twenty-four implemented tools, callable through wallet opcodes
+list/detail discovery and twenty-five implemented tools, callable through wallet opcodes
 or agent-name selectors. Controller creation has a separate payer; administrative
 calls require the actual controller signature. Deployment and verified AEA registry
 membership are required before publishing a live endpoint.

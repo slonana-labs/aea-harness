@@ -1,6 +1,6 @@
 {
     "artifactSha256": "471505a992a0caf9724a7563fc645d0f1283d3ea956f77ed4b0e8688f4efd3cb",
-    "capturedAt": "2026-12-06T13:07:36.8391961Z",
+    "capturedAt": "2026-12-06T13:30:55.1774116Z",
     "expectedIntentAuthenticationInHarness": false,
     "inputReadOnly": true,
     "instructionCeiling": 300000,
@@ -12,7 +12,7 @@
     "sourceDigests": {
         "docs\/research\/oracle-account.json": "cf48b557368b97ecb095163bbc8965c4c7f3c98ad06bb9e3d368459d251fdd04",
         "tests\/oracle_test.d": "e6ed624e37da21a31e9b5d11969e733b4739bea299a97e725273010a70744fa4",
-        "tools\/aea.d": "c52c4dcc36e9f44bf32162e9993b3f4e7d494a78ce52ba132b5e0f34b7043c11",
+        "tools\/aea.d": "b54c56ca052ec77eda146de72743cafdd396db9ab7ba17f07cd2ffbe2b3aa400",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
         "tools\/host\/oracle_checks.d": "a7033e0256f6d6c6d97b40a370c11afda1b4fbc3f5afb873bd6034ca93e79fcf",

@@ -262,6 +262,7 @@ opcodes below remain target requirements.
 | `1d` | AcceptAdminTransfer | Proposed new authority; atomically accept an eligible transfer and invalidate stale administrative proposals |
 | `1e` | GuardianPause | Configured optional guardian; pause discretionary spending only, never stop kernel remedies or grant resume/withdraw rights |
 | `30` | CreateControllerAgent | Implemented MCP form of CreateAgent requiring seven distinct roles and a separate payer |
+| `3d` | IssueInference | Public; fund exact quoted purse shortfall, submit the admitted request and persist Pending after verified native CPI |
 | `31` | ConfigureDiscovery | Implemented MCP form of ScanRegistry's admin configuration subcommand; rejects scan |
 
 The implementation may split jobs/messages/agreements into separate programs to

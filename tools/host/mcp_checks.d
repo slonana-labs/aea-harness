@@ -75,6 +75,11 @@ private string[] instructionParameters(ubyte opcode)
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
     switch (opcode)
     {
+    case 0x3d:
+        return [
+            "core_r", "action_r", "question_w", "treasury_w", "oracle_purse_w", "receipts_r",
+            "oracle_registry_w", "response_w"
+        ] ~ revisions ~ ["question_revision"];
     case 0x0e:
         return ["core_w", "action_w", "question_w", "receipts_r", "treasury_r"]
             ~ revisions ~ ["question_revision"];

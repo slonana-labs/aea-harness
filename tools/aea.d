@@ -26,6 +26,7 @@ import host.oracle_close_checks;
 import host.oracle_intent_checks;
 import host.oracle_prepare_checks;
 import host.oracle_abandon_checks;
+import host.oracle_issue_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -278,6 +279,7 @@ void buildSbf(Tools t)
             "source/aea/read_action.d", "source/aea/read_action_input.d",
             "source/aea/executable_rejection.d", "source/aea/oracle_prepare_input.d",
             "source/aea/oracle_abandon_input.d",
+            "source/aea/oracle_issue_input.d",
             "source/aea/oracle_funding.d", "source/aea/oracle_action.d",
             "source/aea/oracle_intent.d", "source/aea/oracle_intent_hash.d",
             "source/aea/oracle_intent_record.d", "source/aea/oracle_response.d",
@@ -655,6 +657,21 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle-abandon-execution.json", recovery);
     writeln(toJSON(recovery, true));
+
+    auto issued = oracleIssueChecks();
+    issued["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    issued["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    issued["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_issue_checks.d",
+        "tools/host/oracle_issue_fixtures.d", "tools/host/oracle_prepare_checks.d",
+        "tools/host/oracle_prepare_fixtures.d", "tools/host/oracle_intent_fixtures.d",
+        "tools/host/oracle_fixtures.d", "tools/host/creation_checks.d",
+        "tools/host/creation_fixtures.d", "tools/host/mcp_fixtures.d",
+        "tools/host/executable_fixtures.d", "tools/host/snapshot_fixtures.d",
+        "docs/research/oracle-pdas.json"
+    ]);
+    save("build/sbf/oracle-issue-execution.json", issued);
+    writeln(toJSON(issued, true));
 }
 
 JSONValue runCorpus(string name)

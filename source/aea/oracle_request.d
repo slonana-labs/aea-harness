@@ -32,6 +32,17 @@ struct OracleRequestPermit
     PdaSigner payer;
     ubyte registry, response;
     ulong slot, rentPerByte, maximumDebit, minimumBalance;
+
+private:
+    ubyte[32] registryProof;
+
+public:
+    /// Reuse only the quote's opaque absence proof. All pricing and roles are
+    /// still checked against current accounts at execution.
+    void useQuote(ref const OracleRequestQuote quote) @safe pure nothrow @nogc
+    {
+        registryProof = quote.registryProof;
+    }
 }
 
 struct OracleRequestReceipt
@@ -39,6 +50,16 @@ struct OracleRequestReceipt
     ubyte[32] response;
     ulong nonce, createdSlot, expirySlot, fee, responseRent, registryTopup, debit;
     ulong payerRemaining;
+}
+
+/// Readonly quote for exact purse funding before native Request. No authority.
+struct OracleRequestQuote
+{
+    OracleRequestReceipt receipt;
+    ulong openingBalance, funding;
+
+private:
+    ubyte[32] registryProof;
 }
 
 private struct Context
@@ -120,7 +141,7 @@ private OracleRequestStatus roles(const(ubyte)[] bytes, ref const AccountLayout 
 
 @safe pure nothrow @nogc
 private OracleRequestStatus registry(const(ubyte)[] bytes, ref const OracleRequestPermit permit,
-        ref Context context)
+        ref Context context, bool scan = true)
 {
     ref const AccountView account = context.before.accounts[permit.registry];
     ubyte[32] owner;
@@ -138,11 +159,34 @@ private OracleRequestStatus registry(const(ubyte)[] bytes, ref const OracleReque
         return OracleRequestStatus.capacity;
     if (data.length != 4 + count * 32)
         return OracleRequestStatus.shape;
-    foreach (size_t i; 0 .. count)
-        if (equalBytes(data[4 + i * 32 .. 36 + i * 32], context.receipt.response[]))
-            return OracleRequestStatus.binding;
     context.registryBytes = data.length;
+    if (!scan)
+        return OracleRequestStatus.ok;
+    // Bound CPU even for adversarial arrays of long shared address prefixes.
+    // A full scan of unrelated keys needs at most 1023 comparisons. Capacity
+    // rejection remains before any CPI; a partial scan never proves absence.
+    size_t comparisons;
+    foreach (size_t i; 0 .. count)
+    {
+        const common = registryPrefix(data[4 + i * 32 .. 36 + i * 32], context.receipt.response);
+        if (common == 32)
+            return OracleRequestStatus.binding;
+        comparisons += common + 1;
+        if (comparisons > 1280)
+            return OracleRequestStatus.capacity;
+    }
     return OracleRequestStatus.ok;
+}
+
+/// Registry keys are public. Stop on the first mismatch rather than doing a
+/// constant-time comparison of every byte of each unrelated address.
+@safe pure nothrow @nogc
+private size_t registryPrefix(const(ubyte)[] key, ref const ubyte[32] response)
+{
+    static foreach (i; 0 .. 32)
+        if (key[i] != response[i])
+            return i;
+    return 32;
 }
 
 /// Mirrors the supported 2.0 rent threshold with exactly representable operands.
@@ -181,11 +225,10 @@ private OracleRequestStatus quote(ref const OracleRequestPermit permit, ref Cont
 }
 
 @safe pure nothrow @nogc
-private OracleRequestStatus affordable(ref const OracleRequestPermit permit, ref Context context)
+private OracleRequestStatus priced(ref const OracleRequestPermit permit, ref Context context)
 {
-    ulong registryRent, purseRent;
-    if (!rent(context.registryBytes + 32, permit.rentPerByte, registryRent)
-            || !rent(0, permit.rentPerByte, purseRent))
+    ulong registryRent;
+    if (!rent(context.registryBytes + 32, permit.rentPerByte, registryRent))
         return OracleRequestStatus.rent;
     ref OracleRequestReceipt receipt = context.receipt;
     receipt.registryTopup = context.registryBalance < registryRent ? registryRent - context
@@ -196,11 +239,101 @@ private OracleRequestStatus affordable(ref const OracleRequestPermit permit, ref
     if (receipt.registryTopup > ulong.max - responseFunding)
         return OracleRequestStatus.budget;
     receipt.debit = responseFunding + receipt.registryTopup;
-    if (receipt.debit > permit.maximumDebit || receipt.debit > context.payerBalance)
+    return receipt.debit <= permit.maximumDebit ? OracleRequestStatus.ok : OracleRequestStatus.budget;
+}
+
+@safe pure nothrow @nogc
+private OracleRequestStatus affordable(ref const OracleRequestPermit permit, ref Context context)
+{
+    const price = priced(permit, context);
+    if (price != OracleRequestStatus.ok)
+        return price;
+    ulong purseRent;
+    if (!rent(0, permit.rentPerByte, purseRent))
+        return OracleRequestStatus.rent;
+    ref OracleRequestReceipt receipt = context.receipt;
+    if (receipt.debit > context.payerBalance)
         return OracleRequestStatus.budget;
     receipt.payerRemaining = context.payerBalance - receipt.debit;
     const floor = permit.minimumBalance > purseRent ? permit.minimumBalance : purseRent;
     return receipt.payerRemaining >= floor ? OracleRequestStatus.ok : OracleRequestStatus.budget;
+}
+
+private ulong inspect(const(ubyte)[] bytes, ref const AccountLayout layout,
+        ref const OracleRequestPermit permit, ref Context context) @system nothrow @nogc
+{
+    auto status = cast(ulong) roles(bytes, layout, permit, context);
+    if (status == 0)
+        status = quote(permit, context);
+    if (status == 0 && !oracleAddress(context.role.expected, context.receipt.response))
+        status = OracleRequestStatus.hash;
+    if (status == 0 && !equalBytes(context.receipt.response[], layout.keys[permit.response][]))
+        status = OracleRequestStatus.binding;
+    return status;
+}
+
+private bool registryProof(const(ubyte)[] bytes, ref const OracleRequestPermit permit,
+        ref const Context context, ref ubyte[32] output) @system nothrow @nogc
+{
+    ref const AccountView account = context.before.accounts[permit.registry];
+    const input = HashInput(context.receipt.response[],
+            bytes[account.keyOffset .. account.keyOffset + 32],
+            bytes[account.dataOffset .. account.dataOffset + account.dataLength]);
+    return hashParts(input, output);
+}
+
+private ulong provenRegistry(const(ubyte)[] bytes, ref const OracleRequestPermit permit,
+        ref Context context) @system nothrow @nogc
+{
+    if (allZero(permit.registryProof[]))
+        return cast(ulong) registry(bytes, permit, context);
+    const status = registry(bytes, permit, context, false);
+    if (status != OracleRequestStatus.ok)
+        return cast(ulong) status;
+    ubyte[32] proof;
+    if (!registryProof(bytes, permit, context, proof))
+        return OracleRequestStatus.hash;
+    return equalBytes(proof[], permit.registryProof[]) ? 0UL : cast(ulong) OracleRequestStatus
+        .binding;
+}
+
+/// Validates current account roles and request shape without spending. The
+/// enclosing pure admission must check debit, lock and total funding limits.
+void quoteOracleRequest(const(ubyte)[] bytes, ref const AccountLayout layout,
+        ref const OracleRequestPermit permit, ref Result!OracleRequestQuote output) @system nothrow @nogc
+{
+    Context context = void;
+    auto status = inspect(bytes, layout, permit, context);
+    if (status == 0)
+        status = registry(bytes, permit, context);
+    if (status == 0)
+        status = priced(permit, context);
+    ulong purseRent;
+    if (status == 0 && !rent(0, permit.rentPerByte, purseRent))
+        status = OracleRequestStatus.rent;
+    const floor = permit.minimumBalance > purseRent ? permit.minimumBalance : purseRent;
+    if (status != 0)
+    {
+        fail(ErrKind.badState, status, output);
+        return;
+    }
+    if (floor > ulong.max - context.receipt.debit)
+    {
+        fail(ErrKind.badState, OracleRequestStatus.budget, output);
+        return;
+    }
+    const required = floor + context.receipt.debit;
+    OracleRequestQuote next;
+    if (!registryProof(bytes, permit, context, next.registryProof))
+    {
+        fail(ErrKind.badState, OracleRequestStatus.hash, output);
+        return;
+    }
+    next.funding = context.payerBalance < required ? required - context.payerBalance : 0;
+    next.openingBalance = context.payerBalance + next.funding;
+    context.receipt.payerRemaining = next.openingBalance - context.receipt.debit;
+    next.receipt = context.receipt;
+    ok(next, output);
 }
 
 private bool digest(const(ubyte)[] bytes, ref ubyte[32] output) @system nothrow @nogc
@@ -351,15 +484,9 @@ void requestOracle(ubyte[] bytes, ref const AccountLayout layout, ref const Orac
     // Each observation stage fills its fields before a successful next stage.
     // Avoid an unsupported SBF aggregate memset above 1 KiB.
     Context context = void;
-    auto status = cast(ulong) roles(bytes, layout, permit, context);
+    auto status = inspect(bytes, layout, permit, context);
     if (status == 0)
-        status = quote(permit, context);
-    if (status == 0 && !oracleAddress(context.role.expected, context.receipt.response))
-        status = OracleRequestStatus.hash;
-    if (status == 0 && !equalBytes(context.receipt.response[], layout.keys[permit.response][]))
-        status = OracleRequestStatus.binding;
-    if (status == 0)
-        status = registry(bytes, permit, context);
+        status = provenRegistry(bytes, permit, context);
     if (status == 0)
         status = affordable(permit, context);
     if (status == 0)

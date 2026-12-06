@@ -50,8 +50,8 @@ never escapes into the result. The 136-token tape occupies 952 bytes, keeping
 the complete result below its compile-time 1 KiB bound. Byte offsets remain
 16-bit; token indices fit in one byte, with 255 reserved for no parent. Packing
 is internal memory layout, not a change to a published wire format. Source order
-is retained, including the encoding order of a tool's `p` fields. The 24-tool
-harness index consumes 131 tokens; publication/consumption tests require every
+is retained, including the encoding order of a tool's `p` fields. The 25-tool
+harness index consumes 136 tokens; publication/consumption tests require every
 published document to parse.
 
 ## Text and number semantics
@@ -127,7 +127,7 @@ truncated documents, token/depth/input boundaries, escaped duplicate names,
 exact token spans and generated hash collisions. Both zero and `0xa5` stack fills
 run through the [compiled probe](../probes/json_entry.d).
 
-The native suite passes 1,005 checks, and compiled execution passes 1,940 cases.
+The native suite passes 1,006 checks, and compiled execution passes 1,940 cases.
 The largest observed execution uses 158,227 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 

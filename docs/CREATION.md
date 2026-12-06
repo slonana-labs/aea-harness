@@ -233,7 +233,7 @@ CLI build and seeds. No wallet or network access is used by either derivation.
 
 The current suite has 294 pure checks and 316 compiled executions, including
 wallet/agent selectors and the separate controller/payer MCP form. The largest
-creation run uses 389,581 D-VM instructions under a separate 1,000,000-instruction
+creation run uses 389,582 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 

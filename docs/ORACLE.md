@@ -195,6 +195,18 @@ fresh zero-balance System account or an oracle-owned canonical `u32 count +
 count*32 keys` record. It must have fewer than 1,024 entries and cannot already
 contain the proposed response key.
 
+Address scanning stops at the first differing public byte and permits at most
+1,280 byte comparisons across the registry. Long shared prefixes can therefore
+produce a capacity rejection even below 1,024 entries. Rejection happens before
+CPI; a partial scan never establishes absence. This bounds local work while
+supporting a full 1,023-entry registry of ordinary response addresses.
+
+The readonly quote returns an opaque absence proof over the exact response key,
+registry key and registry bytes. Public submission can reuse it after funding:
+the Request adapter rehashes those bytes instead of scanning again. Roles,
+ownership, count, current balances, rent and debit limits are still validated at
+execution. The proof cannot authorize spending or replace the admitted question.
+
 Funding is computed before CPI:
 
 ```text
@@ -355,7 +367,7 @@ canonical harness purse derivation, public admission or durable question storage
 The 124 executions cover both stack fills, exact-cap admission, a registry with
 1,023 existing entries, the full 10,240-byte fresh response allocation, a valid
 partial response substituted for a fresh one, and each commitment syscall failure.
-The maximum is 272,606 VM instructions against a 500,000 test ceiling.
+The maximum is 97,736 VM instructions against a 500,000 test ceiling.
 
 The [Close build](research/oracle_close-build.json) and
 [Close execution receipt](research/oracle_close-execution.json) cover 110 executions
@@ -370,11 +382,12 @@ claims live refund settlement or bank rollback.
 
 The [retained question module](ORACLE_INTENTS.md) implements canonical request
 storage, commitment authentication, pure lifecycle transitions and expense
-classification across reloads. Next integration requires snapshot-authorized
-public admission, canonical question provisioning and monotone nonce consumption,
-capped purse funding, Request CPI orchestration, durable consumption exactly once,
-typed decision retention and verified Close/refund reconciliation. Pending expiry
-cannot be sent
+classification across reloads. Public preparation binds controller authority,
+snapshot, canonical question provisioning and monotone nonce consumption.
+Public submission funds the exact canonical purse shortfall and verifies Request
+CPI before publishing Pending. Next integration requires autonomous admission,
+durable consumption exactly once, typed decision retention and verified
+Close/refund reconciliation. Pending expiry cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be
 accounted separately from earned revenue. Model advice can only propose actions

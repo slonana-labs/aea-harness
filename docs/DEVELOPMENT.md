@@ -59,7 +59,9 @@ budget and provisions the canonical question. Public never-issued recovery
 authenticates Prepared state and its absence of committed funding before
 supplying settlement/recovery proofs. It computes expiry and reconciliation
 locally, then stages all writes; pure handlers never perform these IO checks.
-Public Request/Close orchestration, autonomous policy admission and purse
+Public Request submission authenticates the retained question, admits a pure
+issue plan from current rent quotes, funds the exact purse deficit and verifies
+native CPI before publishing Pending. Public Close orchestration, autonomous policy admission and purse
 accounting remain pending.
 The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test

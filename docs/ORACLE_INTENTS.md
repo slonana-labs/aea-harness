@@ -9,12 +9,15 @@ The D implementation provides canonical storage, action-snapshot binding,
 authenticated reload, pure Slonad lifecycle plans and expense classification. The
 public `prepare_infer` instruction authenticates the controller and account roles,
 reserves Core budget, derives canonical question/purse/treasury addresses and
-funds the retained question from the treasury. Permissionless `abandon_infer`
+funds the retained question from the treasury. Public `issue_infer` quotes current
+native rent, funds the canonical purse shortfall and submits the committed
+Request, publishing Pending only after exact CPI postconditions pass.
+Permissionless `abandon_infer`
 settles a never-issued question after its deadline and makes its action eligible
-for archival. **Request/Close orchestration, issued-question cleanup,
+for archival. **Close orchestration, issued-question cleanup,
 provider-policy admission and decision retention remain unimplemented.**
-Preparation and abandonment form a restartable storage/accounting lifecycle;
-they do not submit an inference request.
+Preparation, submission and never-issued recovery resume from saved account
+bytes; live-bank execution remains unverified.
 
 ## Lifecycle and authority
 
@@ -272,6 +275,80 @@ Local VM tests expose intermediate CPI effects on error; they do not simulate or
 prove a bank rollback. No success record is published for a failed funding or
 postcondition check. A real-bank proof remains a release gate.
 
+## Native Request submission
+
+`issue_infer` uses wallet opcode `3d` or its agent-name selector. The caller
+supplies only expected Core, Journal and question revisions. The request, nonce,
+profile, candidates, purse, response address, deadline and spending limits come
+from the authenticated retained question and action snapshot.
+
+| Index | Role | Outer permissions | Required state |
+|---:|---|---|---|
+| 0 | Core | Readonly | Active mode, prepared action, matching revision |
+| 1 | Action | Readonly | Authenticated native-oracle snapshot matching Core |
+| 2 | Question | Writable | Canonical harness-owned PDA, revision 1, Prepared |
+| 3 | Treasury | Writable | Empty System-owned canonical vault named by Core |
+| 4 | Oracle purse | Writable | Empty System-owned canonical purse committed by the question |
+| 5 | Receipts | Readonly | Authenticated and reconciled with Core |
+| 6 | Native oracle registry | Writable | Pinned address and valid native-owned index, or fresh System account |
+| 7 | Native response | Writable | Committed native-derived address, empty System account with zero balance |
+
+All eight accounts are distinct, nonexecutable and nonsigners. The harness signs
+only its own treasury and purse PDAs for the appropriate CPI. The 28-byte wallet
+instruction is opcode `3d`, version `1`, LE16 payload length `24`, then Core,
+Journal and question revisions as LE64 values at offsets 4, 12 and 20. Agent
+dispatch replaces the opcode byte with the eight-byte name selector.
+
+The observed Clock must be at or after earliest execution. Native expiry must
+still fit inside the retained action deadline. Pause, conserve, hibernate and
+wind-down stop submission. A public caller cannot substitute a cheaper or more
+expensive request, change the destination or replay an issued question.
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Harness
+    participant System
+    participant Oracle as Native oracle
+    Caller->>Harness: issue_infer(revisions), eight accounts
+    Harness->>Harness: Authenticate action, question, receipts and canonical PDAs
+    Harness->>Harness: Quote rent and registry top-up using actual Clock/rent
+    Harness->>Harness: Pure issue plan checks debit, lock, funding and deadline caps
+    opt Purse has a shortfall
+        Harness->>System: Transfer exact shortfall from treasury; vault PDA signs
+        Harness->>Harness: Verify exact funding and protected accounts
+    end
+    Harness->>Oracle: Exact retained Request; purse PDA signs
+    Oracle-->>Harness: Pending response and appended registry entry
+    Harness->>Harness: Verify response, registry, balances and immutable state
+    Harness->>Harness: Publish question revision 2, Pending
+```
+
+The purse target is Request debit plus rent exemption for an empty System
+account. Existing purse funds reduce the treasury transfer; excess funds remain
+in the purse. Current native response rent and registry top-up are quoted before
+either CPI. The pure issue plan checks storage plus fee plus registry expense
+against maximum debit, response rent against maximum lock, and purse funding
+against the remaining reserved exposure. The treasury must retain the Core
+reserve floor. Unsupported rent thresholds and arithmetic overflow reject the
+instruction before spending.
+
+Core and the action remain byte-for-byte unchanged. Their reservation is still
+held. Question revision 2 records the observed request slot, response rent,
+registry top-up, Request debit, post-funding opening purse balance and treasury
+funding. Its original request and identity commitments remain unchanged. The
+native response must be Pending with the exact request and no received body;
+registry append, account owners and all balance changes must match the quote.
+
+The interpreter protects the retained question, Core, action, receipts,
+instruction and rent epochs across CPI. A quote is not settlement, and neither
+funding nor a successful Request produces earned revenue. A failure after CPI
+returns an error without publishing Pending; the runtime must roll back external
+effects. Local syscall hooks check those intermediate effects explicitly and do
+not constitute a live-bank rollback proof. Issued requests cannot use
+`abandon_infer`; they require native terminal observation, Close and purse
+reconciliation.
+
 ## Never-issued question recovery
 
 `abandon_infer` uses wallet opcode `0e` or its agent-name selector. It requires
@@ -405,7 +482,7 @@ covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SH
 hooks. Its 664 executions include 64 reload/replay checks, both selector forms,
 wallet and multisig controllers, maximum requests, prefunding, all observed hash
 failure positions, admission failures and corrupted CPI postimages. The maximum
-is 472,008 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+is 472,004 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
 Successful runs compare every serialized account byte with independent expected
 records; failures compare with the exact prepublication CPI effects. These hooks
 do not establish actual bank rollback or native Request execution.
@@ -419,9 +496,20 @@ includes maximum requests, prefunded storage, later donations, cleanup after the
 mandate ends, revision exhaustion, all seven observed hash-failure positions,
 PDA substitution, recomputed hostile question hashes and a canonical Pending
 question. Every failure preserves the complete input; every success matches an
-independently constructed postimage. The maximum is 342,668 VM instructions
+independently constructed postimage. The maximum is 342,669 VM instructions
 under a 500,000 ceiling, with no recovery CPI. Actual bank execution remains
 unverified.
+
+The [public submission receipt](research/oracle-issue-execution.json) records
+1,936 compiled executions, starting from eight real preparation outputs under
+both selector forms and stack fills. It includes 72 fresh-revision replay
+rejections, maximum-size requests, empty and 1,023-entry registries, zero and
+prefunded purses, the exact address-comparison boundary, deadline equality,
+paused modes, all 44 observed hash-failure positions and hostile CPI mutations.
+Failures compare the entire input with the exact intermediate external effects;
+success compares the complete input with an independent Pending postimage.
+The maximum is 499,041 VM instructions under the unchanged 500,000 ceiling.
+System and native-oracle behavior are syscall hooks, not actual-bank execution.
 
 The remaining production boundaries must:
 
@@ -431,8 +519,8 @@ The remaining production boundaries must:
 2. Preserve the implemented never-issued abandonment path while adding issued
    request cleanup. A pending request must prove real native settlement and purse
    reconciliation before releasing its reservation.
-3. Fund the purse, invoke Request, verify protected accounts and persist Pending
-   in the same transaction.
+3. Verify the implemented purse funding and Request transaction against the
+   actual bank, including rollback when post-CPI checks fail.
 4. Parse and retain an owned typed decision. Advice must independently pass
    capability, policy, solvency and semantic admission.
 5. Close or externally expire then close, reconcile transfer to the fixed

@@ -450,8 +450,8 @@ private DescriptorStatus selectTool(ref const JsonView view, size_t ordinal, ref
     if (!view.node(index, node) || node.kind != JsonKind.array)
         return DescriptorStatus.shape;
     const end = node.next;
-    ulong[24] hashes;
-    ushort[24] opcodes;
+    ulong[25] hashes;
+    ushort[25] opcodes;
     size_t count, at = index + 1;
     while (at < end)
     {

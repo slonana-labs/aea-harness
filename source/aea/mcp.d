@@ -14,14 +14,14 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
         "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
-        "execute_read", "prepare_infer", "abandon_infer"
+        "execute_read", "prepare_infer", "abandon_infer", "issue_infer"
     ];
 
     ulong nameSelector(string name)
@@ -125,6 +125,11 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 0x3d:
+                return `"core_r":"pubkey","action_r":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
+                    `"oracle_purse_w":"pubkey","receipts_r":"pubkey",` ~
+                    `"oracle_registry_w":"pubkey","response_w":"pubkey",` ~
+                    revisions ~ `,"question_revision":"u64"`;
             case 0x0e:
                 return `"core_w":"pubkey","action_w":"pubkey","question_w":"pubkey",` ~
                     `"receipts_r":"pubkey","treasury_r":"pubkey",` ~
@@ -202,6 +207,11 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x3d:
+                return "Public submission of the exact retained question. " ~
+                    "Active mode and Clock must allow Request. " ~
+                    "Funds only the quoted purse shortfall within reserved caps; " ~
+                    "commits Pending after verified native CPI.";
             case 0x0e:
                 return "Abandon a never-issued question after its deadline. v=1, payload_length=24. " ~
                     "Permissionless: record exact storage expense and release the reservation for archive. No CPI.";

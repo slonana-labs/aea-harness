@@ -191,9 +191,9 @@ links do not make upgradeable storage independently immutable.
 
 The [independent fixtures](../tools/host/persistence_fixtures.d) construct account
 bytes, commands, expected postimages and hashes without importing production code.
-The [native suite](../tests/persistence_test.d) runs 308 cases; the
+The [native suite](../tests/persistence_test.d) runs 307 cases; the
 [compiled checks](../tools/host/persistence_checks.d) run all of them with zero and
-`0xa5` stack fill through wallet and agent selectors, for 1,232 executions.
+`0xa5` stack fill through wallet and agent selectors, for 1,228 executions.
 They include administrative authority,
 wrong keys/owners, readonly destinations, all unsupported opcode bytes, stale
 replays, deadline edges, all six receipt positions, four-account snapshots with
