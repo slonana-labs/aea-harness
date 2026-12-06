@@ -62,14 +62,22 @@ string[] parameterNames(size_t i)
         return detailParameters(opcodes[i]);
     if (opcodes[i] >= 0x32 && opcodes[i] <= 0x36)
         return probeParameters(opcodes[i]);
+    return instructionParameters(opcodes[i]);
+}
+
+private string[] instructionParameters(ubyte opcode)
+{
     string[] policy = [
         "reserve_floor", "action_cap", "window_cap", "window_slots",
         "last_admission", "mandate_end"
     ];
     string[] accounts = ["core_w", "action_w", "receipts_w", "treasury_r"];
     string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
-    switch (opcodes[i])
+    switch (opcode)
     {
+    case 0x0e:
+        return ["core_w", "action_w", "question_w", "receipts_r", "treasury_r"]
+            ~ revisions ~ ["question_revision"];
     case 8:
         return [
             "core_w", "action_w", "question_w", "treasury_w", "oracle_purse_r", "receipts_r",
@@ -102,7 +110,7 @@ string[] parameterNames(size_t i)
     case 0:
     case 0x30:
         return ["core_w", "action_w", "receipts_w", "treasury_w", "discovery_w"] ~
-            (opcodes[i] == 0 ? ["admin_sw"] : ["admin_s", "payer_sw"]) ~
+            (opcode == 0 ? ["admin_sw"] : ["admin_s", "payer_sw"]) ~
             ["version", "payload_length", "nonce", "treasury_target", "maximum_debit"] ~ policy ~
             ["discovery_page", "discovery_interval"];
     case 1:
@@ -112,10 +120,10 @@ string[] parameterNames(size_t i)
     case 3:
     case 0x31:
         return ["core_r", "discovery_w", "index_r"] ~
-            (opcodes[i] == 0x31 ? ["admin_s"] : []) ~
+            (opcode == 0x31 ? ["admin_s"] : []) ~
             ["version", "payload_length", "core_revision", "discovery_revision", "operation"] ~
             (
-                    opcodes[i] == 0x31 ? ["interval"] : []);
+                    opcode == 0x31 ? ["interval"] : []);
     default:
         return accounts ~ revisions;
     }

@@ -12,6 +12,7 @@ import aea.probe_input;
 import aea.capability_input;
 import aea.read_action_input;
 import aea.oracle_prepare_input;
+import aea.oracle_abandon_input;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
@@ -46,6 +47,8 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runReadActionInstruction(bytes);
     case 8:
         return runOraclePrepareInstruction(bytes);
+    case 0x0e:
+        return runOracleAbandonInstruction(bytes);
     default:
         return runPersistedInstruction(bytes);
     }

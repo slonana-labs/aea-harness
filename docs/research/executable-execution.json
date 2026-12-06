@@ -1,6 +1,6 @@
 {
     "artifactSha256": "f0f6639dee29b20c3f55d2b561ff543986d29a104fb47826519ef332c5f592d3",
-    "capturedAt": "2026-12-06T12:44:06.232758Z",
+    "capturedAt": "2026-12-06T13:07:32.4940645Z",
     "fullAllocatedAccountBytesHashed": true,
     "inputReadOnly": true,
     "liveSlonanaExecution": false,
@@ -13,7 +13,7 @@
         "docs\/research\/executable-sources.json": "3cc91799faea0d0a3a1064f146d90bd22251226c0fb1925bbd38a99170193c84",
         "probes\/executable_entry.d": "a16119aa9aebd83125ef9f489b2ed400717196424c082ab550de67dcabb60794",
         "tests\/executable_test.d": "9946e7ed8d9ba3cc509c50772355431268e1677f5674ec146bb496da31225405",
-        "tools\/aea.d": "a4cc1e28573725bb24964d511768c79877ee5b72c7ab700a99b1b174228ae52a",
+        "tools\/aea.d": "c52c4dcc36e9f44bf32162e9993b3f4e7d494a78ce52ba132b5e0f34b7043c11",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/executable_checks.d": "4ba5679ce295a614967fb4063486d13218a24040e4744fe0d0dc3710c1734776",
         "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",

@@ -36,7 +36,7 @@ JSONValue jsonChecks()
     report["runs"] = runs;
     report["maximum_vm_instructions"] = maximum;
     report["maximumInputBytes"] = 1024;
-    report["maximumTokens"] = 128;
+    report["maximumTokens"] = 136;
     report["maximumContainerDepth"] = 8;
     report["maximumKeyScalarComparisons"] = 256;
     report["stackFill"] = JSONValue([0, 165]);

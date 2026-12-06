@@ -222,6 +222,9 @@ controller authorization and `06` with permissionless exact-result execution.
 [Oracle preparation](ORACLE_INTENTS.md#public-preparation) implements `08` as a
 controller-authorized reservation and retained-question funding step. Native
 Request submission is a separate, still-unimplemented transition.
+The [never-issued recovery profile](ORACLE_INTENTS.md#never-issued-question-recovery)
+implements `0e` with no signer or CPI: deadline-qualified abandonment, exact
+storage-expense accounting and release for archival.
 Autonomous preparation, paid execution, scheduling and the other unimplemented
 opcodes below remain target requirements.
 
@@ -241,7 +244,7 @@ opcodes below remain target requirements.
 | `0b` | SetPause | Owner signer; pause/resume new activity under current policy |
 | `0c` | WithdrawFree | Owner signer; paused, no active action, only provably free funds |
 | `0d` | CancelScheduled | Owner or internal authorized phase; cancel tracked timer only |
-| `0e` | CollectAndClose | Public; reclaim only terminal owned resources, refunds to fixed destinations |
+| `0e` | AbandonInference | Public; authenticate never-issued question, settle storage expense after deadline and release reservation; issued-request cleanup remains separate |
 | `0f` | ArchiveReceipt | Public; append journal receipt once before journal reuse |
 | `10` | OfferJob | Customer signer; bind quote, spec, verifier, deposit and expiry |
 | `11` | AcceptJob | Agent-policy transition; reserve delivery cost and record obligation |
@@ -391,7 +394,7 @@ derivations that cannot be reproduced deterministically. Strings are length-boun
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
-128 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+136 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
 The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
 reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.

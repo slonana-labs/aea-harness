@@ -31,11 +31,11 @@
         "source\/aea\/handler.d": "0e901dfbf025b5160f1175c7e5a906e0ea55df796904f328dd716b9e950d72c9",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/oracle_keys.d": "a7841665fc948b95bd87a1e5f80ed5ca0f252d4bc9ce11d59890ed16bad22d5c",
-        "source\/aea\/slonad.d": "45b2b9200e041844b575662c3ebff2995c3ecb42d888c0a919efc5c803ce2e35",
+        "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
         "source\/aea\/snapshot.d": "081f965bb12f1c8db81162d85f60436d3843d057ad256c7bf65d82bf8cad3d18",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "fd31bf89323133677bed188219a45a34414005449242f170d9335749ef6a7576",
-        "tools\/aea.d": "a4cc1e28573725bb24964d511768c79877ee5b72c7ab700a99b1b174228ae52a",
+        "tools\/aea.d": "c52c4dcc36e9f44bf32162e9993b3f4e7d494a78ce52ba132b5e0f34b7043c11",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

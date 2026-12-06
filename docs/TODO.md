@@ -333,7 +333,7 @@ results influence future choices without corrupting authority or accounting.
 - [x] Authenticate controller-authorized preparation, derive canonical question,
   treasury and purse addresses, reserve Core exposure and fund the question from
   treasury; persist snapshot and question atomically with nonce consumption.
-- [ ] Add prepared-question abandonment and expense settlement before deployment;
+- [x] Add prepared-question abandonment and expense settlement before deployment;
   retain storage costs and the consumed nonce, including response preoccupation.
 - [ ] Authenticate autonomous provider/candidate policy admission,
   fund the canonical purse and Request, retain a typed decision and verify

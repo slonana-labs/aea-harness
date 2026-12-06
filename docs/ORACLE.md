@@ -187,8 +187,10 @@ additional account metas to the oracle.
 
 The response address is derived from the purse and request nonce and must be an
 empty, zero-balance System account. Prefunding that predictable address blocks
-this request; the native oracle does not accept a prefunded response. Durable
-nonce abandonment and bounded retry remain necessary. The registry may be a
+this request; the native oracle does not accept a prefunded response. A retained
+never-issued question can use [deadline-qualified abandonment](ORACLE_INTENTS.md#never-issued-question-recovery)
+and archival without reusing its nonce. Automatic bounded retry remains pending.
+The registry may be a
 fresh zero-balance System account or an oracle-owned canonical `u32 count +
 count*32 keys` record. It must have fewer than 1,024 entries and cannot already
 contain the proposed response key.

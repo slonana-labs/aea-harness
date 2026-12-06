@@ -9,10 +9,12 @@ The D implementation provides canonical storage, action-snapshot binding,
 authenticated reload, pure Slonad lifecycle plans and expense classification. The
 public `prepare_infer` instruction authenticates the controller and account roles,
 reserves Core budget, derives canonical question/purse/treasury addresses and
-funds the retained question from the treasury. **Request/Close orchestration,
-abandonment settlement, provider-policy admission and decision retention remain
-unimplemented.** Preparation consumes storage capital and leaves an active
-reservation; it is not a usable planning loop until recovery is integrated.
+funds the retained question from the treasury. Permissionless `abandon_infer`
+settles a never-issued question after its deadline and makes its action eligible
+for archival. **Request/Close orchestration, issued-question cleanup,
+provider-policy admission and decision retention remain unimplemented.**
+Preparation and abandonment form a restartable storage/accounting lifecycle;
+they do not submit an inference request.
 
 ## Lifecycle and authority
 
@@ -265,10 +267,78 @@ These commitments are rechecked before publication. The interpreter stages the
 Core/action encodings, writes the new question and then copies both staged
 records, with no remaining fallible operation after the first record write.
 
-A failure after System CPI requires transaction rollback from the runtime.
+A failure after preparation's System CPI requires transaction rollback from the runtime.
 Local VM tests expose intermediate CPI effects on error; they do not simulate or
 prove a bank rollback. No success record is published for a failed funding or
-postcondition check. A real-bank proof and terminal recovery remain release gates.
+postcondition check. A real-bank proof remains a release gate.
+
+## Never-issued question recovery
+
+`abandon_infer` uses wallet opcode `0e` or its agent-name selector. It requires
+no signer and accepts exactly five distinct nonexecutable accounts:
+
+| Index | Role | Outer permissions | Required state |
+|---:|---|---|---|
+| 0 | Core | Writable | Harness-owned; prepared or deadline-expired action |
+| 1 | Action | Writable | Harness-owned, authenticated native-oracle snapshot matching Core |
+| 2 | Question | Writable | Harness-owned canonical question PDA; revision 1, Prepared |
+| 3 | Receipts | Readonly | Harness-owned, authenticated and reconciled with Core |
+| 4 | Treasury | Readonly | Empty System-owned canonical vault named by Core |
+
+The 28-byte wallet instruction is opcode `0e`, version `1`, payload length
+`24` as LE16, then expected Core, Journal and question revisions as three LE64
+values at offsets 4, 12 and 20. Agent dispatch replaces the opcode byte with the
+eight-byte name selector. Clock must be strictly after the retained deadline.
+Equality is too early. Pause, conserve, hibernate and wind-down do not block this
+cleanup; the mode remains unchanged.
+
+The [recovery interpreter](../source/aea/oracle_abandon_input.d) authenticates the
+complete action and question commitments, derives the question, treasury and
+purse addresses, and rejects Pending, Closed or already-Abandoned questions.
+The response and purse accounts are deliberately unnecessary: a canonical
+Prepared record proves no Request or purse funding committed. An occupied native
+response address therefore cannot obstruct this cleanup. Funds arriving at a
+purse independently are not expenses or earned revenue of this action.
+
+```mermaid
+flowchart TB
+    Load["Authenticate Core, action, question and receipts"] --> Phase{"Question is Prepared?"}
+    Phase -- "No" --> Reject["Reject without writes"]
+    Phase -- "Yes" --> Clock{"Clock after deadline?"}
+    Clock -- "No" --> Reject
+    Clock -- "Yes" --> Expire["Pure expiry plan if Core is still prepared"]
+    Expire --> Abandon["Pure question abandonment plan"]
+    Abandon --> Hash["Commit terminal question metadata and exact request"]
+    Hash --> Ledger["Pure reconciliation: storage expense, zero earnings, reservation released"]
+    Ledger --> Write["Stage encodings; publish question and Core/action together"]
+    Write --> Archive["Public archive appends the complete action receipt"]
+```
+
+If Core is still prepared, expiry and reconciliation each advance Core and
+Journal revisions once; only their final state is published. If public `expire`
+already recorded the missed deadline, recovery advances each revision once.
+Question revision becomes 2 and phase becomes Abandoned. Journal records
+`deadlineReconciled`, the exact committed storage debit, zero revenue and the
+terminal question hash. Window accounting follows actual Clock. The active
+sequence remains attached until archive; next sequence never moves backwards.
+
+No funds move and no CPI occurs. This releases the reservation, not the retained
+question's rent. Its account and exact request remain available as evidence.
+Prefunding can make the original storage debit zero; later donations cannot
+change that debit or become earnings. A Pending question needs actual oracle
+expiry/Close and purse accounting and is never eligible for this shortcut.
+
+All hashes, PDA checks, pure plans and Core/action encodings must pass before
+rewriting the question header. The header rewrite validates the old record and
+preserves its request and immutable fields; copying the staged Core/action
+records has no remaining fallible branch. Revision overflow in either pure
+transition and a late hash failure leave every account unchanged. Recovery does
+not need a compensating transfer or a rollback of an external effect.
+
+Archive remains a separate public transaction. It authenticates the reconciled
+action, stores its complete snapshot and terminal commitment in the receipt
+chain, then makes the journal reusable. Replaying abandonment with fresh revision
+arguments still fails because the question and action have already transitioned.
 
 ## Timing and money
 
@@ -335,19 +405,32 @@ covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SH
 hooks. Its 664 executions include 64 reload/replay checks, both selector forms,
 wallet and multisig controllers, maximum requests, prefunding, all observed hash
 failure positions, admission failures and corrupted CPI postimages. The maximum
-is 472,007 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+is 472,008 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
 Successful runs compare every serialized account byte with independent expected
 records; failures compare with the exact prepublication CPI effects. These hooks
 do not establish actual bank rollback or native Request execution.
+
+The [recovery receipt](research/oracle-abandon-execution.json) records 792
+compiled-harness executions and 16 actual preparation runs supplying saved input
+accounts. There are 32 complete preparation/recovery/archive lifecycles, half
+with a separate public expiry invocation, plus 160 archival checks and 160
+rejected fresh-revision replays across modes and both stack fills. Coverage
+includes maximum requests, prefunded storage, later donations, cleanup after the
+mandate ends, revision exhaustion, all seven observed hash-failure positions,
+PDA substitution, recomputed hostile question hashes and a canonical Pending
+question. Every failure preserves the complete input; every success matches an
+independently constructed postimage. The maximum is 342,668 VM instructions
+under a 500,000 ceiling, with no recovery CPI. Actual bank execution remains
+unverified.
 
 The remaining production boundaries must:
 
 1. Extend controller-authorized preparation with policy admission that validates
    referenced provider profiles and candidate records. Authenticate committed
    action/question accounts and canonical PDAs on every resumed operation.
-2. Add bounded abandonment and settlement for prepared questions, including a
-   response preoccupied after preparation. Preserve nonce consumption and archive
-   without silently discarding the actual storage expense.
+2. Preserve the implemented never-issued abandonment path while adding issued
+   request cleanup. A pending request must prove real native settlement and purse
+   reconciliation before releasing its reservation.
 3. Fund the purse, invoke Request, verify protected accounts and persist Pending
    in the same transaction.
 4. Parse and retain an owned typed decision. Advice must independently pass

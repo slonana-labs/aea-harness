@@ -1,0 +1,38 @@
+{
+    "archiveRuns": 160,
+    "artifactSha256": "2b22ed5d71736173b9aebd1b1c454258f0b0dcf7eac8e1e27ff38b5b18ab5307",
+    "capturedAt": "2026-12-06T13:07:39.6143835Z",
+    "completeLifecycles": 32,
+    "fullPostimagesChecked": true,
+    "instructionCeiling": 500000,
+    "liveSlonanaExecution": false,
+    "maximumHashCalls": 7,
+    "maximum_vm_instructions": 342668,
+    "preparationRuns": 16,
+    "publicEntrypoint": true,
+    "recoveryCpiCalls": 0,
+    "replayRuns": 160,
+    "runs": 792,
+    "sourceDigests": {
+        "docs\/research\/oracle-pdas.json": "f7832e41aed3c870a8780820a75508b3bc6c40eb4963649a39ac82363c2a7d4b",
+        "tools\/aea.d": "c52c4dcc36e9f44bf32162e9993b3f4e7d494a78ce52ba132b5e0f34b7043c11",
+        "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
+        "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
+        "tools\/host\/mcp_fixtures.d": "52635549069f426c43996dcb7f5bc3f79cec29c0008442900690d7387239eebd",
+        "tools\/host\/oracle_abandon_checks.d": "c729928e7ecdaca04e1c57463a7a6109d18a8050840d6ff633e005a3cb1b6268",
+        "tools\/host\/oracle_abandon_fixtures.d": "2e99755d7ef58f8e3dda55f67576a835b9c3036818094ea4ecd640eeee78920c",
+        "tools\/host\/oracle_fixtures.d": "ef663dc96b78215a572b13c3259981c8b787595224c4b51282f4a0c537366cb9",
+        "tools\/host\/oracle_intent_fixtures.d": "6407f9fcdea39e7102fc8aa0447a30b05919ad1ebbf7bf449749d9708d104df6",
+        "tools\/host\/oracle_prepare_checks.d": "846ef3628939047f0404839a872d7eb015e570dcda332c59ea683a6e71b795f4",
+        "tools\/host\/oracle_prepare_fixtures.d": "aefc4c8294433535b7c3444d57fcf6deacb81ce4380c092cede90fcbfe02df98",
+        "tools\/host\/snapshot_fixtures.d": "b4f2baab124515d13d210e9868069a38c25a1e16d13d491ab50491e1b89ec704",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    },
+    "stackFill": [
+        0,
+        165
+    ],
+    "walletAndAgentSelectors": true
+}

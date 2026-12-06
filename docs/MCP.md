@@ -91,6 +91,7 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 | `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `prepare_infer` | `08` | Core/action/question/treasury writable; purse/receipts readonly; admin signer; response readonly | `1 / 114 + request_length` |
 | `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
+| `abandon_infer` | `0e` | Core/action/question writable; receipts/treasury readonly; no signer | `1 / 24` |
 | `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 
 The creation fields and derivations are specified in [CREATION](CREATION.md).
@@ -125,10 +126,13 @@ for an authenticated committed intent. Both retain revision and deadline checks.
 
 [`prepare_infer`](ORACLE_INTENTS.md#public-preparation) reserves an action and
 funds its retained question from the treasury. The controller signs the exact
-native request and commitment hashes. Preparation does not submit Request, retain
-a decision or reconcile terminal costs; those operations still require integration.
+native request and commitment hashes. Preparation does not submit Request or retain
+a decision. `abandon_infer` handles a never-issued question strictly after its
+deadline: verify its admitted commitments, account for storage cost, release the
+reservation and preserve evidence for archival. It performs no CPI and cannot
+cancel a Pending request. Issued-request Close and purse settlement remain pending.
 
-No descriptor advertises paid tool execution, inference submission, recovery,
+No descriptor advertises paid tool execution, inference submission, issued-request recovery,
 disputes or swarms before those instructions exist. `coordinate` currently performs maintenance;
 it does not install a timer. `expire` does not release reserved funds. `archive`
 cannot bypass recovery. The declared zero service fee does not mean a transaction

@@ -133,7 +133,11 @@ private JsonCase[] objects()
         tape ~= [cast(ubyte) 5, cast(ubyte) 0] ~ little(i + 2, 2)
             ~ little(2 * i + 1, 2) ~ little(2 * i + 2, 2);
     cases ~= item(maximum, 0, 7, tape);
-    cases ~= item("[" ~ "0,".replicate(127) ~ "0]", 763);
+    cases ~= summary("[" ~ "0,".replicate(127) ~ "0]", 2, 129);
+    const limit = "[" ~ "0,".replicate(134) ~ "0]";
+    cases ~= summary(limit, 2, 136);
+    cases ~= item(limit, 766, 7); // Full test tape exceeds the return-data capacity.
+    cases ~= item("[" ~ "0,".replicate(135) ~ "0]", 763);
     cases ~= item("\"" ~ "a".replicate(1022) ~ "\"", 0, 3,
             cast(ubyte[]) "a".replicate(1022));
     cases ~= item("\"" ~ "a".replicate(1023) ~ "\"", 763);

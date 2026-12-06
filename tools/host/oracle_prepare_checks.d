@@ -255,6 +255,16 @@ private class Machine
     }
 }
 
+/// Feed actual preparation writes into subsequent public recovery invocations.
+VmResult executeOraclePreparation(ref ElfImage image, OraclePrepareFixture fixture, ubyte fill)
+{
+    auto machine = new Machine(fixture, Fault.none, 0, 2);
+    auto result = execute(image, fixture.bytes, true, fill, 500_000, &machine.syscall);
+    enforce(result.status == 0 && result.input == fixture.expected, "preparation restart source");
+    enforce(result.calls == 0 && result.output.length == 0, "preparation restart has no payload");
+    return result;
+}
+
 JSONValue oraclePrepareChecks()
 {
     auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);

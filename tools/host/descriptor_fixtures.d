@@ -331,7 +331,7 @@ private DescriptorCase[] textLimits()
 private DescriptorCase[] toolLimits()
 {
     DescriptorCase[] cases;
-    foreach (count; [23, 24])
+    foreach (count; [24, 25])
     {
         string tools;
         foreach (i; 0 .. count)
@@ -340,8 +340,8 @@ private DescriptorCase[] toolLimits()
                 tools ~= ",";
             tools ~= `{"n":"x` ~ to!string(i) ~ `","a":""}`;
         }
-        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 24 ? 782 : 0,
-                count == 24 ? null : declared(header("x22", 0, 0), 2), 22);
+        cases ~= item(`{"tools":[` ~ tools ~ `]}`, count == 25 ? 782 : 0,
+                count == 25 ? null : declared(header("x23", 0, 0), 2), 23);
     }
     return cases;
 }

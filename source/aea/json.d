@@ -7,7 +7,7 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 128;
+enum size_t jsonNodes = 136;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 

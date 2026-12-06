@@ -54,8 +54,13 @@ terminal evidence and exact refund facts. The
 pure issue/close/abandon plans and rehydrate exact requests after reload. Their
 settlement candidates retain false authority flags. The native-oracle adapter
 constructs a question from the admitted snapshot and checks both commitments on
-reload. Canonical account provisioning, policy admission, purse accounting and
-the public interpreter remain pending.
+reload. Public preparation authenticates controller authority, reserves Core
+budget and provisions the canonical question. Public never-issued recovery
+authenticates Prepared state and its absence of committed funding before
+supplying settlement/recovery proofs. It computes expiry and reconciliation
+locally, then stages all writes; pure handlers never perform these IO checks.
+Public Request/Close orchestration, autonomous policy admission and purse
+accounting remain pending.
 The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test
 inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or
