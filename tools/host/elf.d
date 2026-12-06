@@ -182,12 +182,26 @@ private bool loadSymbols(ref ElfImage image)
                     if (!image.imports.canFind(name))
                         image.imports ~= name;
                 }
-                if (name == "entrypoint")
+                if (section != 0)
                 {
-                    if (section != 0 && (table[p + 4] & 15) == 2)
-                        entryFound = true;
+                    enforce(name == "entrypoint" && !entryFound, "unexpected defined dynamic symbol");
+                    checkEntrypoint(image, table[p .. p + 24], section);
+                    entryFound = true;
                 }
             }
         }
     return entryFound;
+}
+
+private void checkEntrypoint(ref const ElfImage image, const(ubyte)[] symbol, ulong section)
+{
+    enforce(symbol[4] == 0x12 && symbol[5] == 0, "entrypoint must be a global default-visible function");
+    enforce(section < image.sections.length && image.sections[section].name == ".text",
+            "entrypoint symbol must reference text");
+    const address = readLE(symbol, 8, 8), size = readLE(symbol, 16, 8);
+    enforce(address == readLE(image.bytes, 24, 8), "entrypoint symbol/header mismatch");
+    enforce(address >= image.text.address && address - image.text.address < image.text.size,
+            "entrypoint symbol outside text");
+    enforce(size > 0 && size <= image.text.size - (address - image.text.address),
+            "entrypoint symbol extent outside text");
 }

@@ -98,6 +98,11 @@ commands never rewrite it. These pins do not attest every host dependency.
 The [vendored linker script](../vendor/slonana/README.md) retains its source
 revision and license. The build checks the compiler's EM_BPF relocatable output
 before applying Slonana's ELF machine bridge, then checks the linked SBF v0 image.
+The project-owned [export map](../toolchain/entrypoint.exports) exposes only
+`entrypoint`; section garbage collection removes unreachable code. Build receipts
+bind the export map and exact linker arguments. The ELF inspection requires that
+the sole defined dynamic symbol is a global, default-visible function in `.text`,
+with a bounded extent and the same address as the ELF header entry.
 Unsupported imports, indirect calls, writable globals and unsupported relocation
 forms fail explicitly. Target bounds checks are disabled to avoid D assertion
 imports; explicit guards and executable tests are therefore required. The frame
@@ -117,7 +122,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
 | Protocol native fixtures | 309 cases, field checks, bindings, alias rejection and 5,549 short-output capacities |
 | Account layout and CPI native tests | 39 refresh and 24 invocation cases, including two PDA signers and attenuated privileges |
-| State native tests | 32,491 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags and counter boundaries |
+| State native tests | 33,522 cases covering wire layouts, restart, lifecycle, reservation, malformed enum tags, complete control-transition successors, error precedence and counter boundaries |
 | Slonad native tests | 71,089 checks covering composition laws, error propagation, all 65,536 effect-count pairs, lazy pipelines, invalid validation witnesses, typed patches, immutable inputs, authority rejection and unknown commands |
 | Account persistence native tests | 304 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes; discovery and controller variants have separate suites |
 | Pure creation tests | 294 checks covering prefunding, five account roles, debit caps, payer remainders, rent arithmetic and reset rejection |
@@ -168,9 +173,9 @@ endpoint, but the pinned genesis check remains mandatory.
 | Obligation SBF execution | 4,306 runs including 4,234 rejections, both stack fills, complete independent record/payment expectations, one/eight-record bounds, strict deadlines, unlimited-late earned collection, shared principals, replay, surplus overflow and every SHA failure position; maximum 94,309 VM instructions under a 100,000 ceiling; synthetic observations, no real lamport transfers or custody proof |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
-| ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
+| ELF controls | Wrong architecture, changed syscall import, writable executable section, extra exports, invalid entrypoint binding/visibility/extent and symbol/header disagreement rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 24,978 protocol, 26,663 CPI and 35,987 state VM instructions; not chain CU or cost quotes |
+| Largest observed executions | 22,705 aggregate, 24,978 protocol, 26,663 CPI and 36,883 state VM instructions; not chain CU or cost quotes |
 | Account interpreter execution | Maximum 195,756 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
 | Creation execution | Maximum 390,922 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
@@ -265,9 +270,9 @@ receipts remain evidence for the artifacts and sources identified there, includi
 2,148 and 972 interpreter/JIT runs. Source paths in those historical JSON receipts
 refer to that Git revision. Current commands do not rerun that JIT proof.
 
-The current aggregate artifact retains its historical ELF digest. The protocol
-artifact differs after validator restructuring; its current evidence is the D
-test-model receipt. An old green receipt cannot establish compatibility of a
+The current artifacts differ from those historical binaries, including after
+export localization and section garbage collection; their current evidence is the
+D test-model receipts. An old green receipt cannot establish compatibility of a
 different artifact. Both the historical runner and current D
 interpreter remain separate from Slonana's actual loader and bank.
 

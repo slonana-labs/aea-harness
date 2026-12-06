@@ -46,6 +46,9 @@ mutating the caller's state. All business code is `pure @safe nothrow @nogc`.
 [state.d](../source/aea/state.d) retains package-private transition primitives for
 constructing the local next state. The public handler is the business interface;
 direct primitive calls are reserved for internal construction and regression tests.
+Pause, configuration and economic-mode maintenance compose admission predicates
+and typed Core patches internally; their compatibility wrappers publish a new
+Core only after success. Other legacy lifecycle constructors still need migration.
 
 The pinned SBF backend rejects aggregate return values. Result destinations are
 therefore explicit inside the composition and construction adapters. This ABI

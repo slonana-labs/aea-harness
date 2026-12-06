@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "385fcb74f9d5f4de828eded2ebf6c077272e6be42525108874e3126fe6e3feb6",
+    "artifactSha256": "d5fb1e89140ae74452f54a23f0fd4b6f47d6defb8b7c0b1558fb96e873a1fa31",
     "authorityOrCustodyProven": false,
     "independentCompletePostimages": true,
     "instruction_limit": 100000,
@@ -22,7 +22,7 @@
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
         "tests\/job_test.d": "c7385a8ac76fe93d0dc77b0a337e72877a28c854153cdcbfef5adee752b97447",
-        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
         "tools\/host\/job_checks.d": "f38bbaf330d9181dcc7ff9bc0439044abf4c3015a8c31a8f54af0554795aace1",
         "tools\/host\/job_fixtures.d": "f47f8252e33522c324ae1e051e567377b68bf7ca9f3124f90e3129d9657ab396",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"

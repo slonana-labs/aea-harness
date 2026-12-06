@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "99ed27442c2b5d66bbec27e71253c260bff1827744e89ca9ed2356ce71108954",
+    "artifactSha256": "29860756ccb30f302409c4a1a60ea0f98f186504fb7c4782d7fb96df82d5e26e",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,20 +13,32 @@
         "probes\/aggregate_entry.d"
     ],
     "inspection": {
-        "bytes": 6544,
+        "bytes": 5464,
         "imports": [
             "sol_set_return_data"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 4144
+        "textBytes": 3544
     },
+    "linkerFlags": [
+        "-z",
+        "notext",
+        "-T",
+        "vendor\/slonana\/sbf.ld",
+        "--shared",
+        "--Bsymbolic",
+        "--entry=entrypoint",
+        "--version-script=toolchain\/entrypoint.exports",
+        "--gc-sections"
+    ],
     "profile": "aggregate probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
         "probes\/aggregate_entry.d": "3bde72b3e85726054d97f90ec4ec60e6cf8c01383a7589786c6aeffe126b63cb",
         "source\/aea\/aggregate.d": "da8cd2022d4f905fc957ccd0b2dfa5a282437fd51a4f8c383314cdd781e28455",
-        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
-        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "toolchain\/entrypoint.exports": "719f17e8ce13c7b88413fd51ec64312fb8245b510c33305f122d6e911cc79600",
+        "tools\/aea.d": "018c626e55a59439901e221fe774e26b26dbfdae6ed47d101e88891c00c2a75e",
+        "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "45a15fbfd8dcfd4eb1a26418f5e9422f4280e690bdd5d29d33b956c1de9b9316",
+    "artifactSha256": "3786e705f9197db75205b96da5cf0c1d0a09c2b6a43e6790d9a5af764528f296",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,17 +13,26 @@
         "probes\/oracle_intent_entry.d"
     ],
     "inspection": {
-        "bytes": 1663376,
+        "bytes": 471168,
         "imports": [
-            "sol_create_program_address",
-            "sol_invoke_signed_c",
             "sol_set_return_data",
             "sol_sha256"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 1492824
+        "textBytes": 434976
     },
+    "linkerFlags": [
+        "-z",
+        "notext",
+        "-T",
+        "vendor\/slonana\/sbf.ld",
+        "--shared",
+        "--Bsymbolic",
+        "--entry=entrypoint",
+        "--version-script=toolchain\/entrypoint.exports",
+        "--gc-sections"
+    ],
     "profile": "Retained question codecs, authenticated reload and pure Core-bound plans; synthetic account context, no public admission or funding",
     "sourceDigests": {
         "probes\/oracle_intent_entry.d": "321af321f630914f1f695bceee99c8c72cb0d543c5ad93d4bc3557688dde62f9",
@@ -48,9 +57,10 @@
         "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
         "source\/aea\/snapshot.d": "0eb64fcee44064e6bfce4063177c300e78d2414d71e73f74f68d2b37a3bf1426",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
-        "source\/aea\/state.d": "aa4168c29aed45c9af4915aaf5e135cc570f8f0f959599c3ca68a503809f1311",
-        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
-        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "source\/aea\/state.d": "f8701b971a4eb4e2b2cefd8e5e66d90aa0fa86a54604758f6286e24e5da902fb",
+        "toolchain\/entrypoint.exports": "719f17e8ce13c7b88413fd51ec64312fb8245b510c33305f122d6e911cc79600",
+        "tools\/aea.d": "018c626e55a59439901e221fe774e26b26dbfdae6ed47d101e88891c00c2a75e",
+        "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
     "toolchain": {

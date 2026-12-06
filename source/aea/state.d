@@ -2,7 +2,7 @@
 /// persistence belong to the enclosing program, not to these pure transitions.
 module aea.state;
 import aea.bytes;
-import aea.slonad : allOf;
+import aea.slonad : allOf, Result, SlonError, ErrKind, match, ok, fail, pipeline, require, updated;
 
 @safe pure nothrow @nogc:
 
@@ -1011,81 +1011,290 @@ package(aea) StateStatus archive(ref Core core, ref Journal journal)
     journal = j;
     return StateStatus.ok;
 }
+
+private struct PauseInput
+{
+    Core state;
+    bool requested;
+}
+
+private struct ConfigurationInput
+{
+    Core state;
+    Policy policy;
+    ulong slot;
+}
+
+private struct CoordinationInput
+{
+    Core state;
+    ulong slot, cash;
+}
+
+private struct ModePatch
+{
+    ulong revision;
+    Mode mode, resumeMode;
+}
+
+private struct ConfigurationPatch
+{
+    ubyte[32] policyHash;
+    ulong reserveFloor, actionCap, windowCap, lastAdmission, mandateEnd, policyEpoch, revision;
+}
+
+private struct WindowValue
+{
+    ulong start, spent;
+}
+
+private struct CoordinationPatch
+{
+    ulong revision, windowStart, windowSpent;
+    Mode mode, resumeMode;
+}
+
+private enum WindowPosition : ubyte
+{
+    current,
+    elapsed,
+}
+
+private enum CashCoverage : ubyte
+{
+    deficient,
+    covered,
+}
+
+private struct CashObservation
+{
+    ulong cash, floor, reserved;
+}
+
+private bool controlStateValid(T)(ref const T input)
+{
+    return validateCore(input.state) == StateStatus.ok;
+}
+
+private bool controlOpen(T)(ref const T input)
+{
+    return input.state.mode != Mode.closed;
+}
+
+private bool controlRevisionAvailable(T)(ref const T input)
+{
+    return input.state.revision != ulong.max;
+}
+
+private void patchedCore(Patch)(ref const Core state, ref const Patch change, ref Result!Core output)
+{
+    Core next;
+    updated(state, change, next);
+    ok(next, output);
+}
+
+/// Compatibility publication is the only write to the caller's Core. All
+/// admission and successor construction happen first over const owned inputs.
+private StateStatus publishCore(ref const Result!Core result, ref Core output)
+{
+    return result.match!((ref const SlonError error) => cast(StateStatus) error.detail,
+            (ref const Core next) { output = next; return StateStatus.ok; });
+}
+
+private bool pauseChangesMode(ref const PauseInput input)
+{
+    return input.requested != (input.state.mode == Mode.paused);
+}
+
+private void modeValue(ref const Core state, Mode mode, Mode resume, ref Result!Core output)
+{
+    const change = ModePatch(state.revision + 1, mode, resume);
+    patchedCore(state, change, output);
+}
+
+private void pauseValue(ref const PauseInput input, ref Result!Core output)
+{
+    switch (input.state.mode)
+    {
+    case Mode.paused:
+        return modeValue(input.state, input.state.resumeMode, input.state.resumeMode, output);
+    case Mode.active:
+    case Mode.conserve:
+    case Mode.hibernate:
+    case Mode.windDown:
+        return modeValue(input.state, Mode.paused, input.state.mode, output);
+    default:
+        return fail(ErrKind.badState, StateStatus.invalid, output);
+    }
+}
+
 /// Administrative authentication is deliberately outside this pure API.
 package(aea) StateStatus setPaused(ref Core core, bool paused)
 {
-    if (validateCore(core) != StateStatus.ok)
-        return StateStatus.invalid;
-    if (core.mode == Mode.closed)
-        return StateStatus.phase;
-    if (paused == (core.mode == Mode.paused))
-        return StateStatus.stale;
-    if (core.revision == ulong.max)
-        return StateStatus.overflow;
-    if (paused)
-    {
-        core.resumeMode = core.mode;
-        core.mode = Mode.paused;
-    }
-    else
-        core.mode = core.resumeMode;
-    ++core.revision;
-    return StateStatus.ok;
+    const input = PauseInput(core, paused);
+    Result!Core result;
+    pipeline!(
+            require!(controlStateValid, StateStatus.invalid),
+            require!(controlOpen, StateStatus.phase),
+            require!(pauseChangesMode, StateStatus.stale),
+            require!(controlRevisionAvailable, StateStatus.overflow),
+            pauseValue
+    )(input, result);
+    return publishCore(result, core);
 }
+
+private bool configurationPolicyValid(ref const ConfigurationInput input)
+{
+    return policyValid(input.policy);
+}
+
+private bool configurationPhase(ref const ConfigurationInput input)
+{
+    return input.state.mode == Mode.paused && input.state.phase == Phase.idle;
+}
+
+private bool configurationMandate(ref const ConfigurationInput input)
+{
+    return input.policy.mandateEnd <= input.state.mandateEnd
+        && input.policy.lastAdmission <= input.state.lastAdmission;
+}
+
+private bool configurationWindow(ref const ConfigurationInput input)
+{
+    return input.policy.windowSlots == input.state.windowSlots
+        && input.policy.windowCap >= input.state.windowSpent;
+}
+
+private bool configurationSlot(ref const ConfigurationInput input)
+{
+    return input.slot <= input.policy.lastAdmission && input.slot >= input.state.windowStart;
+}
+
+private bool configurationEpochAvailable(ref const ConfigurationInput input)
+{
+    return input.state.policyEpoch != ulong.max;
+}
+
+private void configurationValue(ref const ConfigurationInput input, ref Result!Core output)
+{
+    const change = ConfigurationPatch(input.policy.hash, input.policy.reserveFloor,
+            input.policy.actionCap, input.policy.windowCap, input.policy.lastAdmission,
+            input.policy.mandateEnd, input.state.policyEpoch + 1, input.state.revision + 1);
+    patchedCore(input.state, change, output);
+}
+
 /// Configuring a fresh goal cannot extend the mandate or erase spend history.
 /// Active/terminal journal records must be resolved and archived first.
 package(aea) StateStatus configure(ref Core core, ref const Policy policy, ulong slot)
 {
-    if (validateCore(core) != StateStatus.ok || !policyValid(policy))
-        return StateStatus.invalid;
-    if (core.mode != Mode.paused || core.phase != Phase.idle)
-        return StateStatus.phase;
-    if (policy.mandateEnd > core.mandateEnd || policy.lastAdmission > core.lastAdmission)
-        return StateStatus.invalid;
-    if (policy.windowSlots != core.windowSlots || policy.windowCap < core.windowSpent)
-        return StateStatus.invalid;
-    if (slot > policy.lastAdmission || slot < core.windowStart)
-        return StateStatus.invalid;
-    if (core.policyEpoch == ulong.max || core.revision == ulong.max)
-        return StateStatus.overflow;
-    core.policyHash = policy.hash;
-    core.reserveFloor = policy.reserveFloor;
-    core.actionCap = policy.actionCap;
-    core.windowCap = policy.windowCap;
-    core.lastAdmission = policy.lastAdmission;
-    core.mandateEnd = policy.mandateEnd;
-    ++core.policyEpoch;
-    ++core.revision;
-    return StateStatus.ok;
+    const input = ConfigurationInput(core, policy, slot);
+    Result!Core result;
+    pipeline!(
+            require!(controlStateValid, StateStatus.invalid),
+            require!(configurationPolicyValid, StateStatus.invalid),
+            require!(configurationPhase, StateStatus.phase),
+            require!(configurationMandate, StateStatus.invalid),
+            require!(configurationWindow, StateStatus.invalid),
+            require!(configurationSlot, StateStatus.invalid),
+            require!(configurationEpochAvailable, StateStatus.overflow),
+            require!(controlRevisionAvailable, StateStatus.overflow),
+            configurationValue
+    )(input, result);
+    return publishCore(result, core);
+}
+
+private bool cashCoversFloor(ref const CashObservation observation)
+{
+    return observation.cash >= observation.floor;
+}
+
+private bool cashCoversReservation(ref const CashObservation observation)
+{
+    return observation.cash - observation.floor >= observation.reserved;
+}
+
+private CashCoverage cashCoverage(ref const CashObservation observation)
+{
+    return allOf!(cashCoversFloor, cashCoversReservation)(observation)
+        ? CashCoverage.covered : CashCoverage.deficient;
 }
 
 private Mode fundedMode(ref const Core core, ulong cash)
 {
-    if (cash < core.reserveFloor)
+    const observation = CashObservation(cash, core.reserveFloor, core.reserved);
+    final switch (cashCoverage(observation))
+    {
+    case CashCoverage.deficient:
         return Mode.hibernate;
-    if (cash - core.reserveFloor < core.reserved)
-        return Mode.hibernate;
-    return freeCash(core, cash) == 0 ? Mode.conserve : Mode.active;
+    case CashCoverage.covered:
+        return freeCash(core, cash) == 0 ? Mode.conserve : Mode.active;
+    }
 }
 
 private Mode economicMode(ref const Core core, ulong slot, ulong cash)
 {
     const mode = core.mode == Mode.paused ? core.resumeMode : core.mode;
-    if (mode > Mode.closed)
-        return Mode.closed;
-    final switch (mode)
+    switch (mode)
     {
-    case Mode.paused:
-    case Mode.closed:
-        return Mode.closed;
     case Mode.windDown:
         return Mode.windDown;
     case Mode.active:
     case Mode.conserve:
     case Mode.hibernate:
-        if (slot > core.lastAdmission)
-            return Mode.windDown;
-        return fundedMode(core, cash);
+        return slot > core.lastAdmission ? Mode.windDown : fundedMode(core, cash);
+    default:
+        return Mode.closed;
+    }
+}
+
+private bool coordinationSlot(ref const CoordinationInput input)
+{
+    return input.slot >= input.state.windowStart;
+}
+
+private WindowPosition windowPosition(ref const CoordinationInput input)
+{
+    const elapsed = input.slot - input.state.windowStart;
+    return elapsed >= input.state.windowSlots ? WindowPosition.elapsed : WindowPosition.current;
+}
+
+private void windowValue(ref const CoordinationInput input, ref WindowValue output)
+{
+    final switch (windowPosition(input))
+    {
+    case WindowPosition.current:
+        output = WindowValue(input.state.windowStart, input.state.windowSpent);
+        return;
+    case WindowPosition.elapsed:
+        const elapsed = input.slot - input.state.windowStart;
+        output = WindowValue(input.slot - elapsed % input.state.windowSlots, 0);
+        return;
+    }
+}
+
+private void coordinatedModes(ref const CoordinationInput input, ref const WindowValue window,
+        Mode mode, Mode resume, ref Result!Core output)
+{
+    const change = CoordinationPatch(input.state.revision + 1, window.start, window.spent, mode, resume);
+    patchedCore(input.state, change, output);
+}
+
+private void coordinationValue(ref const CoordinationInput input, ref Result!Core output)
+{
+    WindowValue window;
+    windowValue(input, window);
+    const economic = economicMode(input.state, input.slot, input.cash);
+    switch (input.state.mode)
+    {
+    case Mode.paused:
+        return coordinatedModes(input, window, Mode.paused, economic, output);
+    case Mode.active:
+    case Mode.conserve:
+    case Mode.hibernate:
+    case Mode.windDown:
+        return coordinatedModes(input, window, economic, input.state.resumeMode, output);
+    default:
+        return fail(ErrKind.badState, StateStatus.invalid, output);
     }
 }
 
@@ -1093,22 +1302,14 @@ private Mode economicMode(ref const Core core, ulong slot, ulong cash)
 /// Crossing last admission is irreversible wind-down; deposits cannot extend it.
 package(aea) StateStatus coordinate(ref Core core, ulong slot, ulong observedCash)
 {
-    if (validateCore(core) != StateStatus.ok)
-        return StateStatus.invalid;
-    if (core.mode == Mode.closed)
-        return StateStatus.phase;
-    Core c = core;
-    auto status = rollWindow(c, slot);
-    if (status != StateStatus.ok)
-        return status;
-    const economic = economicMode(c, slot, observedCash);
-    if (c.mode == Mode.paused)
-        c.resumeMode = economic;
-    else
-        c.mode = economic;
-    if (c.revision == ulong.max)
-        return StateStatus.overflow;
-    ++c.revision;
-    core = c;
-    return StateStatus.ok;
+    const input = CoordinationInput(core, slot, observedCash);
+    Result!Core result;
+    pipeline!(
+            require!(controlStateValid, StateStatus.invalid),
+            require!(controlOpen, StateStatus.phase),
+            require!(coordinationSlot, StateStatus.stale),
+            require!(controlRevisionAvailable, StateStatus.overflow),
+            coordinationValue
+    )(input, result);
+    return publishCore(result, core);
 }

@@ -277,10 +277,11 @@ void buildSbf(Tools t)
         enforce(readLE(bytes, 18, 2) == 247, "unpatched BPF object required");
         writeLE(bytes, 18, 263, 2);
         write(obj, bytes);
-        run([
-            t.linker, "-z", "notext", "-T", "vendor/slonana/sbf.ld", "--shared", "--Bsymbolic",
-            "--entry=entrypoint", obj, "-o", artifact
-        ]);
+        const string[] linkerFlags = [
+            "-z", "notext", "-T", "vendor/slonana/sbf.ld", "--shared", "--Bsymbolic",
+            "--entry=entrypoint", "--version-script=toolchain/entrypoint.exports", "--gc-sections"
+        ];
+        run([t.linker] ~ linkerFlags ~ [obj, "-o", artifact]);
         auto image = inspectElf(cast(ubyte[]) read(artifact), artifactImports(name));
         string[] sources = initialSources(name);
         if (name == "cpi")
@@ -376,7 +377,8 @@ void buildSbf(Tools t)
         if (sources.canFind("source/aea/snapshot.d") || sources.canFind("source/aea/oracle_request.d"))
             sources ~= "source/aea/oracle_keys.d";
         sources ~= [
-            source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
+            source, "vendor/slonana/sbf.ld", "toolchain/entrypoint.exports",
+            "tools/aea.d", "tools/host/elf.d"
         ];
         auto report = jsonObject();
         report["profile"] = name == "cpi" ? "C ABI probe; no custody or live-runtime attestation"
@@ -404,6 +406,7 @@ void buildSbf(Tools t)
                 "synthetic account context, no public admission or funding";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
+        report["linkerFlags"] = JSONValue(linkerFlags);
         report["sourceDigests"] = digests(sources);
         report["artifactSha256"] = digest(image.bytes);
         report["inspection"] = inspection(image);

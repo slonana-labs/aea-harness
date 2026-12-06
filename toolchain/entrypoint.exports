@@ -1,0 +1,7 @@
+/* The SBF loader enters through entrypoint; D implementation symbols are local.
+ * Localizing them lets --gc-sections discard unreachable function sections.
+ */
+{
+    global: entrypoint;
+    local: *;
+};

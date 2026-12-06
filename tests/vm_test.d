@@ -32,6 +32,55 @@ ulong run(ubyte[] code)
     return execute(i, [], false, 0).status;
 }
 
+void exportChecks(ref const ElfImage image)
+{
+    size_t entryOffset, importOffset, nullOffset, textIndex;
+    foreach (n, s; image.sections)
+    {
+        if (s.name == ".text")
+            textIndex = n;
+        if (s.type != 11)
+            continue;
+        nullOffset = s.offset;
+        const strings = image.data(image.sections[s.link]);
+        foreach (p; 0 .. s.size / 24)
+        {
+            const at = s.offset + p * 24;
+            const name = cString(strings, cast(size_t) readLE(image.bytes, at, 4));
+            if (name == "entrypoint")
+                entryOffset = at;
+            if (name == "sol_set_return_data")
+                importOffset = at;
+        }
+    }
+    assert(entryOffset != 0 && importOffset != 0 && nullOffset != 0 && textIndex != 0);
+    // Export visibility, binding, section, address and extent are all part of
+    // the artifact profile. A valid header cannot excuse a different symbol.
+    foreach (mutation; [
+            [4UL, 0x11UL, 1UL], [4UL, 0x22UL, 1UL], [5UL, 2UL, 1UL],
+            [6UL, 0UL, 2UL], [6UL, 0xfff1UL, 2UL],
+            [8UL, readLE(image.bytes, 24, 8) + 8, 8UL],
+            [16UL, 0UL, 8UL], [16UL, ulong.max, 8UL]
+        ])
+    {
+        auto bad = image.bytes.dup;
+        writeLE(bad, entryOffset + cast(size_t) mutation[0], mutation[1], cast(size_t) mutation[2]);
+        assertThrown!Exception(inspectElf(bad));
+    }
+    auto bad = image.bytes.dup;
+    writeLE(bad, 24, readLE(bad, 24, 8) + 8, 8);
+    assertThrown!Exception(inspectElf(bad));
+    // Preserve the real import and use the unused null slot for a second
+    // defined export, so import-set rejection cannot hide an export-check bug.
+    bad = image.bytes.dup;
+    bad[nullOffset .. nullOffset + 24] = bad[importOffset .. importOffset + 24];
+    writeLE(bad, nullOffset + 6, textIndex, 2);
+    assertThrown!Exception(inspectElf(bad));
+    bad = image.bytes.dup;
+    bad[nullOffset .. nullOffset + 24] = bad[entryOffset .. entryOffset + 24];
+    assertThrown!Exception(inspectElf(bad));
+}
+
 int main()
 {
     // Signed and unsigned branches must disagree at the sign boundary. Check
@@ -101,6 +150,7 @@ int main()
     writeLE(bad, 18, 247, 2);
     assertThrown!Exception(inspectElf(bad));
     auto image = inspectElf(bytes);
+    exportChecks(image);
     bad = bytes.dup;
     foreach (s; image.sections)
         if (s.name == ".dynstr")

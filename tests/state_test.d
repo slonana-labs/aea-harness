@@ -174,7 +174,7 @@ private size_t codecChecks()
 
 int main()
 {
-    size_t cases = codecChecks() + recoveryChecks();
+    size_t cases = codecChecks() + recoveryChecks() + controlTransitionChecks();
     auto c = initial();
     auto j = empty(c);
     auto intent = intention(c);
@@ -470,6 +470,187 @@ private size_t configurationChecks(ref Core c)
         cases++;
     }
     return cases;
+}
+
+private size_t pauseTransitionChecks()
+{
+    size_t cases;
+    foreach (mode; 0 .. 6)
+        foreach (requested; [false, true])
+        {
+            auto current = initial();
+            current.mode = cast(Mode) mode;
+            const before = current;
+            Core expected = before;
+            StateStatus status = StateStatus.ok;
+            if (mode == Mode.closed)
+                status = StateStatus.phase;
+            else if (requested == (mode == Mode.paused))
+                status = StateStatus.stale;
+            else
+            {
+                expected.revision = 2;
+                expected.mode = requested ? Mode.paused : before.resumeMode;
+                expected.resumeMode = requested ? before.mode : before.resumeMode;
+            }
+            assert(setPaused(current, requested) == status && current == expected,
+                    "pause/resume preserves the complete successor or the complete rejected input");
+            ++cases;
+        }
+    return cases;
+}
+
+private Mode expectedCoordinationMode(ref const Core state, ulong slot, ulong cash)
+{
+    const effective = state.mode == Mode.paused ? state.resumeMode : state.mode;
+    if (effective == Mode.windDown || slot > state.lastAdmission)
+        return Mode.windDown;
+    // Fixtures use small floor/reservation values, so this independent sum is exact.
+    const required = state.reserveFloor + state.reserved;
+    if (cash < required)
+        return Mode.hibernate;
+    return cash == required ? Mode.conserve : Mode.active;
+}
+
+private size_t coordinationMatrix(ref const Core original)
+{
+    size_t cases;
+    foreach (slot; [99UL, 100UL, 119UL, 120UL, 139UL, 140UL, 1000UL, 1001UL, ulong.max])
+        foreach (cash; [0UL, 99UL, 100UL, 149UL, 150UL, 151UL, ulong.max])
+        {
+            Core current = original;
+            Core expected = original;
+            const status = slot < original.windowStart ? StateStatus.stale : StateStatus.ok;
+            if (status == StateStatus.ok)
+            {
+                const periods = (slot - original.windowStart) / original.windowSlots;
+                expected.windowStart = original.windowStart + periods * original.windowSlots;
+                expected.windowSpent = periods == 0 ? original.windowSpent : 0;
+                expected.revision = original.revision + 1;
+                const economic = expectedCoordinationMode(original, slot, cash);
+                if (original.mode == Mode.paused)
+                    expected.resumeMode = economic;
+                else
+                    expected.mode = economic;
+            }
+            assert(coordinate(current, slot, cash) == status && current == expected,
+                    "coordination matches the independent mode/window ledger and preserves all other fields");
+            ++cases;
+        }
+    return cases;
+}
+
+private size_t coordinationChecks()
+{
+    size_t cases;
+    foreach (reserved; [false, true])
+        foreach (paused; [false, true])
+            foreach (mode; 1 .. 5)
+            {
+                auto original = initial();
+                original.mode = paused ? Mode.paused : cast(Mode) mode;
+                original.resumeMode = cast(Mode) mode;
+                original.windowSpent = 20;
+                original.totalSpent = 20;
+                if (reserved)
+                {
+                    original.phase = Phase.prepared;
+                    original.activeSequence = 1;
+                    original.nextSequence = 2;
+                    original.receiptSlots = 15;
+                    original.reserved = 50;
+                }
+                assert(validateCore(original) == StateStatus.ok);
+                cases += coordinationMatrix(original);
+            }
+    return cases;
+}
+
+private Policy controlPolicy()
+{
+    Policy policy;
+    policy.hash[] = 12;
+    policy.reserveFloor = 110;
+    policy.actionCap = 60;
+    policy.windowCap = 100;
+    policy.windowSlots = 20;
+    policy.lastAdmission = 900;
+    policy.mandateEnd = 1000;
+    return policy;
+}
+
+private size_t controlFailureOrderChecks()
+{
+    size_t cases;
+    auto original = initial();
+    original.revision = ulong.max;
+    foreach (paused; [false, true])
+    {
+        auto current = original;
+        const expected = paused ? StateStatus.stale : StateStatus.overflow;
+        assert(setPaused(current, paused) == expected && current == original,
+                "pause staleness precedes revision exhaustion");
+        ++cases;
+    }
+    foreach (slot; [99UL, 100UL])
+    {
+        auto current = original;
+        const expected = slot == 99 ? StateStatus.stale : StateStatus.overflow;
+        assert(coordinate(current, slot, 0) == expected && current == original,
+                "coordination rejects a stale slot before revision exhaustion");
+        ++cases;
+    }
+    original.mode = Mode.closed;
+    auto current = original;
+    assert(setPaused(current, false) == StateStatus.phase && current == original);
+    assert(coordinate(current, 99, 0) == StateStatus.phase && current == original);
+    cases += 2;
+    original.mode = Mode.paused;
+    original.windowSlots = 0;
+    current = original;
+    assert(coordinate(current, 99, 0) == StateStatus.invalid && current == original,
+            "invalid window geometry rejects before arithmetic or revision checks");
+    ++cases;
+    original = initial();
+    original.policyEpoch = ulong.max;
+    original.revision = ulong.max;
+    auto policy = controlPolicy();
+    current = original;
+    assert(configure(current, policy, 500) == StateStatus.overflow && current == original);
+    ++cases;
+    policy.windowCap = 1;
+    current = original;
+    assert(configure(current, policy, 500) == StateStatus.invalid && current == original,
+            "invalid policy precedes exhausted counters");
+    ++cases;
+    policy = controlPolicy();
+    original.mode = Mode.active;
+    current = original;
+    assert(configure(current, policy, 500) == StateStatus.phase && current == original,
+            "configuration phase precedes exhausted counters");
+    ++cases;
+    original = initial();
+    original.totalEarned = 77;
+    original.totalSpent = 20;
+    original.windowSpent = 20;
+    Core expected = original;
+    expected.policyHash = policy.hash;
+    expected.reserveFloor = 110;
+    expected.actionCap = 60;
+    expected.windowCap = 100;
+    expected.lastAdmission = 900;
+    expected.mandateEnd = 1000;
+    expected.policyEpoch = 2;
+    expected.revision = 2;
+    current = original;
+    assert(configure(current, policy, 500) == StateStatus.ok && current == expected,
+            "configuration patches only original authorized policy fields and counters");
+    return cases + 1;
+}
+
+private size_t controlTransitionChecks()
+{
+    return pauseTransitionChecks() + coordinationChecks() + controlFailureOrderChecks();
 }
 
 private void expiredPair(ref Core core, ref Journal journal)

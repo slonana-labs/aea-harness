@@ -1,8 +1,8 @@
 {
-    "artifactSha256": "878529bc8e5c1ca49b7d85560f92cfb264cdb6c588c4107bd1a5d7c4c054bccc",
+    "artifactSha256": "a3955deda91538b451151a372975e9a52b3a459311d2ac44640a2f3947908526",
     "candidateCapacity": 8,
     "capabilityAdmissionImplemented": false,
-    "capturedAt": "2026-12-06T16:43:04.412838Z",
+    "capturedAt": "2026-12-06T16:58:19.6349902Z",
     "clockAndPdaAbiHooks": true,
     "durableCursorImplemented": true,
     "fullPostimagesChecked": true,
@@ -12,12 +12,12 @@
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/discovery_test.d": "7c6e31af1e9fb1a4283fb8f84b5dd4cd5579632c334ab828e0b61a670329aed8",
-        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
+        "tools\/aea.d": "018c626e55a59439901e221fe774e26b26dbfdae6ed47d101e88891c00c2a75e",
         "tools\/host\/creation_checks.d": "0e9518123c250fae945e02e15131a8e3d4aa42c571e03d93bb5b005e563dfe07",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/discovery_checks.d": "25125a6117a97dcf185105e82c578840ac6f2328f709cafdeaba8d2b59565c31",
         "tools\/host\/discovery_fixtures.d": "d29d19d2e05b6fcc28879b898d544d2860583728e71f535ed96b7ae6d3198280",
-        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
         "tools\/host\/mcp_fixtures.d": "20e8ba4bc9e9e2b5aa35fbc0117b7ff723039163380e4d5799870c9c1cf70ccf",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"

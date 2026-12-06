@@ -192,6 +192,35 @@ independent genesis/network proof. Clients must bind their transaction to the
 intended network. The immutable deployed code must fix this verifier and schema;
 new versions require separate identities, without changing active obligations.
 
+## Immutable kernel admission
+
+The funded-offer interpreter must authenticate its own execution identity before
+accepting custody. For the upgradeable loader, require the runtime invocation ID
+to equal the supplied executable program key, an exact loader-owned `Program`
+record linking to the supplied loader-owned `ProgramData`, and an authority option
+of `None`. An all-zero authority key with a present option is insufficient. Both
+code accounts must be distinct and readonly; unused authority bytes do not need
+to be zero. A conservative admission rule requires the actual Clock slot to be
+strictly later than the recorded deployment/upgrade slot.
+
+This proves the narrow custody property under the runtime's loader rules. It does
+not identify a reviewed release: deployment readback must separately compare the
+complete deployed artifact with its build receipt. Hashing an unconstrained copy
+of the executing program adds no proof that its authority is absent. External
+tool admission continues to require the existing full executable commitments.
+
+The current frame decoder and CPI layout refresh reject account data above
+1 MiB. ProgramData includes allocated capacity, which may exceed the ELF length;
+the compact obligation probe already exceeds that limit under double allocation.
+A production kernel must fit within a deliberately chosen allocation or implement
+a separate trusted bounds policy for its own ProgramData role. That policy must
+bound the entire serialized span and total envelope, preserve ordinary-account
+limits, authenticate the exceptional role before effects, and survive
+`captureLayout`/`refreshFrame` consistently. It must not truncate data or accept a
+caller-selected size exemption. Reading only authenticated loader metadata avoids
+scanning the code, but does not remove account-loading costs. This larger profile
+and its runtime immutability proof are not implemented.
+
 ## Evidence and remaining gates
 
 The corpus includes maximum eight-record jobs, exact complete retained output,

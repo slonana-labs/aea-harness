@@ -245,7 +245,7 @@ loss of scheduling and `ExternalWakeRequired` still need their dedicated state.
 
 ## Evidence and remaining integration
 
-The [native tests](../tests/state_test.d) cover 32,491 cases: independently assembled
+The [native tests](../tests/state_test.d) cover 33,522 cases: independently assembled
 wire vectors, truncations and reserved bytes, rejection without writes, restart
 between phases, replay, deadline boundaries, owner pause, resource recovery,
 receipt exhaustion, counter overflow, all byte-valued mode/phase/outcome tags and
@@ -264,7 +264,7 @@ steps. The late-cost branch verifies paused cleanup, serialized reload and
 archival without losing the expense or changing earnings. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 35,987 instructions in the D test interpreter, not chain CU.
+The observed maximum is 36,883 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

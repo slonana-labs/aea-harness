@@ -11,10 +11,7 @@ import std.exception : enforce;
 import std.file : read;
 import std.json : JSONValue, parseJSON;
 
-enum string[] oracleIntentImports = [
-    "sol_sha256", "sol_set_return_data",
-    "sol_invoke_signed_c", "sol_create_program_address"
-];
+enum string[] oracleIntentImports = ["sol_sha256", "sol_set_return_data"];
 
 JSONValue oracleIntentChecks()
 {
