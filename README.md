@@ -22,6 +22,11 @@ costs and deadlines, with hash verification after serialized reload. Their
 load, preserved on expiry and archived before journal reuse. Public action
 admission and execution remain pending.
 
+[Registry discovery](docs/REGISTRY.md) reads bounded index batches and binds
+listings to exact programs, with captured network accounts in its regression
+corpus. Listing authority is kept separate from executable trust. Durable scan
+state and authenticated capability admission are still pending.
+
 ```sh
 make format           # apply the pinned D formatter and run lint
 make check            # formatting, lint, native D tests, SBF build and execution

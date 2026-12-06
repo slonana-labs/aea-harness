@@ -10,6 +10,7 @@ import host.state_checks;
 import host.persistence_checks;
 import host.creation_checks;
 import host.snapshot_checks;
+import host.registry_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -151,7 +152,7 @@ JSONValue inspection(ref ElfImage image)
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
-    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness", "snapshot"])
+    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry"])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
         const source = name == "harness" ? "programs/harness.d" : "probes/" ~ name ~ "_entry.d";
@@ -206,6 +207,12 @@ void buildSbf(Tools t)
             "source/aea/handler.d", "source/aea/hashing.d", "source/aea/snapshot.d",
             "source/aea/snapshot_hash.d", "source/aea/action_record.d", "source/aea/action_layout.d"
         ];
+        if (name == "registry")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/state.d", "source/aea/slonad.d", "source/aea/registry.d",
+            "source/aea/registry_input.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -245,7 +252,9 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation", "snapshot"
+        "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
+        "snapshot",
+        "registry"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -311,6 +320,16 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/snapshot-execution.json", snapshot);
     writeln(toJSON(snapshot, true));
+    auto registry = registryChecks();
+    registry["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    registry["artifactSha256"] = fileDigest("build/sbf/registry_entry.so");
+    registry["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/registry_checks.d",
+        "tools/host/registry_fixtures.d", "tests/registry_test.d", "docs/research/registry-live.json",
+        "tools/host/style.d", "tests/style_test.d"
+    ]);
+    save("build/sbf/registry-execution.json", registry);
+    writeln(toJSON(registry, true));
 }
 
 JSONValue runCorpus(string name)

@@ -1,0 +1,25 @@
+{
+    "artifactSha256": "3a3dc2761969813db6734f68712198d42d18280582ab0840755baf6a150c57d4",
+    "capturedAt": "2026-12-06T05:05:39.5028948Z",
+    "durableCursorImplemented": false,
+    "executableControlProven": false,
+    "inputReadOnly": true,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 14123,
+    "runs": 1746,
+    "sourceDigests": {
+        "docs\/research\/registry-live.json": "7f16eb85bdb4dc77587827b982560bdd4577fc321fa3e63bd3857a7059d259dd",
+        "tests\/registry_test.d": "7f9cbc96cfade17ba39cf73afe26ae3967e0b1b0768d1636be05d2d85753de89",
+        "tests\/style_test.d": "7cbb121986d57568db949f2bf9d050e079e163ecc4cf330a143ca786a527c637",
+        "tools\/aea.d": "be9f47af895e253972026520dde5f86559931e5b782d20f5a64ea8dc36ca8cf9",
+        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
+        "tools\/host\/registry_checks.d": "96cf2c8ae79adb4769abf33f002d1720a983bbcf90ff372ed016cb3cff69ce45",
+        "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
+        "tools\/host\/style.d": "40655c1b3b1e696e3ccccbd279c0af8e3cb1b4885f1a47ff701988d632a1eaec",
+        "tools\/host\/vm.d": "b02c19bf7eea846cd13b682317ee89d6651df75733448e73aab3db06e9eeecee"
+    },
+    "stackFill": [
+        0,
+        165
+    ]
+}

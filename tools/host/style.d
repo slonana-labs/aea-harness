@@ -7,7 +7,7 @@ import std.file : SpanMode, dirEntries, exists, readText, write;
 import std.path : buildPath;
 import std.process : environment, execute;
 import std.stdio : writeln;
-import std.string : endsWith, split, strip;
+import std.string : endsWith, split, strip, startsWith;
 
 private string findTool(string variable, string name, string packageName)
 {
@@ -51,6 +51,10 @@ void checkStyle(bool fix)
     {
         const formatted = execute([formatter, file]);
         enforce(formatted.status == 0, "dfmt failed for " ~ file ~ ": " ~ formatted.output);
+        // dfmt 0.15.2 can emit parser diagnostics with status zero. execute
+        // combines stderr/stdout; never replace source with diagnostic text.
+        enforce(!formatted.output.startsWith(file ~ "("),
+                "dfmt parse failure for " ~ file ~ ": " ~ formatted.output);
         if (formatted.output == readText(file))
             continue;
         if (fix)

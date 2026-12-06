@@ -394,6 +394,12 @@ by executable identity. Registry timestamps are client claims, not an execution
 clock. Page cursors are monotone with bounded rescans and an explicit coverage
 metric; the agent MUST NOT claim exhaustive discovery from a single shared page.
 
+The implemented [bounded reader](REGISTRY.md) preserves these provenance
+distinctions and returns at most eight positions per scan. Its const-input cursor
+transition is tested against synthetic and captured accounts. Durable cursor
+storage, admitted page selection, cross-batch deduplication and executable trust
+remain separate requirements before public action preparation.
+
 ## 7. Inference contract
 
 An `OracleProfile` binds endpoint URL, request format, response path/format,

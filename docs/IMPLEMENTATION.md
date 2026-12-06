@@ -24,6 +24,7 @@ work. No program from this repository is deployed.
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Capability admission, execution and actual-bank proof pending |
+| [Registry discovery](REGISTRY.md) | Bounded pure scans, cursor/page binding, active listing provenance, explicit holes/duplicates and replay of captured account bytes | Read-only probe; durable cursor, global coverage, executable control and admission pending |
 | [Slonad handler and algebra](DEVELOPMENT.md) | Const-input handlers, exhaustive variant matching, total errors and bounded ordered effect composition | Effects interpreted only by the supported account boundary; external execution pending |
 | [Account interpreter](PERSISTENCE.md) | Exact account roles, administrative signer, observed cash/clock, revision checks, staged writes and hash-linked receipt history | Paid execution and actual bank verification pending |
 | [Funded creation](CREATION.md) | Canonical PDA checks, dynamic rent rate, capped prefunding-aware transfers, System allocation/assignment and paused initialization | ABI test doubles and independent CLI address vectors; actual bank/controller proof pending |
@@ -91,7 +92,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 52 D files pass pinned dfmt and D-Scanner checks |
+| Formatting and lint | All 59 D files pass pinned dfmt and D-Scanner checks; malformed-source regression rejects without overwriting input |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -102,6 +103,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Account persistence native tests | 323 cases covering authority, revisions, unsupported maintenance commands, full-record retention, rehashed corrupt history, cumulative accounting and failed syscalls without writes |
 | Pure creation tests | 293 checks covering prefunding, debit caps, payer remainders, rent arithmetic and reset rejection |
 | Snapshot native tests | 5,905 checks covering canonical encoding, truncation, full-record byte corruption, output overlap, hash failure, mutable backing bounds and terminal retention |
+| Registry native tests | 873 envelope cases plus cleared-output checks, including captured shared-index/listing accounts |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
 | Protocol SBF execution | 486 runs: 243 cases with both stack-fill patterns |
 | CPI SBF execution | 32 runs with both stack-fill patterns; exact C structures and postimages against syscall test doubles |
@@ -109,6 +111,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Account-backed harness SBF execution | 646 maintenance runs against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
 | Creation SBF execution | 136 runs covering wallet/controller origins, prefunding, CPI failure at each step, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
+| Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,123 VM instructions |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
@@ -133,6 +136,8 @@ artifact with rent/PDA/System ABI hooks and [independent CLI vectors](research/c
 [Snapshot build](research/snapshot-build.json) and [snapshot execution](research/snapshot-execution.json)
 cover the full-record probe. Its scratch storage is a test output buffer, not an
 authenticated bank account or public Prepare/Execute endpoint.
+[Registry build](research/registry-build.json) and [registry execution](research/registry-execution.json)
+cover the read-only discovery boundary, including source-bound RPC captures.
 Rerun after source or toolchain changes.
 
 The [reference archive](../tests/fixtures/README.md) preserves the exact expected

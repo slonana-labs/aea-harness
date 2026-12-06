@@ -1,0 +1,36 @@
+{
+  "inspectedAt": "2026-12-06",
+  "repository": "https://github.com/slonana-labs/slonana.cpp",
+  "checkoutCommit": "5562a3ed3bf7a9f7c6137f7b984af5ed83d7d70a",
+  "filesCleanAtInspection": true,
+  "files": [
+    {
+      "path": "examples/d-contracts/aea_registry.d",
+      "lastChangeCommit": "79a9365b56609479010c002b90cc2a131bd5ccb5",
+      "sha256": "bab3c4e33783dac6f25f51b31f4b62ad129b6e468792dea9cc58e13ff4499bd0",
+      "observations": [
+        "ProgramEntry is 256 bytes with aligned timestamps at 72 and 80; URI capacity 128; listing authority at 218.",
+        "RegisterProgram binds the signer to listing authority, without checking advertised executable control.",
+        "Index positions begin at 4; count is LE16 at 2; registration appends without deduplication.",
+        "Deregister clears initialization but does not remove index positions.",
+        "Update does not clear unused URI bytes or native layout padding."
+      ]
+    },
+    {
+      "path": "include/tools/cli/aea_registry_client.h",
+      "lastChangeCommit": "3d77b408d3b433acf3a0ce531cc773ca3249b665",
+      "sha256": "d5de40d23da2c7b075910bc7670277f1d7bea1e95183e0b27689c1219698e489",
+      "observations": [
+        "Shared index authority is FNDN7LLoic88xg4ZBenkmK3UpdsPVN8h53GjEsjFtdC7.",
+        "Index addresses use System create_with_seed with aea_reg_index_ followed by decimal page number, not a PDA bump.",
+        "The CLI chooses 8192-byte index allocations, holding 255 IDs. Other registrants can maintain other pages."
+      ]
+    }
+  ],
+  "publicDocumentation": "https://slonana.com/docs/aea",
+  "limitations": [
+    "Source inspection does not prove deployed bytecode equivalence.",
+    "Registry ownership and listing authority do not prove executable control or safe semantics.",
+    "RPC captures are separate observations, not an atomic snapshot or actual harness bank execution."
+  ]
+}

@@ -76,6 +76,12 @@ records, rejecting mismatched revisions or duplicate sequences. A pure plan alon
 does not establish atomicity: that property depends on runtime rollback and the
 interpreter's complete account and postcondition checks.
 
+The [registry scanner](REGISTRY.md) is another pure mapping: const cursor and
+account observation to `Result!RegistryBatch`. Its returned cursor describes
+proposed progress and grants no persistent authority. The boundary supplies exact
+runtime account identities; a future interpreter must persist that result before
+claiming durable discovery progress.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller
@@ -146,6 +152,9 @@ LF endings and a 100-column formatting target. The [D-Scanner configuration](../
 sets a 120-column hard limit. All files under `source`, `probes`, `tests` and
 `programs` and `tools` participate. `make lint` checks without editing; `make format` applies
 formatting and then runs lint. `make check` requires both before testing.
+The wrapper also rejects dfmt's filename-prefixed parser diagnostics when that
+tool returns status zero. A subprocess regression verifies that malformed source
+is reported and remains byte-for-byte unchanged.
 
 Two noisy lint heuristics are disabled explicitly: undocumented declarations
 (field contracts are documented with their schemas) and could-be-immutable
