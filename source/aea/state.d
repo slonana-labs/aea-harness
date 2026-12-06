@@ -2,6 +2,7 @@
 /// persistence belong to the enclosing program, not to these pure transitions.
 module aea.state;
 import aea.bytes;
+import aea.slonad : allOf;
 
 @safe pure nothrow @nogc:
 
@@ -130,11 +131,27 @@ private bool add(ulong a, ulong b, ref ulong outValue)
 
 private bool policyValid(ref const Policy p)
 {
-    if (allZero(p.hash[]) || p.windowSlots == 0)
-        return false;
-    if (p.actionCap > p.windowCap)
-        return false;
-    return p.lastAdmission <= p.mandateEnd && p.mandateEnd != 0;
+    return allOf!(policyIdentified, policyWindowPresent, policyCapsOrdered, policyMandateOrdered)(p);
+}
+
+private bool policyIdentified(ref const Policy policy)
+{
+    return !allZero(policy.hash[]);
+}
+
+private bool policyWindowPresent(ref const Policy policy)
+{
+    return policy.windowSlots != 0;
+}
+
+private bool policyCapsOrdered(ref const Policy policy)
+{
+    return policy.actionCap <= policy.windowCap;
+}
+
+private bool policyMandateOrdered(ref const Policy policy)
+{
+    return policy.lastAdmission <= policy.mandateEnd && policy.mandateEnd != 0;
 }
 
 private void policyOf(ref const Core c, ref Policy p)
@@ -143,43 +160,72 @@ private void policyOf(ref const Core c, ref Policy p)
             c.mandateEnd);
 }
 
+private bool coreIdentity(string name)(ref const Core core)
+{
+    return !allZero(__traits(getMember, core, name)[]);
+}
+
 private bool validCoreIdentities(ref const Core core)
 {
-    static foreach (name; ["agent", "admin", "treasury", "journal", "receipts"])
-    {
-        if (allZero(__traits(getMember, core, name)[]))
-            return false;
-    }
-    return true;
+    return allOf!(coreIdentity!"agent", coreIdentity!"admin", coreIdentity!"treasury",
+            coreIdentity!"journal", coreIdentity!"receipts")(core);
+}
+
+private bool coreRevisionsPresent(ref const Core core)
+{
+    return core.revision != 0 && core.policyEpoch != 0;
+}
+
+private bool coreSequencesOrdered(ref const Core core)
+{
+    return core.nextSequence != 0 && core.archivedSequence < core.nextSequence;
+}
+
+private bool coreReceiptsBounded(ref const Core core)
+{
+    return core.receiptSlots <= 16;
 }
 
 private bool validCoreCounters(ref const Core core)
 {
-    if (core.revision == 0 || core.policyEpoch == 0)
-        return false;
-    if (core.nextSequence == 0 || core.archivedSequence >= core.nextSequence)
-        return false;
-    return core.receiptSlots <= 16;
+    return allOf!(coreRevisionsPresent, coreSequencesOrdered, coreReceiptsBounded)(core);
+}
+
+private bool corePolicyValid(ref const Core core)
+{
+    const policy = Policy(core.policyHash, core.reserveFloor, core.actionCap,
+            core.windowCap, core.windowSlots, core.lastAdmission, core.mandateEnd);
+    return policyValid(policy);
+}
+
+private bool coreWindowCovered(ref const Core core)
+{
+    return core.windowSpent <= core.windowCap;
+}
+
+private bool coreSpendingReconciled(ref const Core core)
+{
+    return core.windowSpent <= core.totalSpent;
 }
 
 private bool validCoreBudget(ref const Core core)
 {
-    Policy policy;
-    policyOf(core, policy);
-    if (!policyValid(policy))
-        return false;
-    if (core.windowSpent > core.windowCap)
-        return false;
-    return core.windowSpent <= core.totalSpent;
+    return allOf!(corePolicyValid, coreWindowCovered, coreSpendingReconciled)(core);
 }
 
-private bool validCoreMode(ref const Core core)
+private bool coreTagsKnown(ref const Core core)
 {
-    if (core.mode > Mode.closed || core.phase > Phase.terminal)
-        return false;
-    if (core.resumeMode == Mode.paused || core.resumeMode >= Mode.closed)
-        return false;
-    final switch (core.mode)
+    return core.mode <= Mode.closed && core.phase <= Phase.terminal;
+}
+
+private bool coreResumeAllowed(ref const Core core)
+{
+    return core.resumeMode > Mode.paused && core.resumeMode < Mode.closed;
+}
+
+private bool coreModeShape(ref const Core core)
+{
+    switch (core.mode)
     {
     case Mode.closed:
         return core.phase == Phase.idle;
@@ -189,198 +235,312 @@ private bool validCoreMode(ref const Core core)
     case Mode.hibernate:
     case Mode.windDown:
         return true;
+    default:
+        return false;
     }
 }
 
-private StateStatus validateCorePhase(ref const Core core)
+private bool validCoreMode(ref const Core core)
 {
-    if (core.phase > Phase.terminal)
-        return StateStatus.invalid;
-    // Counter validation establishes both arithmetic bounds before this match.
-    const nextAfterArchive = core.archivedSequence + 1;
-    final switch (core.phase)
+    return allOf!(coreTagsKnown, coreResumeAllowed, coreModeShape)(core);
+}
+
+private bool coreUnreserved(ref const Core core)
+{
+    return core.reserved == 0 && core.activeSequence == 0;
+}
+
+private bool coreNextAfterArchive(ref const Core core)
+{
+    return core.nextSequence == core.archivedSequence + 1;
+}
+
+private bool coreActiveSlot(ref const Core core)
+{
+    return core.activeSequence != 0 && core.receiptSlots < 16;
+}
+
+private bool coreActiveIsLatest(ref const Core core)
+{
+    return core.activeSequence == core.nextSequence - 1;
+}
+
+private bool coreActiveAfterArchive(ref const Core core)
+{
+    return core.activeSequence == core.archivedSequence + 1;
+}
+
+private bool validCorePhase(ref const Core core)
+{
+    // Earlier counter predicates establish both arithmetic bounds.
+    switch (core.phase)
     {
     case Phase.idle:
-        if (core.reserved != 0 || core.activeSequence != 0)
-            return StateStatus.invalid;
-        return core.nextSequence == nextAfterArchive ? StateStatus.ok : StateStatus.invalid;
+        return allOf!(coreUnreserved, coreNextAfterArchive)(core);
     case Phase.prepared:
     case Phase.terminal:
-        if (core.activeSequence == 0 || core.receiptSlots == 16)
-            return StateStatus.invalid;
-        if (core.activeSequence != core.nextSequence - 1)
-            return StateStatus.invalid;
-        return core.activeSequence == nextAfterArchive ? StateStatus.ok : StateStatus.invalid;
+        return allOf!(coreActiveSlot, coreActiveIsLatest, coreActiveAfterArchive)(core);
+    default:
+        return false;
     }
 }
 
-/// Validate shared invariants, then match the phase-specific state shape.
+/// Named predicates compose lazily; phase matching only sees validated counters.
 StateStatus validateCore(ref const Core core)
 {
-    if (!validCoreIdentities(core))
-        return StateStatus.invalid;
-    if (!validCoreCounters(core))
-        return StateStatus.invalid;
-    if (!validCoreBudget(core))
-        return StateStatus.invalid;
-    if (!validCoreMode(core))
-        return StateStatus.invalid;
-    return validateCorePhase(core);
+    return allOf!(validCoreIdentities, validCoreCounters, validCoreBudget,
+            validCoreMode, validCorePhase)(core) ? StateStatus.ok : StateStatus.invalid;
+}
+
+private bool journalNumberEmpty(string name)(ref const Journal journal)
+{
+    return __traits(getMember, journal, name) == 0;
+}
+
+private bool journalHashEmpty(string name)(ref const Journal journal)
+{
+    return allZero(__traits(getMember, journal, name)[]);
+}
+
+private bool journalHashPresent(string name)(ref const Journal journal)
+{
+    return !journalHashEmpty!name(journal);
+}
+
+private bool noJournalOutcome(ref const Journal journal)
+{
+    return journal.outcome == Outcome.none;
 }
 
 private bool emptyJournal(ref const Journal journal)
 {
-    static foreach (name; [
-        "sequence", "policyEpoch", "preparedSlot", "earliestSlot",
-        "deadlineSlot", "maximumDebit", "maximumLocked", "spent", "received", "completedSlot"
-    ])
-    {
-        if (__traits(getMember, journal, name) != 0)
-            return false;
-    }
-    static foreach (name; ["intentHash", "policyHash", "capabilityHash", "completionHash"])
-    {
-        if (!allZero(__traits(getMember, journal, name)[]))
-            return false;
-    }
-    return journal.outcome == Outcome.none;
+    return allOf!(
+            journalNumberEmpty!"sequence", journalNumberEmpty!"policyEpoch",
+            journalNumberEmpty!"preparedSlot", journalNumberEmpty!"earliestSlot",
+            journalNumberEmpty!"deadlineSlot", journalNumberEmpty!"maximumDebit",
+            journalNumberEmpty!"maximumLocked", journalNumberEmpty!"spent",
+            journalNumberEmpty!"received", journalNumberEmpty!"completedSlot",
+            journalHashEmpty!"intentHash", journalHashEmpty!"policyHash",
+            journalHashEmpty!"capabilityHash", journalHashEmpty!"completionHash",
+            noJournalOutcome
+    )(journal);
+}
+
+private bool journalCountersPresent(ref const Journal journal)
+{
+    return journal.sequence != 0 && journal.policyEpoch != 0;
+}
+
+private bool journalWindowOrdered(ref const Journal journal)
+{
+    return journal.earliestSlot >= journal.preparedSlot && journal.deadlineSlot >= journal
+        .earliestSlot;
+}
+
+private bool journalExposureFits(ref const Journal journal)
+{
+    return journal.maximumLocked <= ulong.max - journal.maximumDebit;
+}
+
+private bool journalSpendingCovered(ref const Journal journal)
+{
+    return journal.spent <= journal.maximumDebit;
 }
 
 private bool validActionMetadata(ref const Journal journal)
 {
-    if (journal.sequence == 0 || journal.policyEpoch == 0)
-        return false;
-    static foreach (name; ["intentHash", "policyHash", "capabilityHash"])
-    {
-        if (allZero(__traits(getMember, journal, name)[]))
-            return false;
-    }
-    if (journal.earliestSlot < journal.preparedSlot)
-        return false;
-    if (journal.deadlineSlot < journal.earliestSlot)
-        return false;
-    ulong exposure;
-    if (!add(journal.maximumDebit, journal.maximumLocked, exposure))
-        return false;
-    return journal.spent <= journal.maximumDebit;
+    return allOf!(
+            journalCountersPresent, journalHashPresent!"intentHash",
+            journalHashPresent!"policyHash", journalHashPresent!"capabilityHash",
+            journalWindowOrdered, journalExposureFits, journalSpendingCovered
+    )(journal);
 }
 
 private bool emptyResult(ref const Journal journal)
 {
-    if (journal.spent != 0 || journal.received != 0)
-        return false;
-    return allZero(journal.completionHash[]);
+    return allOf!(journalNumberEmpty!"spent", journalNumberEmpty!"received",
+            journalHashEmpty!"completionHash")(journal);
 }
 
-private StateStatus validateTerminalOutcome(ref const Journal journal)
+private bool completionAfterPreparation(ref const Journal journal)
 {
-    if (journal.outcome > Outcome.deadlineReconciled)
-        return StateStatus.invalid;
-    if (journal.completedSlot < journal.preparedSlot)
-        return StateStatus.invalid;
-    final switch (journal.outcome)
+    return journal.completedSlot >= journal.preparedSlot;
+}
+
+private bool completedWithinWindow(ref const Journal journal)
+{
+    return journal.completedSlot >= journal.earliestSlot && journal.completedSlot <= journal
+        .deadlineSlot;
+}
+
+private bool completedAfterDeadline(ref const Journal journal)
+{
+    return journal.completedSlot > journal.deadlineSlot;
+}
+
+private bool validTerminalOutcome(ref const Journal journal)
+{
+    switch (journal.outcome)
     {
-    case Outcome.none:
-        return StateStatus.invalid;
     case Outcome.successVerified:
-        if (allZero(journal.completionHash[]))
-            return StateStatus.invalid;
-        if (journal.completedSlot < journal.earliestSlot)
-            return StateStatus.invalid;
-        return journal.completedSlot <= journal.deadlineSlot ? StateStatus.ok : StateStatus.invalid;
+        return allOf!(journalHashPresent!"completionHash", completedWithinWindow)(journal);
     case Outcome.deadlineExceeded:
-        if (!emptyResult(journal))
-            return StateStatus.invalid;
-        return journal.completedSlot > journal.deadlineSlot ? StateStatus.ok : StateStatus.invalid;
+        return allOf!(emptyResult, completedAfterDeadline)(journal);
     case Outcome.deadlineReconciled:
-        if (allZero(journal.completionHash[]) || journal.received != 0)
-            return StateStatus.invalid;
-        return journal.completedSlot > journal.deadlineSlot ? StateStatus.ok : StateStatus.invalid;
+        return allOf!(journalHashPresent!"completionHash", journalNumberEmpty!"received",
+                completedAfterDeadline)(journal);
+    default:
+        return false;
     }
 }
 
-/// Each journal phase has one explicit shape; terminal outcomes are exhaustive.
-StateStatus validateJournal(ref const Journal journal)
+private bool journalIdentityPresent(ref const Journal journal)
 {
-    if (journal.revision == 0 || allZero(journal.agent[]))
-        return StateStatus.invalid;
-    if (journal.phase > Phase.terminal || journal.outcome > Outcome.deadlineReconciled)
-        return StateStatus.invalid;
-    final switch (journal.phase)
+    return journal.revision != 0 && journalHashPresent!"agent"(journal);
+}
+
+private bool journalTagsKnown(ref const Journal journal)
+{
+    return journal.phase <= Phase.terminal && journal.outcome <= Outcome.deadlineReconciled;
+}
+
+private bool journalPhaseShape(ref const Journal journal)
+{
+    switch (journal.phase)
     {
     case Phase.idle:
-        return emptyJournal(journal) ? StateStatus.ok : StateStatus.invalid;
+        return emptyJournal(journal);
     case Phase.prepared:
-        if (!validActionMetadata(journal) || !emptyResult(journal))
-            return StateStatus.invalid;
-        if (journal.outcome != Outcome.none || journal.completedSlot != 0)
-            return StateStatus.invalid;
-        return StateStatus.ok;
+        return allOf!(validActionMetadata, emptyResult, noJournalOutcome,
+                journalNumberEmpty!"completedSlot")(journal);
     case Phase.terminal:
-        if (!validActionMetadata(journal))
-            return StateStatus.invalid;
-        return validateTerminalOutcome(journal);
+        return allOf!(validActionMetadata, completionAfterPreparation, validTerminalOutcome)(journal);
+    default:
+        return false;
     }
+}
+
+/// Identity, variants and phase predicates compose without evaluating later
+/// arithmetic or outcome rules after an earlier invariant fails.
+StateStatus validateJournal(ref const Journal journal)
+{
+    return allOf!(journalIdentityPresent, journalTagsKnown, journalPhaseShape)(journal)
+        ? StateStatus.ok : StateStatus.invalid;
+}
+
+/// A two-input conjunction avoids boxing or copying the complete account pair.
+private template paired(predicates...)
+{
+    bool paired(ref const Core core, ref const Journal journal)
+    {
+        static if (predicates.length == 0)
+            return true;
+        else
+            return predicates[0](core, journal)
+                && aea.state.paired!(predicates[1 .. $])(core, journal);
+    }
+}
+
+private bool actionNumbersBound(ref const Core core, ref const Journal journal)
+{
+    return core.activeSequence == journal.sequence && core.policyEpoch == journal.policyEpoch;
+}
+
+private bool actionPolicyBound(ref const Core core, ref const Journal journal)
+{
+    return equalBytes(core.policyHash[], journal.policyHash[]);
+}
+
+private bool actionWithinMandate(ref const Core core, ref const Journal journal)
+{
+    return journal.preparedSlot <= core.lastAdmission && journal.deadlineSlot <= core.mandateEnd;
 }
 
 private bool boundAction(ref const Core core, ref const Journal journal)
 {
-    if (core.activeSequence != journal.sequence || core.policyEpoch != journal.policyEpoch)
-        return false;
-    if (!equalBytes(core.policyHash[], journal.policyHash[]))
-        return false;
-    if (journal.preparedSlot > core.lastAdmission)
-        return false;
-    return journal.deadlineSlot <= core.mandateEnd;
+    return paired!(actionNumbersBound, actionPolicyBound, actionWithinMandate)(core, journal);
 }
 
-private StateStatus validateReservation(ref const Core core, ref const Journal journal, ulong exposure)
+private bool pairExposureFits(ref const Core _, ref const Journal journal)
 {
-    if (core.phase > Phase.terminal || journal.outcome > Outcome.deadlineReconciled)
-        return StateStatus.invalid;
-    final switch (core.phase)
+    return journalExposureFits(journal);
+}
+
+private bool pairCapCoversExposure(ref const Core core, ref const Journal journal)
+{
+    return journal.maximumDebit + journal.maximumLocked <= core.actionCap;
+}
+
+private bool terminalReservation(ref const Core core, ref const Journal journal)
+{
+    switch (journal.outcome)
     {
-    case Phase.idle:
-        return StateStatus.ok;
-    case Phase.prepared:
-        if (journal.maximumDebit > core.windowCap - core.windowSpent)
-            return StateStatus.invalid;
-        return core.reserved == exposure ? StateStatus.ok : StateStatus.invalid;
-    case Phase.terminal:
-        final switch (journal.outcome)
-        {
-        case Outcome.none:
-            return StateStatus.invalid;
-        case Outcome.successVerified:
-        case Outcome.deadlineReconciled:
-            return core.reserved == 0 ? StateStatus.ok : StateStatus.invalid;
-        case Outcome.deadlineExceeded:
-            if (core.reserved == 0 || core.reserved == exposure)
-                return StateStatus.ok;
-            return StateStatus.invalid;
-        }
+    case Outcome.successVerified:
+    case Outcome.deadlineReconciled:
+        return core.reserved == 0;
+    case Outcome.deadlineExceeded:
+        return core.reserved == 0 || core.reserved == journal.maximumDebit + journal.maximumLocked;
+    default:
+        return false;
     }
 }
 
-/// Shared identity and policy precede phase-specific reservation validation.
+private bool reservationMatches(ref const Core core, ref const Journal journal)
+{
+    switch (core.phase)
+    {
+    case Phase.idle:
+        return true;
+    case Phase.prepared:
+        return journal.maximumDebit <= core.windowCap - core.windowSpent
+            && core.reserved == journal.maximumDebit + journal.maximumLocked;
+    case Phase.terminal:
+        return terminalReservation(core, journal);
+    default:
+        return false;
+    }
+}
+
+private bool pairCoreValid(ref const Core core, ref const Journal _)
+{
+    return validateCore(core) == StateStatus.ok;
+}
+
+private bool pairJournalValid(ref const Core _, ref const Journal journal)
+{
+    return validateJournal(journal) == StateStatus.ok;
+}
+
+private bool pairIdentityBound(ref const Core core, ref const Journal journal)
+{
+    return equalBytes(core.agent[], journal.agent[]);
+}
+
+private bool pairPhaseBound(ref const Core core, ref const Journal journal)
+{
+    return core.phase == journal.phase;
+}
+
+private bool pairPhaseShape(ref const Core core, ref const Journal journal)
+{
+    switch (core.phase)
+    {
+    case Phase.idle:
+        return true;
+    case Phase.prepared:
+    case Phase.terminal:
+        return paired!(boundAction, pairExposureFits, pairCapCoversExposure, reservationMatches)(core, journal);
+    default:
+        return false;
+    }
+}
+
+/// Lazy composition establishes budget and arithmetic bounds before reservation
+/// matching; an idle pair never enters action-specific checks.
 StateStatus validatePair(ref const Core core, ref const Journal journal)
 {
-    if (validateCore(core) != StateStatus.ok)
-        return StateStatus.invalid;
-    if (validateJournal(journal) != StateStatus.ok)
-        return StateStatus.invalid;
-    if (!equalBytes(core.agent[], journal.agent[]) || core.phase != journal.phase)
-        return StateStatus.invalid;
-    if (core.phase == Phase.idle)
-        return StateStatus.ok;
-    if (!boundAction(core, journal))
-        return StateStatus.invalid;
-    ulong exposure;
-    if (!add(journal.maximumDebit, journal.maximumLocked, exposure))
-        return StateStatus.invalid;
-    if (exposure > core.actionCap)
-        return StateStatus.invalid;
-    return validateReservation(core, journal, exposure);
+    return paired!(pairCoreValid, pairJournalValid, pairIdentityBound,
+            pairPhaseBound, pairPhaseShape)(core, journal) ? StateStatus.ok : StateStatus.invalid;
 }
 
 private StateStatus readHeader(const(ubyte)[] b, ubyte kind, ref ulong revision, ref ubyte[32] agent)

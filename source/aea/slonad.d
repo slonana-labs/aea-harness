@@ -107,6 +107,119 @@ void fail(T)(ErrKind kind, ulong detail, ref Result!T output)
     fail(error, output);
 }
 
+/// A predicate becomes a total Kleisli arrow. Its successful value is unchanged;
+/// no caller state is modified. Conditions live in this primitive, not handlers.
+template require(alias predicate, ulong detail, ErrKind kind = ErrKind.badInstruction)
+{
+    enum preservesInput = true;
+
+    void run(T)(scope ref const T value, ref Result!T output)
+    {
+        predicate(value) ? ok(value, output) : fail(kind, detail, output);
+    }
+
+    void verify(T)(scope ref const T value, ref Result!bool output)
+    {
+        const accepted = true;
+        predicate(value) ? ok(accepted, output) : fail(kind, detail, output);
+    }
+}
+
+/// Lift a detailed validator whose success status is zero into the same algebra.
+template validated(alias validator)
+{
+    enum preservesInput = true;
+
+    void run(T)(scope ref const T value, ref Result!T output)
+    {
+        const status = validator(value);
+        status == 0 ? ok(value, output) : fail(ErrKind.badInstruction, cast(ulong) status, output);
+    }
+
+    void verify(T)(scope ref const T value, ref Result!bool output)
+    {
+        const status = validator(value);
+        const accepted = true;
+        status == 0 ? ok(accepted, output) : fail(ErrKind.badInstruction, cast(ulong) status, output);
+    }
+}
+
+/// Statically composed validation/transformation pipeline. Intermediate arrows
+/// preserve T; the final arrow may produce U. Result storage is an SBF ABI detail:
+/// the target rejects aggregate returns, so only this adapter threads destinations.
+/// Validation-stage markers are a compile-time protocol, not a client capability.
+/// A marked stage must implement equivalent run/verify operations; verify may
+/// expose only a successful true witness or the original failure.
+private template validationStage(alias step)
+{
+    static if (__traits(hasMember, step, "preservesInput"))
+    {
+        static assert(is(typeof(step.preservesInput) == bool), "Validation marker must be boolean");
+        static assert(step.preservesInput, "A validation stage must preserve its input");
+        enum validationStage = true;
+    }
+    else
+        enum validationStage = false;
+}
+
+template pipeline(steps...)
+{
+    void pipeline(T, U)(scope ref const T input, ref Result!U output)
+    {
+        static assert(steps.length != 0, "A pipeline needs at least one arrow");
+        static if (steps.length == 1)
+        {
+            static if (validationStage!(steps[0]))
+                steps[0].run(input, output);
+            else
+                steps[0](input, output);
+        }
+        else static if (validationStage!(steps[0]))
+        {
+            // An identity validation arrow has no transformed value to retain.
+            // Keep the original const input borrowed for this synchronous call.
+            Result!bool checked;
+            steps[0].verify(input, checked);
+            checked.match!((ref const SlonError error) { fail(error, output); }, (ref const bool accepted) {
+                accepted ? aea.slonad.pipeline!(steps[1 .. $])(input, output) : fail(ErrKind.badState, 502, output);
+            });
+        }
+        else
+        {
+            Result!T first;
+            steps[0](input, first);
+            first.match!((ref const SlonError error) { fail(error, output); }, (ref const T value) {
+                aea.slonad.pipeline!(steps[1 .. $])(value, output);
+            });
+        }
+    }
+}
+
+/// Short-circuit conjunction of named predicates, expanded at compile time.
+template allOf(predicates...)
+{
+    bool allOf(T)(scope ref const T value)
+    {
+        static if (predicates.length == 0)
+            return true;
+        else
+            return predicates[0](value) && aea.slonad.allOf!(predicates[1 .. $])(value);
+    }
+}
+
+/// A typed record patch stages a fresh local value before publishing it to the
+/// explicit destination. Unmentioned fields retain their exact values. This is
+/// a value copy, not a deep copy of referenced data. Handlers use a distinct
+/// destination to preserve their input; deliberately aliased destinations also
+/// receive the complete patch, after all source fields have been consumed.
+void updated(T, Patch)(scope ref const T previous, scope ref const Patch changes, ref T output)
+{
+    T next = previous;
+    static foreach (i; 0 .. Patch.tupleof.length)
+        __traits(getMember, next, __traits(identifier, Patch.tupleof[i])) = changes.tupleof[i];
+    output = next;
+}
+
 void pure_(S)(scope ref const S state, ref Plan!S output)
 {
     output = Plan!S.init;
@@ -129,12 +242,14 @@ void emit(S)(scope ref const Plan!S plan, scope ref const Fx effect, ref Result!
 /// explicit Result destination; no function pointer or closure escapes a call.
 void bind(alias k, T, U)(scope ref const Result!T input, ref Result!U output)
 {
-    input.match!((SlonError error) { fail(error, output); }, (ref const T value) { k(value, output); });
+    input.match!((ref const SlonError error) { fail(error, output); }, (ref const T value) {
+        k(value, output);
+    });
 }
 
 void fmap(alias f, T, U)(scope ref const Result!T input, ref Result!U output)
 {
-    input.match!((SlonError error) { fail(error, output); }, (ref const T value) {
+    input.match!((ref const SlonError error) { fail(error, output); }, (ref const T value) {
         U mapped;
         f(value, mapped);
         ok(mapped, output);
@@ -175,7 +290,7 @@ void planBind(alias k, S, I)(scope ref const Plan!S plan, scope ref const I inst
     }
     Result!(Plan!S) next;
     k(plan.state, instruction, next);
-    next.match!((SlonError error) { fail(error, output); }, (ref const Plan!S value) {
+    next.match!((ref const SlonError error) { fail(error, output); }, (ref const Plan!S value) {
         concatenate(plan, value, output);
     });
 }
@@ -192,7 +307,7 @@ void kleisli(alias f, alias g, S, I)(scope ref const S state, scope ref const I 
 {
     Result!(Plan!S) first;
     f(state, instruction, first);
-    first.match!((SlonError error) { fail(error, output); }, (ref const Plan!S plan) {
+    first.match!((ref const SlonError error) { fail(error, output); }, (ref const Plan!S plan) {
         planBind!g(plan, instruction, output);
     });
 }

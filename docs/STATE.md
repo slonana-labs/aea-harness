@@ -253,7 +253,7 @@ a grid of cash/locked-capital boundaries. Late-cost reconciliation covers all mo
 bytes, zero/exact/excess costs, inclusive cleanup-slot boundaries, window rollover,
 past-mandate recovery, replay, arithmetic overflow and exclusion of returned capital
 from earnings. The [Slonad tests](../tests/slonad_test.d)
-add 71,065 checks for composition, default errors, unknown commands, authority
+add 71,089 checks for composition, lazy pipelines, typed patches, default errors, unknown commands, authority
 requirements, ordered effects and input preservation.
 
 The [compiled expected-state checks](../tools/host/state_checks.d) independently
@@ -264,7 +264,7 @@ steps. The late-cost branch verifies paused cleanup, serialized reload and
 archival without losing the expense or changing earnings. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 26,700 instructions in the D test interpreter, not chain CU.
+The observed maximum is 35,987 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

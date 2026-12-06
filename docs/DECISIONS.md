@@ -311,7 +311,7 @@ compares the full loader envelope, including intermediate CPI effects on failure
 Sixteen maximum-answer cases combine a full five-receipt history with 1,024
 decoded bytes, sixteen arguments or 224 owned argument bytes, and, for the quoted
 profile, 4,096 outer bytes with extensive Unicode escapes. The observed maximum
-is 1,058,027 VM instructions under a dedicated 1,250,000 test ceiling. Existing
+is 1,068,468 VM instructions under a dedicated 1,250,000 test ceiling. Existing
 request-submission and cleanup ceilings remain 500,000 and 750,000 respectively.
 These limits are test interpreter budgets, not actual chain CU measurements.
 [Independent offline PDA vectors](research/decision-pdas.json) bind sequences

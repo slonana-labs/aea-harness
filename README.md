@@ -99,6 +99,13 @@ policy, capability, code, arguments, account roles and sequence are rechecked;
 the decision can authorize only the immediately following action. This bounded
 delegation does not yet implement paid work or autonomous provider selection.
 
+The [fixed-price obligation core](docs/OBLIGATIONS.md) binds complete aggregate
+results to prepaid terms and produces deterministic earned-payout, refund and
+surplus-return plans. It retains full evidence, preserves rent, rejects duplicate
+settlement and keeps late collection separate from delivery expiry. The account
+interpreter, public kernel MCP interface and protected custody proof remain open;
+the compiled obligation probe is only a test of the contract logic.
+
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
 Durable list attempts enforce this commitment before and after their accountless
@@ -240,6 +247,7 @@ whether the service is useful and economically viable.
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
 | How is the exact authorized tool call preserved and checked after restart? | [Executable snapshots and durable records](docs/SNAPSHOTS.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
+| How are earned payouts, refunds and retained evidence represented? | [Fixed-price obligation kernel](docs/OBLIGATIONS.md) |
 | How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
 | What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |
 | Who owns the agent and approves high-impact changes? | [Multisig and authority](docs/MULTISIG.md) |

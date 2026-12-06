@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "3e0f4dd495f8ca7b6c4c32f2bcdde20818fa6785c66de7d29466dd40c131b6af",
+    "artifactSha256": "0fed9820b3675288795a3616072ca0a12467b92ddc4e7c00743514a7e84f2d8d",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_close_entry.d"
     ],
     "inspection": {
-        "bytes": 482192,
+        "bytes": 544408,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -22,7 +22,7 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 437688
+        "textBytes": 443576
     },
     "profile": "Authenticated native Close with exact refund postconditions; synthetic expected intent, no durable lifecycle or bank rollback proof",
     "sourceDigests": {
@@ -39,9 +39,9 @@
         "source\/aea\/oracle_response.d": "5fea21089ddb7e389b01ae74d6462b3dd4ff67fd5f39503751ce5efb29510502",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
-        "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
+        "source\/aea\/state.d": "aa4168c29aed45c9af4915aaf5e135cc570f8f0f959599c3ca68a503809f1311",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

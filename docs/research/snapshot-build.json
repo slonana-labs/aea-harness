@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "59f739c85376c1cc66c5617d76817f12de209dcd5cc2829bcec2f4b062524fa3",
+    "artifactSha256": "1afd093a17a0410e089a6561928251973d910ba25a4d19fadc71afc25176c463",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,14 +13,14 @@
         "probes\/snapshot_entry.d"
     ],
     "inspection": {
-        "bytes": 399672,
+        "bytes": 912720,
         "imports": [
             "sol_set_return_data",
             "sol_sha256"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 371280
+        "textBytes": 800728
     },
     "profile": "snapshot probe; no custody, CPI or autonomous runtime",
     "sourceDigests": {
@@ -28,14 +28,14 @@
         "source\/aea\/action_layout.d": "7c9ba41aa59c3dd81f0463b06cd0c7e3171cf105267446b1b3de4581f88df4b6",
         "source\/aea\/action_record.d": "138a32d710567a78343c0be0aab99fa631baf4be13c328c5341396bd0620cb86",
         "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
-        "source\/aea\/handler.d": "e50a085cb66ed357b69a1bd015d943fa69c0e024a28c6cfc0c71a1c777fff7ce",
+        "source\/aea\/handler.d": "05123554a837460e9249a741302f81acd9addd22caceb911f4b7b7345dc1f0a9",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/oracle_keys.d": "a7841665fc948b95bd87a1e5f80ed5ca0f252d4bc9ce11d59890ed16bad22d5c",
-        "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
+        "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
         "source\/aea\/snapshot.d": "0eb64fcee44064e6bfce4063177c300e78d2414d71e73f74f68d2b37a3bf1426",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
-        "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "source\/aea\/state.d": "aa4168c29aed45c9af4915aaf5e135cc570f8f0f959599c3ca68a503809f1311",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

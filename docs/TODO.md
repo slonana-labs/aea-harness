@@ -15,7 +15,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory, controller calls and delegated readonly choices implemented; paid economic selection pending |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Public inference lifecycle and one-time readonly menu admission implemented; autonomous provider admission and economic planning pending |
-| 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
+| 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Pure obligation state, records and payment plans implemented; custody interpreter and earning loop pending |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
 | 9 | M7: adversarial review, migration, capped pilot, evaluation | Tests survival and failure boundaries end to end | 5–10 days plus at least 7-day observation | M1–M6, explicit pilot budget/deployment authorization | Not started |
@@ -175,6 +175,13 @@ reserves obligations, and survives interruptions before touching unknown tools.
   archive transitions, pause/economic modes and fixed expense windows.
 - [x] Implement const-input Slonad handlers, total result matching, bounded ordered
   effect plans and composition laws; match phase/outcome/command variants explicitly.
+- [x] Compose Core/Journal invariants, agent admission and obligation handlers from
+  named predicates and Result arrows; construct complete effect lists and typed
+  successor patches without mutating caller state.
+- [ ] Migrate remaining legacy transition constructors and business handlers to
+  the same composition style while preserving wire formats, error classification,
+  effect order and measured target budgets. Keep storage operations in bounded
+  codec/value-construction/interpreter adapters.
 - [x] Enforce pinned D formatting and lint across source, probes, tests and tooling.
 - [x] Bound function complexity across all D modules; match lifecycle permissions,
   creation roles and persistence effect order explicitly, with separate arithmetic
@@ -397,6 +404,14 @@ AT-17/19/23 test finality boundaries, non-resettable budgets, and cold-start eco
 **Outcome:** a real customer pays for objectively verified work, and earnings
 fund a subsequent full cycle without a top-up masquerading as revenue.
 
+- [x] Implement the [fixed-price obligation core](OBLIGATIONS.md): complete-result
+  acceptance, fixed earned entitlement, explicit refund states, retained records,
+  checked funding and payment plans. Test with independent bytes natively and in
+  a compiled SBF probe. Synthetic observations do not prove authority or custody.
+- [ ] Implement the public kernel interpreter: canonical funded offers, authentic
+  signer/rent/Clock observations, exact balance effects and immutable-code admission.
+  Expose accountless MCP descriptions plus typed offer/status/result/remedy tools;
+  register the deployed kernel independently from the harness.
 - [ ] Select a narrow maintenance/composition service with a paying customer and
   an on-chain acceptance predicate. Validate demand before optimizing a market.
 - [ ] Implement funded request pages and bounded quotes with sender-funded storage,

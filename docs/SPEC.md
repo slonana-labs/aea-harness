@@ -744,6 +744,15 @@ Deadline semantics MUST specify inclusive/exclusive slot comparisons. A customer
 cannot withdraw locked funds after acceptance except under the agreed rule. The
 agent cannot pay itself merely by submitting a result hash.
 
+The concrete [BoundedAggregateV1 obligation profile](OBLIGATIONS.md) collapses
+submission and deterministic verification into an `Earned` state. A complete
+valid result submitted strictly before `deliverBy` MUST preserve its fixed
+beneficiary entitlement after the deadline. Public collection MUST transfer
+exactly the agreed price once; public expiration MUST reject an Earned job.
+Permanent evidence storage and terminal surplus returns are separate from price
+settlement. Its implemented pure plans are not proof of account custody or of
+atomic harness capacity reservation.
+
 An adapter for existing `aea_tasks` MUST preserve its actual semantics:
 `Open -> Claimed -> Submitted -> Completed`, with poster-controlled acceptance
 and documented cancellation after deadlines. It MUST NOT represent that profile

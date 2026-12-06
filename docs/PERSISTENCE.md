@@ -203,7 +203,7 @@ substitution, old storage kinds, ledger mismatches, reconciled-deadline expenses
 surviving archival and reload, and early/late SHA failures
 after output mutation. Failed calls preserve the entire input envelope.
 
-The largest observed run uses 185,975 D-VM instructions and at most twelve SHA
+The largest observed run uses 195,756 D-VM instructions and at most twelve SHA
 calls, under the unchanged 200,000 test-instruction limit. This includes six
 four-account snapshots with empty argument buffers, which maximize zero-tail
 checking, and full argument buffers. Fixed-width byte operations use bounded

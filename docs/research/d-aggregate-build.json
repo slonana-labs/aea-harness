@@ -25,7 +25,7 @@
     "sourceDigests": {
         "probes\/aggregate_entry.d": "3bde72b3e85726054d97f90ec4ec60e6cf8c01383a7589786c6aeffe126b63cb",
         "source\/aea\/aggregate.d": "da8cd2022d4f905fc957ccd0b2dfa5a282437fd51a4f8c383314cdd781e28455",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

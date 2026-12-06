@@ -180,6 +180,6 @@ binds the tested artifact and sources. VM instruction counts exclude native
 syscall costs and are not Slonana compute-unit measurements.
 
 The suite passes 326 executions, including 48 restarted prepare/execute/archive
-lifecycles, across both stack fills. Its largest observed case uses 282,313 VM
+lifecycles, across both stack fills. Its largest observed case uses 292,108 VM
 instructions under a 500,000 test ceiling. These measurements do not close the
 actual bank, controller or deployment gates.

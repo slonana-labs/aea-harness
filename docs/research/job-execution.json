@@ -1,0 +1,35 @@
+{
+    "artifactSha256": "385fcb74f9d5f4de828eded2ebf6c077272e6be42525108874e3126fe6e3feb6",
+    "authorityOrCustodyProven": false,
+    "independentCompletePostimages": true,
+    "instruction_limit": 100000,
+    "lamportTransfersExecuted": false,
+    "liveSlonanaExecution": false,
+    "maximum_vm_instructions": 94309,
+    "publicKernelInterpreter": false,
+    "rejections": 4234,
+    "runs": 4306,
+    "sourceDigests": {
+        "probes\/job_entry.d": "05848aef7ab4571e43e77c5914bb9feaaa232d568b229d714e724e41688c981e",
+        "source\/aea\/aggregate.d": "da8cd2022d4f905fc957ccd0b2dfa5a282437fd51a4f8c383314cdd781e28455",
+        "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
+        "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
+        "source\/aea\/job.d": "440e3b2d218c37a4398d205ce819b180cdb2cc3d923ae81ecc1b78d05616b6f0",
+        "source\/aea\/job_hash.d": "f8c21fc2d0d5a1315865e17543f213a76ae57f998d07862758046cdb81e45bc4",
+        "source\/aea\/job_record.d": "3e410459e3008eb7a753ffb2e6f6d369c740d5fcf30f084bcf9eb99126e22bde",
+        "source\/aea\/job_state.d": "e3a1aede6dff71c326766caa8948bbb64a8f86a87069d7138fda57350ecddaf7",
+        "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
+        "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
+        "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
+        "tests\/job_test.d": "c7385a8ac76fe93d0dc77b0a337e72877a28c854153cdcbfef5adee752b97447",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/job_checks.d": "f38bbaf330d9181dcc7ff9bc0439044abf4c3015a8c31a8f54af0554795aace1",
+        "tools\/host\/job_fixtures.d": "f47f8252e33522c324ae1e051e567377b68bf7ca9f3124f90e3129d9657ab396",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    },
+    "stackFill": [
+        0,
+        165
+    ],
+    "syntheticObservations": true
+}

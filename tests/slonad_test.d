@@ -387,9 +387,185 @@ private size_t paidRecoveryChecks(ref const AgentState terminal)
     return 6;
 }
 
+private bool positiveCounter(ref const Counter value) @safe pure nothrow @nogc
+{
+    return value.value != 0;
+}
+
+private ulong boundedCounter(ref const Counter value) @safe pure nothrow @nogc
+{
+    return value.value <= 10 ? 0 : 901;
+}
+
+private void incrementCounter(ref const Counter value, ref Result!Counter output) @safe pure nothrow @nogc
+{
+    const next = Counter(value.value + 1);
+    ok(next, output);
+}
+
+private void projectCounter(ref const Counter value, ref Result!ulong output) @safe pure nothrow @nogc
+{
+    const projected = value.value * 2;
+    ok(projected, output);
+}
+
+private struct Prefix
+{
+    const(ubyte)[] bytes;
+}
+
+private bool hasPrefix(ref const Prefix value) @safe pure nothrow @nogc
+{
+    return value.bytes.length != 0;
+}
+
+private bool prefixOne(ref const Prefix value) @safe pure nothrow @nogc
+{
+    return value.bytes[0] == 1;
+}
+
+private size_t pipelineChecks()
+{
+    size_t checks;
+    foreach (ulong value; 0 .. 12)
+    {
+        const input = Counter(value);
+        Result!ulong output;
+        const previous = 999UL;
+        ok(previous, output);
+        pipeline!(
+                require!(positiveCounter, 900, ErrKind.unauthorized),
+                incrementCounter,
+                validated!boundedCounter,
+                projectCounter
+        )(input, output);
+        output.match!((ref const SlonError error) {
+            assert(value == 0 || value >= 10);
+            assert(error.detail == (value == 0 ? 900 : 901));
+            assert(error.kind == (value == 0 ? ErrKind.unauthorized : ErrKind.badInstruction));
+        }, (ref const ulong result) { assert(value > 0 && value < 10); assert(result == (value + 1) * 2); });
+        assert(input.value == value);
+        checks++;
+    }
+    const absent = Prefix(null);
+    assert(!allOf!(hasPrefix, prefixOne)(absent), "bounded lazy conjunction");
+    Result!Prefix prefix;
+    pipeline!(require!(hasPrefix, 902), require!(prefixOne, 903))(absent, prefix);
+    assert(prefix.match!((ref const SlonError error) => error.detail == 902,
+            (ref const Prefix _) => false), "later predicate must not evaluate an invalid view");
+    assert(allOf!()(absent), "empty conjunction is identity");
+    const valid = Counter(7);
+    Result!Counter same;
+    pipeline!(require!(positiveCounter, 900))(valid, same);
+    assert(same.match!((ref const SlonError _) => false,
+            (ref const Counter value) => value == valid), "final validation retains value");
+    struct Record
+    {
+        ulong first, second;
+    }
+
+    struct Patch
+    {
+        ulong second;
+    }
+
+    const before = Record(3, 5);
+    const change = Patch(9);
+    Record after;
+    updated(before, change, after);
+    assert(before == Record(3, 5) && after == Record(3, 9), "typed patch preserves untouched fields and source");
+    return checks + 5;
+}
+
+private struct FalseValidationMarker
+{
+    enum preservesInput = false;
+}
+
+private struct NonBooleanValidationMarker
+{
+    enum preservesInput = 1;
+}
+
+private struct InvalidValidationWitness
+{
+    enum preservesInput = true;
+
+    static void run(ref const Counter input, ref Result!Counter output) @safe pure nothrow @nogc
+    {
+        ok(input, output);
+    }
+
+    static void verify(ref const Counter _, ref Result!bool output) @safe pure nothrow @nogc
+    {
+        const invalid = false;
+        ok(invalid, output);
+    }
+}
+
+private void stopPipeline(ref const Counter _, ref Result!Counter output) @safe pure nothrow @nogc
+{
+    fail(ErrKind.insufficient, 904, output);
+}
+
+private void unreachableProjection(ref const Counter _, ref Result!ulong output) @safe pure nothrow @nogc
+{
+    fail(ErrKind.badState, 905, output);
+    assert(false, "A failed pipeline must not evaluate its continuation");
+}
+
+private size_t pipelineBoundaryChecks()
+{
+    const input = Counter(7);
+    Result!ulong result;
+    static assert(!__traits(compiles, pipeline!(FalseValidationMarker, projectCounter)(input, result)),
+            "A false marker must not be interpreted as input preservation");
+    static assert(!__traits(compiles, pipeline!(NonBooleanValidationMarker, projectCounter)(input, result)),
+            "A similarly named non-boolean member must not select the validation protocol");
+    pipeline!(InvalidValidationWitness, unreachableProjection)(input, result);
+    assert(result.match!((ref const SlonError error) => error.kind == ErrKind.badState && error
+            .detail == 502,
+            (ref const ulong _) => false), "An invalid validation witness fails closed");
+    pipeline!(require!(positiveCounter, 900), stopPipeline, unreachableProjection)(input, result);
+    assert(result.match!((ref const SlonError error) => error.kind == ErrKind.insufficient && error
+            .detail == 904,
+            (ref const ulong _) => false), "Transform errors stop later arrows unchanged");
+
+    struct Record
+    {
+        ulong first, second;
+        ubyte[32] identity;
+    }
+
+    struct Patch
+    {
+        ulong second;
+    }
+
+    Record aliased;
+    aliased.first = 3;
+    aliased.second = 5;
+    aliased.identity[] = 17;
+    const before = aliased;
+    const patch = Patch(9);
+    updated(aliased, patch, aliased);
+    assert(aliased.first == before.first && aliased.second == 9 && aliased.identity == before.identity,
+            "An explicitly aliased destination receives the complete staged patch");
+    struct UnknownPatch
+    {
+        ulong absent;
+    }
+
+    const unknown = UnknownPatch(1);
+    static assert(!__traits(compiles, updated(before, unknown, aliased)),
+            "Unknown patch fields are compile-time errors");
+    assert(input.value == 7, "All pipeline inputs remain unchanged");
+    return 7;
+}
+
 int main()
 {
-    const checks = algebraChecks() + lifecycleChecks();
+    const checks = algebraChecks() + lifecycleChecks() + pipelineChecks() + pipelineBoundaryChecks();
     writeln("PASS ", checks,
             " Slonad checks: identities, associativity, total errors, " ~
             "bounded effects and immutable state");

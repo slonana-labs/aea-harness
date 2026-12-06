@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "a759b055beaab80feee9d2168fefabb3d68ec37263f3a33c4876bb07e11b5927",
+    "artifactSha256": "45a15fbfd8dcfd4eb1a26418f5e9422f4280e690bdd5d29d33b956c1de9b9316",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_intent_entry.d"
     ],
     "inspection": {
-        "bytes": 1150328,
+        "bytes": 1663376,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -22,7 +22,7 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 1063376
+        "textBytes": 1492824
     },
     "profile": "Retained question codecs, authenticated reload and pure Core-bound plans; synthetic account context, no public admission or funding",
     "sourceDigests": {
@@ -32,7 +32,7 @@
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/decision_format.d": "a20b2f080226992bdbca150b60b499b4bb89a4da803d740c9336175c41f4cc8b",
-        "source\/aea\/handler.d": "e50a085cb66ed357b69a1bd015d943fa69c0e024a28c6cfc0c71a1c777fff7ce",
+        "source\/aea\/handler.d": "05123554a837460e9249a741302f81acd9addd22caceb911f4b7b7345dc1f0a9",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/oracle_action.d": "8e5fe9334c61fff4fb00c2349a57e8f318111e83695428aa1dc9490b2d6f7a90",
@@ -45,11 +45,11 @@
         "source\/aea\/oracle_response.d": "5fea21089ddb7e389b01ae74d6462b3dd4ff67fd5f39503751ce5efb29510502",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
+        "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
         "source\/aea\/snapshot.d": "0eb64fcee44064e6bfce4063177c300e78d2414d71e73f74f68d2b37a3bf1426",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
-        "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "source\/aea\/state.d": "aa4168c29aed45c9af4915aaf5e135cc570f8f0f959599c3ca68a503809f1311",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

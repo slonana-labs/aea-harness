@@ -31,6 +31,7 @@ import host.oracle_cleanup_checks;
 import host.oracle_consume_checks;
 import host.decision_checks;
 import host.decision_choice_checks;
+import host.job_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -193,6 +194,8 @@ private string[] artifactImports(string name)
         return oracleCloseImports.dup;
     case "oracle_intent":
         return oracleIntentImports.dup;
+    case "job":
+        return jobImports.dup;
     default:
         return ["sol_set_return_data"];
     }
@@ -223,13 +226,39 @@ private string[] oracleSources(string name)
     return sources;
 }
 
+private string[] initialSources(string name)
+{
+    switch (name)
+    {
+    case "aggregate":
+        return ["source/aea/aggregate.d"];
+    case "state":
+        return [
+            "source/aea/bytes.d", "source/aea/state.d",
+            "source/aea/slonad.d", "source/aea/handler.d"
+        ];
+    case "job":
+        return [
+            "source/aea/bytes.d", "source/aea/aggregate.d", "source/aea/slonad.d",
+            "source/aea/job_state.d", "source/aea/job_record.d", "source/aea/job.d",
+            "source/aea/job_hash.d", "source/aea/hashing.d", "source/aea/loader.d",
+            "source/aea/runtime_input.d"
+        ];
+    default:
+        return [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/protocol.d"
+        ];
+    }
+}
+
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
         "json", "descriptor", "executable", "tool", "oracle", "oracle_request", "oracle_close",
-        "oracle_intent", "decision"
+        "oracle_intent", "decision", "job"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -253,17 +282,9 @@ void buildSbf(Tools t)
             "--entry=entrypoint", obj, "-o", artifact
         ]);
         auto image = inspectElf(cast(ubyte[]) read(artifact), artifactImports(name));
-        string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
-            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
-            "source/aea/protocol.d"
-        ];
+        string[] sources = initialSources(name);
         if (name == "cpi")
             sources ~= ["source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/cpi_abi.d"];
-        if (name == "state")
-            sources = [
-            "source/aea/bytes.d", "source/aea/state.d",
-            "source/aea/slonad.d", "source/aea/handler.d"
-        ];
         if (name == "harness")
             sources = [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -415,7 +436,7 @@ void nativeTests(Tools t)
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
-        "decision_choice"
+        "decision_choice", "job"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -750,6 +771,17 @@ void vmChecks(Tools t)
     choices["sourceDigests"] = JSONValue(choiceSources);
     save("build/sbf/decision-choice-execution.json", choices);
     writeln(toJSON(choices, true));
+    auto jobs = jobChecks();
+    jobs["artifactSha256"] = fileDigest("build/sbf/job_entry.so");
+    jobs["sourceDigests"] = digests([
+        "probes/job_entry.d", "source/aea/bytes.d", "source/aea/aggregate.d",
+        "source/aea/slonad.d", "source/aea/job_state.d", "source/aea/job_record.d",
+        "source/aea/job.d", "source/aea/job_hash.d", "source/aea/hashing.d",
+        "source/aea/loader.d", "source/aea/runtime_input.d", "tools/host/job_fixtures.d",
+        "tools/host/job_checks.d", "tools/host/elf.d", "tools/host/vm.d", "tests/job_test.d"
+    ]);
+    save("build/sbf/job-execution.json", jobs);
+    writeln(toJSON(jobs, true));
 }
 
 JSONValue runCorpus(string name)

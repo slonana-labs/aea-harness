@@ -5,6 +5,13 @@ Business handlers take a read-only state and a typed instruction and produce
 ordered, bounded list of effects. Constructing a plan performs no account writes,
 CPI, clock reads or other external work. Errors expose no partially built plan.
 
+Express business validation as named pure predicates composed with `allOf`,
+`require` and `pipeline`. Match command/state variants explicitly. Construct
+successors through typed record patches and complete effect values; do not thread
+a mutable business state through a sequence of guard statements and assignments.
+Byte codecs, bounded value constructors and the account interpreter contain the
+necessary storage operations.
+
 This follows the handler, `Result`, `Plan`, effect-data and Kleisli composition
 pattern in the [Slonana D book](https://slonana.com/book), especially chapters 1,
 3 and 5. The [book text](https://slonana.com/d-book.md) is identified by the
@@ -29,11 +36,24 @@ flowchart TB
 
 [slonad.d](../source/aea/slonad.d) implements total error/value matching, `bind`,
 `fmap`, `pure_`, `emit`, ordered concatenation, plan binding and Kleisli composition.
+`pipeline` composes ordered validation/transformation arrows; `require` lifts a
+predicate, `validated` preserves a detailed validator status, and `allOf` combines
+named predicates with lazy short-circuit evaluation. Validation-only stages retain
+the original const value without copying a whole account state at every step.
+`updated` constructs a record from its predecessor and a typed field patch.
 [handler.d](../source/aea/handler.d) implements lifecycle command handling without
 mutating the caller's state. All business code is `pure @safe nothrow @nogc`.
 [state.d](../source/aea/state.d) retains package-private transition primitives for
 constructing the local next state. The public handler is the business interface;
 direct primitive calls are reserved for internal construction and regression tests.
+
+The pinned SBF backend rejects aggregate return values. Result destinations are
+therefore explicit inside the composition and construction adapters. This ABI
+constraint does not authorize mutable caller state or external effects in a
+handler. `const` borrowing also does not imply global immutability: backing bytes
+must remain unchanged for the duration of the pure call, and no borrowed view may
+escape into a persisted plan. The default result remains an error, including when
+an earlier successful output variable is reused for a rejected operation.
 
 The [account interpreter](PERSISTENCE.md) derives authority, cash and time from
 initialized runtime accounts, interprets supported maintenance/admin plans and
@@ -69,6 +89,13 @@ inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or
 `recoveryVerified` as public capabilities. `Result.match` infers its arms'
 attributes: pure business arms remain pure, while the interpreter can perform IO
 after selecting a successful plan.
+
+The [obligation core](OBLIGATIONS.md) uses a separate `Result!JobPlan`: an owned
+next state, optional complete result, and at most one typed price/refund/surplus
+payment. The pure handler matches explicit lifecycle variants and validates
+small named invariants. `JobObservation` is an interpreter-only input; the
+synthetic test probe cannot establish signer authority, custody or balances.
+Kernel effects are deliberately not accepted by the harness maintenance interpreter.
 
 [Executable snapshot views](SNAPSHOTS.md) borrow canonical bytes and revalidate
 them at binding boundaries. Their accessors retain explicit bounds even if backing

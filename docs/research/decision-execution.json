@@ -1,7 +1,7 @@
 {
-    "artifactSha256": "7629afb43f174ad98098c57a45b33a808ce45a0e28f2aefc490d62697f2d2f16",
+    "artifactSha256": "f09316b5936e76e9b1c65fe714293df5013ece6d5e2ef337909f48e539dc7324",
     "canonicalAdviceBytes": 672,
-    "capturedAt": "2026-12-06T15:39:02.5434264Z",
+    "capturedAt": "2026-12-06T16:43:05.6083016Z",
     "inputReadOnly": true,
     "instructionCeiling": 500000,
     "liveSlonanaExecution": false,
@@ -14,7 +14,7 @@
     "runs": 4728,
     "sourceDigests": {
         "tests\/decision_test.d": "14297bfc4a96b2adfd486e3a79a6b7760da86999ae959d8989b1011cd5700d0d",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/decision_checks.d": "d9e9b633f30bce4098234f3c0ce2e6fe54dae429bbb2f08e6841eb86878a93c5",
         "tools\/host\/decision_fixtures.d": "c802a3caca2621615232c395f2ffe6762ee116f4d4e3d10426920d6ba2582bf8",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",

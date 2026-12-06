@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "95ba135189ef984a802c47012d5a4912506d6a11c1d4b553f15d8b9285349b0c",
+    "artifactSha256": "fe913dd7d57f2a1c9de6dfe4f12458b3cf6ec809d99fdbc4be0b0be1033c25c1",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/description_entry.d"
     ],
     "inspection": {
-        "bytes": 298664,
+        "bytes": 360880,
         "imports": [
             "sol_get_return_data",
             "sol_invoke_signed_c",
@@ -21,7 +21,7 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 279808
+        "textBytes": 285696
     },
     "profile": "Accountless AEA description transport; test bindings and ABI hooks, no public admission",
     "sourceDigests": {
@@ -32,9 +32,9 @@
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
         "source\/aea\/probe.d": "4c2c43d6e2d68a2f27317e683128fa7a174ce9e9420172f69c819e7b24fbd86b",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
-        "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
-        "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
-        "tools\/aea.d": "1766767c03be59786dd5761e968b95b34c1575de48c590549a998e51890f1a50",
+        "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
+        "source\/aea\/state.d": "aa4168c29aed45c9af4915aaf5e135cc570f8f0f959599c3ca68a503809f1311",
+        "tools\/aea.d": "4f5cc090bfa45329d11ec55982e09b8b5cf2bcc671b5bc306f22df618b5d943b",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
