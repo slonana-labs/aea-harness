@@ -14,6 +14,11 @@ by the [MCP evidence receipt](research/mcp-execution.json). Deployment, actual
 gateway discovery and AEA registration remain release requirements; this repository
 does not yet identify a deployed harness program.
 
+The [deployment preflight](research/deployment-preflight.json) records the checked
+network, artifact and rent estimates. The configured signer had zero SLON at the
+recorded slot; deployment awaits a funded signer. These observations are dated,
+not a current balance or final cost guarantee.
+
 ```mermaid
 sequenceDiagram
     participant Client as Wallet or agent

@@ -380,6 +380,11 @@ unsupported types, undeclared signers, aliasing of protected accounts, and addre
 derivations that cannot be reproduced deterministically. Strings are length-bound;
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
+The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
+96 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+duplicate decoded keys and malformed Unicode, and never rounds integer claims.
+This syntax boundary does not satisfy typed descriptor or executable admission.
+
 Initial generic types: `bool`, `u8`, `u16`, `u32`, `u64`, `i64`, `pubkey`, and
 bounded `bytes` only with a verified encoding profile. Unknown variable-length
 layouts, token authorities, multi-asset transfers, arbitrary executable adapters,

@@ -97,6 +97,13 @@ payload through a read-only view and pass through the same authenticated
 interpreters as wallet instructions. The compiled corpus checks both dispatch
 forms against independent expected account postimages.
 
+The [JSON parser](JSON.md) maps constant bytes to `Result!JsonView` with an explicit
+container-state machine. Its owned token tape and temporary hash scratch use
+separate bounded storage; the returned view borrows only the caller's input.
+Decoded-key hashes filter exact comparisons, whose shared work allowance is also
+bounded. Typed admission must consume this view before buffer reuse or external IO
+and produce owned approved fields. Parsing itself emits no effects.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller

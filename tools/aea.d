@@ -14,6 +14,7 @@ import host.registry_checks;
 import host.discovery_checks;
 import host.description_checks;
 import host.mcp_checks;
+import host.json_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -156,7 +157,8 @@ void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
     foreach (name; [
-        "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description"
+        "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
+        "json"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -229,6 +231,11 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/state.d",
             "source/aea/slonad.d", "source/aea/probe.d"
         ];
+        if (name == "json")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/slonad.d", "source/aea/json.d", "source/aea/json_unicode.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -273,7 +280,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe", "mcp"
+        "registry", "discovery", "probe", "mcp", "json"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -383,6 +390,16 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/mcp-execution.json", mcp);
     writeln(toJSON(mcp, true));
+    auto json = jsonChecks();
+    json["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    json["artifactSha256"] = fileDigest("build/sbf/json_entry.so");
+    json["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/json_checks.d",
+        "tools/host/json_fixtures.d", "tools/host/mcp_fixtures.d", "tests/json_test.d",
+        "source/aea/mcp.d"
+    ]);
+    save("build/sbf/json-execution.json", json);
+    writeln(toJSON(json, true));
 }
 
 JSONValue runCorpus(string name)

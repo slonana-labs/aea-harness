@@ -31,8 +31,12 @@ queue backpressure guard progress. Capability admission and execution remain pen
 
 The [AEA description adapter](docs/PROBING.md) performs accountless list/detail
 CPIs and verifies fresh, bounded return data from the exact target program.
-Durable probe attempts, descriptor parsing and executable pinning must surround
+Durable probe attempts, typed descriptor admission and executable pinning must surround
 this adapter before public capability probing can consume the queue.
+
+The [bounded JSON parser](docs/JSON.md) validates description syntax, Unicode,
+decoded-key uniqueness and exact integers without allocation. Typed capability
+admission still needs executable, account-role and economic checks.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
 list/detail discovery and nine implemented tools, callable through wallet opcodes

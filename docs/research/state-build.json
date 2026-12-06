@@ -28,7 +28,7 @@
         "source\/aea\/handler.d": "c036c0a327d2b1ff1c10ed2805a0cc1f190a65587e6d22fb4cca844f8731a1da",
         "source\/aea\/slonad.d": "f7e80bec55813da517aa0cd83cac299c3892e0b029c5b1f0b3c4b86501a92bf4",
         "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
-        "tools\/aea.d": "4563b4dcf1460a07f9c65a9cfd4fe569989fdb2f6aab46f98fcedcbd5c1eeb75",
+        "tools\/aea.d": "5cb1fa99bac00a7ed636a6d73da6dfe3cbf419c50407e9d0c66da81cc8604bdc",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

@@ -240,9 +240,12 @@ them without exposing reserves or assuming every registered tool is honest.
   construction, exact executable binding, zero account metas/seeds, stale-return
   clearing, producer/size checks and propagated CPI errors. Durable lifecycle
   and admission remain unchecked above.
-- [ ] Build a bounded JSON parser with duplicate-key, integer, nesting, and UTF-8
-  tests; normalize supported `a`, `p`, `args`, `ret`, price, and payee forms.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
+- [x] Implement bounded allocation-free JSON parsing with Unicode validation,
+  decoded duplicate-key rejection, exact integer readers and collision-work limits.
+- [ ] Normalize descriptor fields into owned typed records; enforce `p`/`a`
+  consistency, supported `args`/`ret`, argument encodings, account roles and fee/payee
+  policy before admission.
 - [ ] Implement typed argument encoding; add adapters only with ABI fixtures.
 - [ ] Implement probation, quarantine, version invalidation, and bounded re-probing.
 - [ ] Implement PrepareAction and ExecuteAction with minimum CPI privileges,

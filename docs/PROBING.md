@@ -49,7 +49,8 @@ flowchart TD
     Read --> Bound{"Nonempty, within limit,<br/>producer equals target?"}
     Bound -- No --> RejectReply["Error; no reply published"]
     Bound -- Yes --> Claims["Owned raw descriptor claims"]
-    Claims -. Required next boundary .-> Admission["Strict JSON and schema validation<br/>Executable identity and policy admission"]
+    Claims --> Syntax["Bounded JSON syntax validation"]
+    Syntax -. Required next boundary .-> Admission["Typed schema validation<br/>Executable identity and policy admission"]
 ```
 
 `interpretProbe` performs the external work. It rejects the harness's own program
@@ -129,7 +130,9 @@ This lifecycle is not implemented by the transport adapter. It requires funded
 attempt/response storage, authenticated prepare/reconcile instructions, immutable
 disposition history and queue consumption. List and detail replies also need
 version binding across calls; a changing target cannot combine unrelated descriptor
-versions into one capability. Strict JSON parsing, duplicate-key and UTF-8 checks,
+versions into one capability. The [bounded JSON parser](JSON.md) implements syntax,
+duplicate-key, UTF-8 and exact integer checks. Its borrowed view must be consumed
+before buffer reuse or external CPI. Typed descriptor normalization,
 typed argument/account rules, pricing policy, quarantine and executable pinning
 remain capability-admission work. A failed probe alone cannot open an AEA dispute
 or count as evidence that a counterparty stole funds.
