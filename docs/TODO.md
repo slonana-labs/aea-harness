@@ -14,7 +14,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory and controller-authorized readonly actions implemented; autonomous economic selection pending |
-| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
+| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Response authentication implemented; durable requests, planning and accounting pending |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
@@ -308,6 +308,13 @@ results influence future choices without corrupting authority or accounting.
 
 - [ ] Implement oracle profiles, question commitments, monotone nonces, context
   packing, response provenance/length/hash checks, and terminal close handling.
+- [x] Implement the [oracle response reader](ORACLE.md): pinned owner and derived
+  address, exact expected-request matching, canonical record bounds, complete
+  body hash and explicit pending/expiry/failure/stale dispositions; include a
+  captured chain response in native and compiled D regression fixtures.
+- [ ] Supply oracle expectations from authenticated durable pending intent and
+  actual Clock; consume exactly once under the committed policy epoch, then
+  reconcile Close/refund without treating returned capital as earned revenue.
 - [ ] Implement strict typed decision decoding and policy-epoch invalidation.
 - [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital
   limits; implement permissionless cleanup verification/bounty if justified.

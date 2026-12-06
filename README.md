@@ -59,6 +59,13 @@ The public readonly action boundary authenticates inventory PDAs and controller
 authority, protects state across CPI and commits exact-result completion.
 Autonomous economic admission, general semantic verifiers and paid effects remain open.
 
+The [oracle response boundary](docs/ORACLE.md) binds the response owner and
+payer/nonce-derived address to an expected request, verifies complete body hashes,
+and separates pending, failed, expired and stale replies from usable planning
+input. Native and compiled D tests include captured chain data. Durable request
+submission, intent authentication, decision parsing and refund accounting remain
+required before this becomes an autonomous planning loop.
+
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
 Durable list attempts enforce this commitment before and after their accountless

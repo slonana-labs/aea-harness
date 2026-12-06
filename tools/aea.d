@@ -20,6 +20,7 @@ import host.executable_checks;
 import host.probe_lifecycle_checks;
 import host.tool_checks;
 import host.read_action_checks;
+import host.oracle_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -163,7 +164,7 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor", "executable", "tool"
+        "json", "descriptor", "executable", "tool", "oracle"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -199,6 +200,8 @@ void buildSbf(Tools t)
             imports = executableImports.dup;
         if (name == "tool")
             imports = toolImports.dup;
+        if (name == "oracle")
+            imports = oracleImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -277,6 +280,12 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
             "source/aea/tool_call.d", "source/aea/tool_invoke.d"
         ];
+        if (name == "oracle")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/protocol.d", "source/aea/slonad.d", "source/aea/state.d",
+            "source/aea/hashing.d", "source/aea/oracle_response.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -292,6 +301,9 @@ void buildSbf(Tools t)
                 "test bindings and ABI hooks, no public admission";
         if (name == "tool")
             report["profile"] = "Typed readonly CPI adapter; synthetic admission, no public action or bank proof";
+        if (name == "oracle")
+            report["profile"] = "Polled oracle response authentication; " ~
+                "synthetic expected intent, no request CPI or public admission";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -325,7 +337,7 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability", "tool_call", "executable_rejection"
+        "capability", "tool_call", "executable_rejection", "oracle"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -512,6 +524,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/read-action-execution.json", readAction);
     writeln(toJSON(readAction, true));
+
+    auto oracle = oracleChecks();
+    oracle["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    oracle["artifactSha256"] = fileDigest("build/sbf/oracle_entry.so");
+    oracle["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_checks.d",
+        "tools/host/oracle_fixtures.d", "tools/host/executable_fixtures.d", "tests/oracle_test.d",
+        "docs/research/oracle-account.json"
+    ]);
+    save("build/sbf/oracle-execution.json", oracle);
+    writeln(toJSON(oracle, true));
 }
 
 JSONValue runCorpus(string name)

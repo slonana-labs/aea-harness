@@ -485,6 +485,12 @@ outcome, HTTP status, received length, total length, and complete response hash.
 Partial/chunked bytes MUST NOT be parsed as a final answer. Response decoding
 MUST use the exact configured JSON path, not the first occurrence of `content`.
 
+The [implemented response reader](ORACLE.md) covers account/request binding,
+record shape, slot checks, complete-body hashing and transport dispositions. Its
+test adapter supplies expectations directly. Production consumption still MUST
+obtain them from authenticated durable pending intent, enforce the policy epoch
+and consume nonce exactly once before interpreting a model decision.
+
 Proposed model decision JSON (illustrative values, not a deployed endpoint ABI):
 
 ```json

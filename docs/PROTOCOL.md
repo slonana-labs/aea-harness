@@ -177,8 +177,10 @@ must be active before using the 4 KiB POST profile.
 
 Close is the single opcode byte `4`. Payer/response identity and settlement state
 are separate account checks. Expire (`3`) is not a supported CPI operation and
-has no codec here. Response record parsing, chunk provenance/hash verification,
-expiry cleanup and fee/refund accounting remain unimplemented.
+has no codec here. The [response reader](ORACLE.md) implements exact record parsing,
+owner/address/request binding, complete-body hash verification and observation
+classification. Durable request/consume/close integration, expiry cleanup and
+fee/refund accounting remain unimplemented.
 
 ## Memory and failure contracts
 

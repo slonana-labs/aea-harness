@@ -21,6 +21,7 @@ work. No program from this repository is deployed.
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
+| [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Test adapter supplies expectations; durable pending intent, Request/Close CPI, decision parsing and accounting pending |
 | [CPI adapter and account refresh](CPI.md) | C ABI marshalling, requested privileges, PDA address comparison and original-allocation refresh | Syscall test doubles; actual runtime authorization remains unverified |
 | [Persistent core and action metadata](STATE.md) | Explicit codecs, reservations, completion, expiry, archive transitions, modes and policy windows | Verified settlement/cleanup adapters pending |
 | [Executable snapshots and full records](SNAPSHOTS.md) | Canonical account/argument/identity bindings, commitments, pure admission checks, authenticated reload and complete-record archival | Used by readonly actions; paid profiles and actual-bank proof pending |
@@ -100,7 +101,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 118 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All 123 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -120,6 +121,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Executable identity native tests | 2,136 checks covering loader/ProgramData roles, malformed states/options, same-slot content mutation, maximum account sizes, exact independent commitments and failed-result replacement |
 | Durable probe native tests | 4,647 state/record checks across all supported loaders, canonical record truncation/padding and execution/timeout slot boundaries |
 | Incompatible executable native tests | 37,107 checks for account-bound observations, independent commitment bytes, immutable plans, canonical terminal records, queue advancement, replay prevention and exclusion from capability detail |
+| Oracle response native tests | 21,581 checks for owner/address/request bindings, full body hashes, all state tags, partial/failure/expiry/stale outcomes, maximum-record truncations and a captured chain response |
 | Capability native tests | 2,943 checks covering canonical claim round trips, legacy unnamed account roles, record truncation/corruption, independent schema/identity hashes and pure admission plans |
 | Typed call native tests | 617 checks covering readonly policy binding, both selectors, all fixed-width types, all boolean input/output bytes, literal/dynamic schemas, owned lifetimes and failure replacement |
 | Aggregate SBF execution | 1,330 runs in the D interpreter: 664 cases plus account-count rejection, each with zero and `0xa5` stack fill |
@@ -139,6 +141,7 @@ endpoint, but the pinned genesis check remains mandatory.
 | Durable probe and inventory SBF execution | 1,944 full-postimage runs, including 348 capability and 192 incompatible-observation runs, plus 108 list, 144 list-to-detail, 36 detail-to-inventory and 54 incompatible-head-to-next-target restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 223,924 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
 | Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 149,003 VM instructions under a 200,000 ceiling |
 | Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 280,669 VM instructions under a 500,000 ceiling |
+| Oracle response SBF execution | 682 executions with both stack fills, complete output/input checks, exact SHA ABI, timer-compatible writable inputs and a captured chain response; maximum 52,635 VM instructions under a 300,000 ceiling; expected intent is synthetic, with no production consumption or live-bank claim |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import and writable executable section rejected |
