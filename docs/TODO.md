@@ -13,7 +13,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 1 | Close M0 live-runtime, custody and buyer-value gates | Prevents building financial authority on unverified assumptions | Within M0 estimate; external evidence required | Approved design, compiled probe and explicit bounded pilot scope | **Current gate; partial offline proof complete** |
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
-| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, list/detail probes and typed inventory implemented; account resolution and action execution pending |
+| 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory and readonly transport implemented; public action authorization/completion pending |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Not started |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
@@ -244,8 +244,12 @@ them without exposing reserves or assuming every registered tool is honest.
   exact names/opcodes and binding canonical schema, code, policy and source digests.
   Retain explicit fee, authority and layout requirements without granting execution.
 - [ ] Add bounded capability indexing, version invalidation and retention policy.
-- [ ] Resolve exact accounts and argument encodings; enforce executable identity,
-  authority and economic policy before turning an inventory claim into an action.
+- [x] Compile readonly fixed-width claims against exact snapshot selectors,
+  ordered account keys/owners, protected-role exclusions and canonical booleans.
+- [x] Implement readonly transport with minimum AccountInfos, current-code pinning,
+  fresh exact-length results and post-CPI input preservation checks.
+- [ ] Authorize candidates and bind the typed call adapter to public preparation,
+  current Clock/policy, semantic verification and atomic action completion.
 - [ ] Record authenticated disposition for unsupported/missing/malformed executable
   queue heads so they cannot stall discovery indefinitely; never add unchecked skip.
 - [ ] Add autonomous rent sponsorship, policy exploration budgets, retention
@@ -266,7 +270,10 @@ them without exposing reserves or assuming every registered tool is honest.
   and `args`, bound `ret`, preserve fee/payee presence and reject ambiguous identities.
 - [ ] Bind verified argument encodings, resolved account authority and fee/payee
   policy before action admission; support bounded bytes only through proven adapters.
-- [ ] Implement typed argument encoding; add adapters only with ABI fixtures.
+- [x] Validate exact little-endian fixed-width argument encodings for wallet and
+  agent selectors; include the selector in the 256-byte snapshot limit.
+- [ ] Add a named-value candidate encoder for oracle output and additional ABI
+  adapters only with independent fixtures.
 - [ ] Implement probation, quarantine, version invalidation, and bounded re-probing.
 - [ ] Implement PrepareAction and ExecuteAction with minimum CPI privileges,
   action-purse cap, postconditions, completion marker, and independent recovery.

@@ -538,6 +538,11 @@ a 1,440-byte full-record codec integrated with creation, maintenance and archiva
 Its tested pure admission and restart checks do not replace authenticated
 capability admission or actual-bank execution proof.
 The current public harness still rejects PrepareAction and ExecuteAction.
+The [typed readonly adapter](TOOL_CALLS.md) compiles inventory claims against a
+snapshot, resolves exact readonly runtime accounts, pins current code before/after
+CPI and checks fixed-width results. It is exercised through a test-only probe;
+candidate authorization, semantic verification and atomic completion are required
+before exposing it as a public action.
 
 The purse contains no other job's funds, token approvals, owned assets, or reusable
 authority. Exposure includes any rent that the callee could transfer. The callee

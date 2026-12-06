@@ -111,6 +111,14 @@ All three source accounts are hashed before funding and checked again afterward.
 The owned claim has a canonical codec; structural decoding and commitment
 verification are separate operations. No advertised tool is called during admission.
 
+The [typed call compiler](../source/aea/tool_call.d) maps const inventory, claim
+and snapshot/Core observations to `Result!ReadCall`. The value owns bounded wire
+bytes, keys, owners and return types. Its default is invalid. The
+[readonly interpreter](../source/aea/tool_invoke.d) resolves those bindings against
+the refreshed frame, pins code, constructs minimum CPI infos, and verifies input
+preservation and typed results. It cannot settle a job or persist completion;
+the enclosing action must supply authorization and its semantic postcondition.
+
 The [harness MCP interface](MCP.md) separates pure instruction selection from
 return-data publication. Compile-time descriptions emit bounded literal bytes;
 they do not assemble JSON at runtime. Agent-name selectors borrow the original

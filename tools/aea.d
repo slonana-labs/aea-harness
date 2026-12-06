@@ -18,6 +18,7 @@ import host.json_checks;
 import host.descriptor_checks;
 import host.executable_checks;
 import host.probe_lifecycle_checks;
+import host.tool_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -161,7 +162,7 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor", "executable"
+        "json", "descriptor", "executable", "tool"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -195,6 +196,8 @@ void buildSbf(Tools t)
             imports = descriptionImports.dup;
         if (name == "executable")
             imports = executableImports.dup;
+        if (name == "tool")
+            imports = toolImports.dup;
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -259,6 +262,18 @@ void buildSbf(Tools t)
             "source/aea/slonad.d", "source/aea/state.d", "source/aea/hashing.d",
             "source/aea/executable.d"
         ];
+        if (name == "tool")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/slonad.d", "source/aea/state.d", "source/aea/hashing.d",
+            "source/aea/executable.d", "source/aea/snapshot.d", "source/aea/descriptor.d",
+            "source/aea/json.d", "source/aea/json_unicode.d", "source/aea/probe_state.d",
+            "source/aea/discovery.d", "source/aea/registry.d",
+            "source/aea/capability.d", "source/aea/capability_hash.d",
+            "source/aea/capability_record.d",
+            "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
+            "source/aea/tool_call.d", "source/aea/tool_invoke.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -271,6 +286,8 @@ void buildSbf(Tools t)
         if (name == "description")
             report["profile"] = "Accountless AEA description transport; " ~
                 "test bindings and ABI hooks, no public admission";
+        if (name == "tool")
+            report["profile"] = "Typed readonly CPI adapter; synthetic admission, no public action or bank proof";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -304,7 +321,7 @@ void nativeTests(Tools t)
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
-        "capability"
+        "capability", "tool_call"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -463,6 +480,19 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/probe-lifecycle-execution.json", lifecycle);
     writeln(toJSON(lifecycle, true));
+
+    auto tool = toolChecks();
+    tool["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    tool["artifactSha256"] = fileDigest("build/sbf/tool_entry.so");
+    tool["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/tool_checks.d",
+        "tools/host/tool_fixtures.d", "tests/tool_call_test.d", "tools/host/capability_fixtures.d",
+        "tools/host/probe_lifecycle_fixtures.d", "tools/host/executable_fixtures.d",
+        "tools/host/creation_fixtures.d", "tools/host/discovery_fixtures.d",
+        "tools/host/mcp_fixtures.d"
+    ]);
+    save("build/sbf/tool-execution.json", tool);
+    writeln(toJSON(tool, true));
 }
 
 JSONValue runCorpus(string name)

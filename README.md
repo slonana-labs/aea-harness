@@ -46,6 +46,12 @@ Inventory records classify explicit zero-fee readonly claims and retain reasons
 when an adapter is required. Execution still needs current executable identity,
 exact account resolution and economic authorization.
 
+The [typed readonly call adapter](docs/TOOL_CALLS.md) binds fixed-width arguments
+and ordered accounts to a snapshot, pins current code before and after CPI, and
+checks exact return layouts. It passes only callee accounts and the target to CPI.
+Public action authorization, semantic verification and completion persistence
+still need to wrap this tested transport.
+
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
 Durable list attempts enforce this commitment before and after their accountless

@@ -48,6 +48,8 @@ Admission uses the observed code identity. It does **not** claim that the execut
 is still unchanged at the admission slot: no target executable account is supplied.
 Action preparation and execution must reauthenticate current code, policy, account
 roles and the intended effect. Those public action adapters remain pending.
+The [readonly call adapter](TOOL_CALLS.md) implements typed snapshot binding and
+transport; its success does not replace action authorization or semantic verification.
 
 | Access value | Meaning |
 |---|---|

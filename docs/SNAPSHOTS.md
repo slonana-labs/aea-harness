@@ -9,8 +9,10 @@ These components compile to SBF and execute in native and D-VM tests.
 They are not yet connected to public `PrepareAction` or `ExecuteAction` handlers.
 The harness creates full action accounts and six-slot [receipt pages](PERSISTENCE.md),
 authenticates the exact intent on load, retains it on expiry and archives it before
-clearing the journal. Authenticated capability admission, purse funding and actual
-tool execution remain incomplete. A successfully parsed snapshot does not authorize spending.
+clearing the journal. [Capability inventory](CAPABILITIES.md) and the
+[readonly call adapter](TOOL_CALLS.md) are implemented; public action authorization,
+purse funding, semantic result verification and completion integration remain
+incomplete. A successfully parsed snapshot does not authorize spending.
 
 ## From a candidate to an executable record
 
@@ -210,8 +212,9 @@ The current suite passes 5,905 native checks and 3,872 compiled executions. The
 largest probe execution uses 82,673 D-VM instructions, below its 300,000-instruction
 test ceiling. SHA syscall cost is not modeled, so this is not a chain CU quote.
 
-The next integration is authenticated registry admission feeding public preparation,
-followed by purse-isolated execution, result verification and recovery. Funded
+The next integration is authenticated capability and candidate admission feeding
+public preparation, then readonly execution with semantic verification and durable
+completion, followed by purse-isolated paid execution and recovery. Funded
 receipt-page rotation must extend the six-action lifetime without erasing history
 or loosening journal identity checks. Complete provider evidence and dispute
 attachments need their own bounded, funded storage.
