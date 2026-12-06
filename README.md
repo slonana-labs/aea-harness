@@ -10,7 +10,8 @@ without exhausting the capital that keeps those obligations enforceable.
 SBF probes are present, including bounded account decoding and timer/oracle wire
 codecs, a bounded CPI adapter, account refresh after resizing, and serialized
 core/action transitions through pure Slonad handlers and bounded effect plans.
-Account integration, the autonomous loop and custody kernel
+An account-backed interpreter persists administrative/maintenance transitions and
+chained terminal receipts. Funded initialization, the autonomous loop and custody kernel
 remain incomplete; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
@@ -131,6 +132,7 @@ whether the service is useful and economically viable.
 |---|---|
 | What code exists, and how do I build and verify it? | [Implementation and evidence](docs/IMPLEMENTATION.md) |
 | How is functional D structured, formatted and linted? | [Slonad and development rules](docs/DEVELOPMENT.md) |
+| How do pure plans become authenticated account writes? | [Account interpreter and receipt chain](docs/PERSISTENCE.md) |
 | How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
 | How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
@@ -149,6 +151,7 @@ whether the service is useful and economically viable.
 | Topic | Visual explanation |
 |---|---|
 | Pure decisions and external effects | [Slonad handler and composition](docs/DEVELOPMENT.md#pure-decisions-and-effect-interpretation) |
+| State writes and historical accounting | [Account interpretation and receipt storage](docs/PERSISTENCE.md#authority-and-execution) |
 | Account bytes and authority | [Decoder, bindings and protocol boundary](docs/PROTOCOL.md#from-bytes-to-authority) |
 | External invocation | [CPI checks and refreshed account views](docs/CPI.md#invocation-sequence) |
 | Reservations and restart | [State persistence and action lifecycle](docs/STATE.md#the-transaction-boundary) |

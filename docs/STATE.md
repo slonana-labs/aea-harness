@@ -9,30 +9,34 @@ must authenticate inputs and atomically interpret the resulting effects.
 
 This is part of the eventual harness core. The [executable probe](../probes/state_entry.d)
 uses a test ABI and returns new serialized records; it does not create or modify
-on-chain agent accounts. Actual account initialization, policy authorization,
-complete executable action snapshots and receipt storage remain implementation work.
+on-chain agent accounts. Funded account initialization and complete executable
+action snapshots remain implementation work. The separate
+[account interpreter](PERSISTENCE.md) now persists supported maintenance/admin
+transitions and chained terminal metadata receipts on initialized account buffers.
 The metadata commitment alone is deliberately insufficient to execute a tool.
 
 ## The transaction boundary
 
 ```mermaid
 flowchart TB
-    Accounts["Authenticated accounts and runtime clock<br/>Integration pending"] --> Decode["Decode core and journal metadata"]
+    Accounts["Authenticated initialized accounts and runtime clock"] --> Decode["Decode core and journal metadata"]
     Decode --> Check["Validate pair, phase, sequence and policy"]
     Check --> Transition["Pure Slonad handler"]
     Transition --> Match{"Result.match"}
     Match -- Error --> Reject["No state or effect writes"]
     Match -- Plan --> Encode["Owned next state and ordered effects"]
-    Encode --> Commit["Atomic account writes and verified effects<br/>Integration pending"]
+    Encode --> Commit["Staged receipt, journal and core writes<br/>External execution and bank proof pending"]
     Commit --> Reload["Later invocation reloads persisted bytes"]
     Reload --> Decode
 ```
 
 The module validates internal consistency; it cannot infer whether a supplied
 balance, slot, policy hash, settlement or administrative request is authentic.
-The eventual instruction handler must bind those observations to exact accounts,
-program identities, runtime time and controller signatures. The pure functions
-must never be exposed as permissionless mutation endpoints without those checks.
+The account interpreter binds supported maintenance/admin observations to exact
+accounts, program identities, runtime time and the controller signer. Future
+settlement and resource-recovery adapters must supply their own authenticated
+evidence. Pure transitions must never become public mutation endpoints that trust
+client-supplied proof flags.
 
 The handler preserves both input records on success and failure. Its package-private
 transition helpers mutate only a local next-state copy. Phase, outcome and command
@@ -168,13 +172,16 @@ The archive transition clears the terminal metadata only after all reservations
 are released. Its plan orders `appendReceipt` before `persistJournal` and
 `persistCore`. The interpreter must atomically append the exact prestate terminal
 record and persist the new records. Constructing this plan is not itself archival
-evidence; the account interpreter and receipt storage remain pending.
+evidence. The [account interpreter](PERSISTENCE.md) stages and applies those writes;
+actual bank writeback and rollback remain unverified.
 
 Each preparation consumes a receipt slot. Neither expiry nor successful archival
 replenishes it. The current profile stops after sixteen admitted actions until a
 separate, authenticated page-allocation mechanism exists. This prevents successful
 cleanup from silently granting unlimited unrecorded work. Page creation, capacity
-funding, chained receipt commitments and retention are still pending.
+funding and complete evidence retention are still pending. The implemented first
+page stores sixteen hash-linked terminal metadata records and reconciles their
+amounts with the core's lifetime counters.
 
 Sequence, policy epoch, revisions, cumulative spending and cumulative revenue use
 checked monotone counters. Exhaustion rejects the operation without writes.
@@ -216,7 +223,8 @@ register calling convention. The state implementation uses output parameters and
 bounded signatures; native compilation alone did not establish this compatibility.
 
 Before these transitions control capital, the program must implement authenticated
-account creation/loading, runtime clock binding, multisig/controller authorization,
-complete intent snapshots, verified settlement and cleanup, atomic receipt writes,
-timer recovery and actual-runtime fault injection. A pure transition test cannot
-satisfy any of those authority or custody gates.
+funded account creation, verified multisig controller integration, complete intent
+snapshots, verified settlement and cleanup, timer recovery and actual-runtime fault
+injection. The account interpreter supplies initialized-account binding, runtime
+clock observation and staged metadata receipt writes; test-model execution cannot
+establish real bank authorization, custody or rollback.

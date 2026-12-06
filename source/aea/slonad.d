@@ -3,6 +3,15 @@
 /// input values are const and no syscall or account write is available here.
 module aea.slonad;
 
+/// Elimination inherits its arms' attributes. Pure handlers use pure arms; an
+/// interpreter may perform IO only after matching the successful plan here.
+auto match(alias onError, alias onValue, T)(scope ref const Result!T input)
+{
+    if (input.successful)
+        return onValue(input.value);
+    return onError(input.error);
+}
+
 @safe pure nothrow @nogc:
 
 enum ErrKind : ubyte
@@ -43,13 +52,6 @@ struct Result(T)
         error = next;
         successful = false;
     }
-}
-
-auto match(alias onError, alias onValue, T)(scope ref const Result!T input)
-{
-    if (input.successful)
-        return onValue(input.value);
-    return onError(input.error);
 }
 
 enum FxTag : ubyte

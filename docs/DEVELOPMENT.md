@@ -15,14 +15,14 @@ and historical syscall examples are not the deployment ABI for this repository.
 
 ```mermaid
 flowchart TB
-    Input["Instruction bytes and account snapshot"] --> Boundary["Decode and authenticate<br/>Production integration pending"]
+    Input["Instruction bytes and account snapshot"] --> Boundary["Decode and authenticate initialized accounts"]
     Boundary --> Typed["Const AgentState and typed Instruction"]
     Typed --> Handler["Pure handler: validate, match command, construct plan"]
     Handler --> Result{"Result.match"}
     Result -- Error --> Reject["Return error; expose no plan"]
     Result -- Success --> Plan["Owned next state and ordered Fx values"]
     Plan --> Audit["Check effect authority and expected revisions"]
-    Audit --> Interpreter["Runtime interpreter<br/>Production integration pending"]
+    Audit --> Interpreter["Account interpreter<br/>External execution adapters pending"]
     Interpreter --> Commit["Atomic effects and account persistence"]
     Interpreter -- Abort --> Rollback["Runtime rolls back transaction"]
 ```
@@ -35,12 +35,15 @@ mutating the caller's state. All business code is `pure @safe nothrow @nogc`.
 constructing the local next state. The public handler is the business interface;
 direct primitive calls are reserved for internal construction and regression tests.
 
-The runtime interpreter is still pending. The [state probe](../probes/state_entry.d)
-matches the handler result and encodes its proposed state for testing. It does not
-interpret effects, authenticate a controller, settle money or append a receipt.
-Its trusted observation flags are test inputs. A production decoder must derive
-those facts from authenticated accounts and runtime observations; clients cannot
-submit `adminAuthorized`, `settlementVerified` or `recoveryVerified` as capabilities.
+The [account interpreter](PERSISTENCE.md) derives authority, cash and time from
+initialized runtime accounts, interprets supported maintenance/admin plans and
+appends terminal metadata receipts. External execution, completion and resource
+recovery adapters remain pending. The separate [state probe](../probes/state_entry.d)
+only encodes a proposed state for testing; its trusted observation flags are test
+inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or
+`recoveryVerified` as public capabilities. `Result.match` infers its arms'
+attributes: pure business arms remain pure, while the interpreter can perform IO
+after selecting a successful plan.
 
 | Value | Meaning | Enforced boundary |
 |---|---|---|
@@ -126,7 +129,7 @@ make check-docs
 `0.15.2`. The [EditorConfig](../.editorconfig) specifies four spaces, Allman braces,
 LF endings and a 100-column formatting target. The [D-Scanner configuration](../dscanner.ini)
 sets a 120-column hard limit. All files under `source`, `probes`, `tests` and
-`tools` participate. `make lint` checks without editing; `make format` applies
+`programs` and `tools` participate. `make lint` checks without editing; `make format` applies
 formatting and then runs lint. `make check` requires both before testing.
 
 Two noisy lint heuristics are disabled explicitly: undocumented declarations

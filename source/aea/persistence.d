@@ -1,0 +1,356 @@
+/// Account interpreter for the implemented Slonad lifecycle. Authentication and
+/// IO live here; the handler remains a pure const-state to Result/Plan mapping.
+module aea.persistence;
+
+import aea.bytes;
+import aea.handler;
+import aea.loader;
+import aea.receipts;
+import aea.slonad;
+import aea.state;
+
+enum PersistenceStatus : ulong
+{
+    ok,
+    malformed = 600,
+    authority,
+    account,
+    clock,
+    effect,
+    stale,
+    unsupported,
+}
+
+extern (C) ulong sol_get_clock_sysvar(ubyte* output) nothrow @nogc;
+
+private struct Loaded
+{
+    Frame frame;
+    AgentState state;
+    ReceiptContext context;
+    ReceiptHead head;
+    ulong cash;
+    bool adminAuthorized;
+}
+
+private struct Writes
+{
+    bool journal;
+    bool receipt;
+}
+
+private enum EffectPhase : ubyte
+{
+    start,
+    receipt,
+    journal,
+    core,
+}
+
+private ulong read64(const(ubyte)[] bytes, size_t offset) @safe pure nothrow @nogc
+{
+    ulong value;
+    foreach (size_t i; 0 .. 8)
+        value |= cast(ulong) bytes[offset + i] << (8 * i);
+    return value;
+}
+
+private void accountData(const(ubyte)[] bytes, ref const Frame frame, size_t index,
+        ref const(ubyte)[] output)
+@safe pure nothrow @nogc
+{
+    ref const AccountView view = frame.accounts[index];
+    output = bytes[view.dataOffset .. view.dataOffset + view.dataLength];
+}
+
+private bool keyMatches(const(ubyte)[] bytes, ref const Frame frame, size_t index,
+        ref const ubyte[32] key) @safe pure nothrow @nogc
+{
+    const size_t offset = frame.accounts[index].keyOffset;
+    return equalBytes(bytes[offset .. offset + 32], key[]);
+}
+
+/// Exact roles: core, journal metadata, receipt page, System-owned treasury,
+/// then optional administrative signer. No aliased roles or extra accounts.
+private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system nothrow @nogc
+{
+    output.frame = Frame.init;
+    output.state = AgentState.init;
+    output.context = ReceiptContext.init;
+    output.head = ReceiptHead.init;
+    output.cash = 0;
+    output.adminAuthorized = false;
+    Frame frame;
+    const decoded = decodeFrame(bytes, EnvelopeProfile.standard, frame);
+    if (decoded != DecodeStatus.ok)
+        return cast(ulong) decoded;
+    if (frame.count != 4 && frame.count != 5)
+        return PersistenceStatus.account;
+    foreach (size_t i; 0 .. frame.count)
+    {
+        if (frame.accounts[i].canonicalIndex != i || frame.accounts[i].executable)
+            return PersistenceStatus.account;
+    }
+    foreach (size_t i; 0 .. 3)
+    {
+        const size_t owner = frame.accounts[i].ownerOffset;
+        if (!equalBytes(bytes[owner .. owner + 32],
+                bytes[frame.programOffset .. frame.programOffset + 32]))
+            return PersistenceStatus.account;
+    }
+    ref const AccountView treasury = frame.accounts[3];
+    if (!allZero(bytes[treasury.ownerOffset .. treasury.ownerOffset + 32]))
+        return PersistenceStatus.account;
+    if (treasury.dataLength != 0)
+        return PersistenceStatus.account;
+    const(ubyte)[] coreData, journalData, pageData;
+    accountData(bytes, frame, 0, coreData);
+    accountData(bytes, frame, 1, journalData);
+    accountData(bytes, frame, 2, pageData);
+    auto status = decodeCore(coreData, output.state.core);
+    if (status != StateStatus.ok)
+        return cast(ulong) status;
+    status = decodeJournal(journalData, output.state.journal);
+    if (status != StateStatus.ok)
+        return cast(ulong) status;
+    if (validatePair(output.state.core, output.state.journal) != StateStatus.ok)
+        return StateStatus.invalid;
+    ref const Core core = output.state.core;
+    if (!keyMatches(bytes, frame, 0, core.agent))
+        return PersistenceStatus.account;
+    if (!keyMatches(bytes, frame, 1, core.journal))
+        return PersistenceStatus.account;
+    if (!keyMatches(bytes, frame, 2, core.receipts))
+        return PersistenceStatus.account;
+    if (!keyMatches(bytes, frame, 3, core.treasury))
+        return PersistenceStatus.account;
+    copyBytes(bytes[frame.programOffset .. frame.programOffset + 32], output.context.program[]);
+    output.context.page = core.receipts;
+    output.context.agent = core.agent;
+    const receipts = validateReceiptPage(pageData, output.context, output.head);
+    if (receipts != ReceiptStatus.ok)
+        return cast(ulong) receipts;
+    if (output.head.count != core.archivedSequence)
+        return PersistenceStatus.account;
+    const ulong activeSlots = core.phase == Phase.idle ? 0 : 1;
+    if (output.head.count + activeSlots > receiptCapacity)
+        return PersistenceStatus.account;
+    if (core.receiptSlots != receiptCapacity - output.head.count - activeSlots)
+        return PersistenceStatus.account;
+    ref const Journal pending = output.state.journal;
+    if (pending.spent > ulong.max - output.head.spent)
+        return StateStatus.invalid;
+    if (pending.received > ulong.max - output.head.earned)
+        return StateStatus.invalid;
+    if (core.totalSpent != output.head.spent + pending.spent)
+        return StateStatus.invalid;
+    if (core.totalEarned != output.head.earned + pending.received)
+        return StateStatus.invalid;
+    output.cash = read64(bytes, treasury.lamportsOffset);
+    if (frame.count == 5)
+        output.adminAuthorized = frame.accounts[4].signer && keyMatches(bytes, frame, 4, core.admin);
+    output.frame = frame;
+    return 0;
+}
+
+/// Exact mutation envelope: opcode, version 1, payload LE16, expected core and
+/// journal revisions, then command arguments. No client slot, cash or proof flags.
+private ulong decodeCommand(const(ubyte)[] bytes, ref const Loaded loaded, ref Instruction output)
+@safe pure nothrow @nogc
+{
+    output = Instruction.init;
+    if (bytes.length < 20 || bytes[1] != 1)
+        return PersistenceStatus.malformed;
+    const size_t payload = bytes[2] | (cast(size_t) bytes[3] << 8);
+    if (payload + 4 != bytes.length)
+        return PersistenceStatus.malformed;
+    if (read64(bytes, 4) != loaded.state.core.revision)
+        return PersistenceStatus.stale;
+    if (read64(bytes, 12) != loaded.state.journal.revision)
+        return PersistenceStatus.stale;
+    auto args = bytes[20 .. $];
+    switch (bytes[0])
+    {
+    case 0x01:
+        if (args.length != 80)
+            return PersistenceStatus.malformed;
+        output.op = Op.configure;
+        copyBytes(args[0 .. 32], output.policy.hash[]);
+        output.policy.reserveFloor = read64(args, 32);
+        output.policy.actionCap = read64(args, 40);
+        output.policy.windowCap = read64(args, 48);
+        output.policy.windowSlots = read64(args, 56);
+        output.policy.lastAdmission = read64(args, 64);
+        output.policy.mandateEnd = read64(args, 72);
+        break;
+    case 0x02:
+        if (args.length != 0)
+            return PersistenceStatus.malformed;
+        output.op = Op.coordinate;
+        break;
+    case 0x07:
+        if (args.length != 0)
+            return PersistenceStatus.malformed;
+        output.op = Op.expire;
+        break;
+    case 0x0b:
+        if (args.length != 1 || args[0] > 1)
+            return PersistenceStatus.malformed;
+        output.op = Op.setPaused;
+        output.paused = args[0] == 1;
+        break;
+    case 0x0f:
+        if (args.length != 0)
+            return PersistenceStatus.malformed;
+        output.op = Op.archive;
+        break;
+    default:
+        return PersistenceStatus.unsupported;
+    }
+    output.adminAuthorized = loaded.adminAuthorized;
+    output.cash = loaded.cash;
+    return 0;
+}
+
+/// The interpreter accepts exactly one lifecycle transition per transaction.
+/// Generic composition remains available, but intermediate persistence effects
+/// cannot silently collapse into a single final state at this boundary.
+private bool auditEffects(ref const AgentState before, ref const Plan!AgentState plan,
+        ref Writes output) @safe pure nothrow @nogc
+{
+    output = Writes.init;
+    if (plan.effectCount == 0 || plan.effectCount > maxEffects)
+        return false;
+    if (validatePair(plan.state.core, plan.state.journal) != StateStatus.ok)
+        return false;
+    if (before.core.revision == ulong.max)
+        return false;
+    if (plan.state.core.revision != before.core.revision + 1)
+        return false;
+    static foreach (name; ["agent", "admin", "treasury", "journal", "receipts"])
+    {
+        if (__traits(getMember, before.core, name) != __traits(getMember, plan.state.core, name))
+            return false;
+    }
+    EffectPhase phase;
+    foreach (size_t i; 0 .. plan.effectCount)
+    {
+        ref const Fx effect = plan.effects[i];
+        if (effect.tag > FxTag.appendReceipt)
+            return false;
+        final switch (effect.tag)
+        {
+        case FxTag.appendReceipt:
+            if (phase != EffectPhase.start || before.core.reserved != 0)
+                return false;
+            if (before.journal.phase != Phase.terminal || plan.state.core.phase != Phase.idle)
+                return false;
+            if (effect.a != before.journal.sequence || effect.b != before.core.archivedSequence)
+                return false;
+            if (plan.state.core.archivedSequence != before.journal.sequence)
+                return false;
+            phase = EffectPhase.receipt;
+            output.receipt = true;
+            break;
+        case FxTag.persistJournal:
+            if (phase != EffectPhase.start && phase != EffectPhase.receipt)
+                return false;
+            if (before.journal.revision == ulong.max)
+                return false;
+            if (effect.a != before.journal.revision + 1 || effect.b != before.journal.revision)
+                return false;
+            if (plan.state.journal.revision != effect.a)
+                return false;
+            phase = EffectPhase.journal;
+            output.journal = true;
+            break;
+        case FxTag.persistCore:
+            if (phase == EffectPhase.core || phase == EffectPhase.receipt)
+                return false;
+            if (i != plan.effectCount - 1)
+                return false;
+            if (effect.a != plan.state.core.revision || effect.b != before.core.revision)
+                return false;
+            phase = EffectPhase.core;
+            break;
+        }
+    }
+    if (phase != EffectPhase.core)
+        return false;
+    if (!output.journal && plan.state.journal != before.journal)
+        return false;
+    if (!output.receipt && plan.state.core.archivedSequence != before.core.archivedSequence)
+        return false;
+    return true;
+}
+
+private ulong applyPlan(ubyte[] bytes, ref const Loaded loaded, ref const Plan!AgentState plan)
+@system nothrow @nogc
+{
+    Writes writes;
+    if (!auditEffects(loaded.state, plan, writes))
+        return PersistenceStatus.effect;
+    ref const Frame frame = loaded.frame;
+    if (!frame.accounts[0].writable)
+        return PersistenceStatus.account;
+    if (writes.journal && !frame.accounts[1].writable)
+        return PersistenceStatus.account;
+    if (writes.receipt && !frame.accounts[2].writable)
+        return PersistenceStatus.account;
+    ubyte[coreBytes] core;
+    ubyte[journalBytes] journal;
+    if (encodeCore(plan.state.core, core[]) != StateStatus.ok)
+        return StateStatus.invalid;
+    if (encodeJournal(plan.state.journal, journal[]) != StateStatus.ok)
+        return StateStatus.invalid;
+    ReceiptAppend append;
+    if (writes.receipt)
+    {
+        const status = stageValidatedAppend(loaded.context, loaded.head, loaded.state.journal, append);
+        if (status != ReceiptStatus.ok)
+            return cast(ulong) status;
+    }
+    // Commit section: all possible errors, syscalls and bounds checks above.
+    // No callback/CPI runs between loading and these writes. A future external
+    // effect must refresh and reauthenticate its accounts before this section.
+    if (writes.receipt)
+    {
+        const size_t page = frame.accounts[2].dataOffset;
+        copyBytes(append.receipt[], bytes[page + append.offset .. page + append.offset + receiptBytes]);
+        copyBytes(append.header[], bytes[page .. page + receiptHeaderBytes]);
+    }
+    if (writes.journal)
+    {
+        const size_t offset = frame.accounts[1].dataOffset;
+        copyBytes(journal[], bytes[offset .. offset + journalBytes]);
+    }
+    const size_t offset = frame.accounts[0].dataOffset;
+    copyBytes(core[], bytes[offset .. offset + coreBytes]);
+    return 0;
+}
+
+/// Execute supported maintenance/admin commands on initialized accounts. This
+/// does not initialize accounts, admit arbitrary intents, settle or release funds.
+ulong runPersistedInstruction(ubyte[] bytes) @system nothrow @nogc
+{
+    // loadAccounts initializes every field, in bounded pieces. A single >1 KiB
+    // constant initializer otherwise lowers to an unsupported SBF memcpy call.
+    Loaded loaded = void;
+    auto status = loadAccounts(bytes, loaded);
+    if (status != 0)
+        return status;
+    ref const Frame frame = loaded.frame;
+    Instruction instruction;
+    status = decodeCommand(bytes[frame.instructionOffset .. frame.programOffset], loaded, instruction);
+    if (status != 0)
+        return status;
+    ubyte[40] clock;
+    if (sol_get_clock_sysvar(clock.ptr) != 0)
+        return PersistenceStatus.clock;
+    instruction.slot = read64(clock[], 0);
+    Result!(Plan!AgentState) result;
+    agentHandler(loaded.state, instruction, result);
+    return result.match!((SlonError error) => error.detail, (ref const Plan!AgentState plan) {
+        return applyPlan(bytes, loaded, plan);
+    });
+}

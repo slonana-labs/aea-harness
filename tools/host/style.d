@@ -41,7 +41,7 @@ void checkStyle(bool fix)
                 "Style tools must be version 0.15.2: " ~ tool);
     }
     string[] files;
-    foreach (directory; ["source", "probes", "tests", "tools"])
+    foreach (directory; ["source", "programs", "probes", "tests", "tools"])
         foreach (entry; dirEntries(directory, SpanMode.depth))
             if (entry.isFile && entry.name.endsWith(".d"))
                 files ~= entry.name;
@@ -61,7 +61,7 @@ void checkStyle(bool fix)
     enforce(dirty.length == 0, "Run make format; formatting differs in: " ~ dirty.toString);
     const lint = execute([
         scanner, "--config", "dscanner.ini", "--styleCheck",
-        "source", "probes", "tests", "tools"
+        "source", "programs", "probes", "tests", "tools"
     ], maxOutput: 4 * 1024 * 1024);
     enforce(lint.status == 0, "D-Scanner failed:\n" ~ lint.output);
     writeln("PASS dfmt and D-Scanner 0.15.2 across ", files.length, " D files");

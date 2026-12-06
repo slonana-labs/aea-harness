@@ -7,6 +7,7 @@ import host.corpus;
 import host.docs;
 import host.cpi_checks;
 import host.state_checks;
+import host.persistence_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -148,13 +149,15 @@ JSONValue inspection(ref ElfImage image)
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
-    foreach (name; ["aggregate", "protocol", "cpi", "state"])
+    foreach (name; ["aggregate", "protocol", "cpi", "state", "harness"])
     {
-        const obj = "build/sbf/" ~ name ~ "_entry.o", artifact = "build/sbf/" ~ name ~ "_entry.so";
+        const stem = name == "harness" ? "harness" : name ~ "_entry";
+        const source = name == "harness" ? "programs/harness.d" : "probes/" ~ name ~ "_entry.d";
+        const obj = "build/sbf/" ~ stem ~ ".o", artifact = "build/sbf/" ~ stem ~ ".so";
         string[] flags = [
             "-betterC", "-Oz", "-boundscheck=off", "-mtriple=bpfel-none-none",
             "--bpf-stack-size=4096",
-            "-Isource", "-i", "--singleobj", "-c", "probes/" ~ name ~ "_entry.d"
+            "-Isource", "-i", "--singleobj", "-c", source
         ];
         run([t.ldc] ~ flags ~ ["-of=" ~ obj]);
         auto bytes = cast(ubyte[]) read(obj);
@@ -169,6 +172,8 @@ void buildSbf(Tools t)
         auto imports = name == "cpi" ? [
             "sol_set_return_data", "sol_invoke_signed_c", "sol_create_program_address"
         ] : ["sol_set_return_data"];
+        if (name == "harness")
+            imports = ["sol_sha256", "sol_get_clock_sysvar"];
         auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
@@ -181,12 +186,21 @@ void buildSbf(Tools t)
             "source/aea/bytes.d", "source/aea/state.d",
             "source/aea/slonad.d", "source/aea/handler.d"
         ];
+        if (name == "harness")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/state.d", "source/aea/slonad.d", "source/aea/handler.d",
+            "source/aea/hashing.d", "source/aea/receipts.d", "source/aea/persistence.d"
+        ];
         sources ~= [
-            "probes/" ~ name ~ "_entry.d", "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
+            source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
         auto report = jsonObject();
         report["profile"] = name == "cpi" ? "C ABI probe; no custody or live-runtime attestation"
             : name ~ " probe; no custody, CPI or autonomous runtime";
+        if (name == "harness")
+            report["profile"] = "Account-backed maintenance/admin program; initialization, " ~
+                "funded execution and actual-runtime verification pending";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -216,7 +230,7 @@ void nativeTests(Tools t)
         if (name == "aggregate")
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
-    foreach (name; ["account_layout", "cpi", "state", "slonad"])
+    foreach (name; ["account_layout", "cpi", "state", "slonad", "persistence"])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
         run([
@@ -253,6 +267,15 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/state-execution.json", state);
     writeln(toJSON(state, true));
+    auto persistence = persistenceChecks();
+    persistence["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    persistence["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    persistence["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/persistence_checks.d",
+        "tools/host/persistence_fixtures.d", "tests/persistence_test.d"
+    ]);
+    save("build/sbf/harness-execution.json", persistence);
+    writeln(toJSON(persistence, true));
 }
 
 JSONValue runCorpus(string name)

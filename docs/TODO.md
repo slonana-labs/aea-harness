@@ -167,8 +167,11 @@ reserves obligations, and survives interruptions before touching unknown tools.
 - [x] Implement const-input Slonad handlers, total result matching, bounded ordered
   effect plans and composition laws; match phase/outcome/command variants explicitly.
 - [x] Enforce pinned D formatting and lint across source, probes, tests and tooling.
-- [ ] Bind handler inputs to authenticated state and implement the effect
-  interpreter, atomic receipt append and actual-runtime restart/rollback tests.
+- [x] Bind supported maintenance/admin handlers to initialized accounts, runtime
+  clock, treasury observations and the exact administrative signer; stage writes
+  and append hash-linked terminal metadata receipts with full postimage tests.
+- [ ] Implement funded PDA creation and full executable snapshots, extend receipts
+  with complete evidence, and prove actual-runtime restart/writeback/rollback.
 - [ ] Implement committed ActionJournal, unique operation IDs, reservations,
   phase authorization, durable terminal receipt, and archive-before-reuse.
 - [ ] Implement recovery timer, bounded scheduling rotation, duplicate handling,

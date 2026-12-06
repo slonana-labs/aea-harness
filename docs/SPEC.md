@@ -200,6 +200,12 @@ Mutation instructions start with `opcode:u8 | abi_version:u8 | payload_length:u1
 followed by bounded payload bytes. Discovery selectors are detected separately
 before mutation decoding. Every mutation has an explicit typed error result.
 
+The implemented [maintenance profile](PERSISTENCE.md#instruction-profile) also
+binds expected Core and Journal revisions in every command payload. It supports
+only configuration, pause, economic coordination, clock-qualified expiry and
+metadata archival on initialized accounts. Creation, execution, scheduling and
+other opcodes below remain target requirements, not implemented capabilities.
+
 | Opcode | Instruction | Authority and effect |
 |---|---|---|
 | `00` | CreateAgent | Owner signer and initial funding; initialize paused, validate unique ID |

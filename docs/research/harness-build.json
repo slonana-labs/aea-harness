@@ -1,0 +1,62 @@
+{
+    "artifactSha256": "163fd093085cc8ccca19e50d383bb8c92cf200ee8f37bda71be13c9d5ce28097",
+    "flags": [
+        "-betterC",
+        "-Oz",
+        "-boundscheck=off",
+        "-mtriple=bpfel-none-none",
+        "--bpf-stack-size=4096",
+        "-Isource",
+        "-i",
+        "--singleobj",
+        "-c",
+        "programs\/harness.d"
+    ],
+    "inspection": {
+        "bytes": 349648,
+        "imports": [
+            "sol_get_clock_sysvar",
+            "sol_sha256"
+        ],
+        "indirectCalls": false,
+        "mutableGlobals": false,
+        "textBytes": 328024
+    },
+    "profile": "Account-backed maintenance\/admin program; initialization, funded execution and actual-runtime verification pending",
+    "sourceDigests": {
+        "programs\/harness.d": "27b238b9c3981b9418588391bf73efebe4ddcbb9f908ab6d02d1c74df281eb5e",
+        "source\/aea\/bytes.d": "96737f5a2e1d461ec352fe7587a3395535e2bb3628c1f06f83a976f8f2ecd0c6",
+        "source\/aea\/handler.d": "cb4de6ea0ff2e825c6b8e7694beac1eabdede9073e03f9ae332c79f73ce2b988",
+        "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
+        "source\/aea\/loader.d": "cf7d6d848eb73aad49a61b85057b17e76ac56c1a89f128fdd1b0b82c864808d2",
+        "source\/aea\/persistence.d": "3f37a991f0fdff18e7d02c5ecf7b9b38f3f62680839091703973f3f5255d56b4",
+        "source\/aea\/receipts.d": "15ec1d3c3fda86225d976a7c04ed298ea14c699858c17d370af6b6b249f82a12",
+        "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
+        "source\/aea\/slonad.d": "53b035e8999880342eedce62993f7736993e1036dc3e3103d77d773d546c84c8",
+        "source\/aea\/state.d": "4e53d3da89dd3938e2072ee4c30a9c5c67348befd67e670e0f659dc7d8b9316f",
+        "tools\/aea.d": "a2b5144ad3e416a9538ba2802eef55db55f894cd5c1ee593c76109d88b900dfb",
+        "tools\/host\/elf.d": "7973015ff7aab3f4732d87f4744ed5b2fa98fae1a26b0d1e473c35ebe591ac15",
+        "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
+    },
+    "toolchain": {
+        "ldc": {
+            "sha256": "2538125d1e25fcd0ebc633ac4ada2ea7a8c1dd83a86f543b64c29286d9e2f484",
+            "source": "https:\/\/github.com\/ldc-developers\/ldc\/releases\/tag\/v1.41.0",
+            "version": "LDC - the LLVM D compiler (1.41.0):\n  based on DMD v2.111.0 and LLVM 20.1.5\n  built with LDC - the LLVM D compiler (1.41.0)"
+        },
+        "linker": {
+            "sha256": "384b5aebae8bc709bc61ed558ea68eaa29731a54d0682180f9f26b26b769edbf",
+            "source": "https:\/\/github.com\/anza-xyz\/platform-tools\/releases\/tag\/v1.52",
+            "version": "LLD 20.1.7 (https:\/\/github.com\/anza-xyz\/llvm-project.git 78496716176191b2dfb728e5e38501812e7467db) (compatible with GNU linkers)"
+        },
+        "linkerScript": {
+            "license": "vendor\/slonana\/LICENSE",
+            "sha256": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380",
+            "sourceCommit": "75bb6b25b1a6670cf243b0f4c5b43be05a8b612b",
+            "sourcePath": "examples\/d-contracts\/sbf-druntime\/sbf.ld",
+            "sourceRepository": "https:\/\/github.com\/slonana-labs\/slonana.cpp"
+        },
+        "profile": "M0 D betterC \/ SBF v0; not a live-runtime attestation",
+        "stackFrameBytes": 4096
+    }
+}
