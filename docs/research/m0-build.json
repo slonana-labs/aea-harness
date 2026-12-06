@@ -1,5 +1,5 @@
 {
-  "profile": "zero-account aggregate probe; no custody or autonomous runtime",
+  "profile": "aggregate probe; no custody, CPI or autonomous runtime",
   "toolchain": {
     "profile": "M0 D betterC / SBF v0; not a live-runtime attestation",
     "ldc": {
@@ -37,7 +37,7 @@
     "source/aea/aggregate.d": "cbe9a50fe1f9861b69260691a198d7ddb1ea6f0d2f403053b655fcd0931dbd7a",
     "probes/aggregate_entry.d": "8baec5bd108de4525edd04aaf3a4a759d568e86107a948f8ca40e3cfb3634b55",
     "vendor/slonana/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380",
-    "scripts/build-sbf.mjs": "49c44592c7a5001c3342dab22bc62cf00bae12d8dbeeb98c8d4322396e477f84",
+    "scripts/build-sbf.mjs": "1327f6e710edfc343fedb09d6cd8cd7314b32b1d2c8621e91133b8729d855717",
     "scripts/inspect-elf.mjs": "faf135e707db4760bb951d8cde82ad65f10c2abfc8966643d8b9710b74af7c4c"
   },
   "artifactSha256": "99ed27442c2b5d66bbec27e71253c260bff1827744e89ca9ed2356ce71108954",

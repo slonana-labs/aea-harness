@@ -1,0 +1,55 @@
+{
+  "capturedAt": "2026-12-06T01:42:44.087Z",
+  "repository": "https://github.com/slonana-labs/slonana.cpp",
+  "commit": "7d50430ed591abe5b3187ee7d4a110e6a3661995",
+  "selection": "Resolves the slonana-commit prefix in m0-network.json; local source checkout HEAD is not used.",
+  "networkObservation": "m0-network.json",
+  "profiles": [
+    "aligned account prefix",
+    "Slonana trailing account pointers",
+    "timer v3 register and cancel",
+    "oracle Request and Close with feature 82 POST cap"
+  ],
+  "files": [
+    {
+      "path": "src/svm/bpf_loader.cpp",
+      "sha256": "effca5d52c3d4dcf8a99c28f18b3d327dfcce8d98c6652b7123881feeb76893f",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/src/svm/bpf_loader.cpp"
+    },
+    {
+      "path": "include/svm/onchain_timer.h",
+      "sha256": "f4dace693c70cf6dd8ecda6c51ea5ec0345c666cf76a19c32c3f94f99b1a33a1",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/include/svm/onchain_timer.h"
+    },
+    {
+      "path": "src/svm/timer_registry_program.cpp",
+      "sha256": "d91a00fc2cb9e5f566497e0a3932465364ac7a32ac52d52d2927bad5b646133c",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/src/svm/timer_registry_program.cpp"
+    },
+    {
+      "path": "include/svm/http_oracle.h",
+      "sha256": "cc9182841a8631c26c7f24646f8723a05181375e1dec50abd30246899dbecb85",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/include/svm/http_oracle.h"
+    },
+    {
+      "path": "src/svm/http_oracle_program.cpp",
+      "sha256": "43e7d576e81a53668d8467db954c996ffe765037b27859dadb18d1926c8569a9",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/src/svm/http_oracle_program.cpp"
+    },
+    {
+      "path": "include/svm/timer_cpi_rule.h",
+      "sha256": "c6592db2ea79d9f9d402d2caa029266a72bfc74b746971f73341007cb5e649a9",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/include/svm/timer_cpi_rule.h"
+    },
+    {
+      "path": "include/svm/oracle_cpi_rule.h",
+      "sha256": "de2e21e72a2adf7db42a1496f268ce561d03746c63c6072903979a1afe370a49",
+      "url": "https://github.com/slonana-labs/slonana.cpp/blob/7d50430ed591abe5b3187ee7d4a110e6a3661995/include/svm/oracle_cpi_rule.h"
+    }
+  ],
+  "limitations": [
+    "Source review and independently encoded fixtures; not a runtime execution receipt.",
+    "Runtime feature activation and deployment identity must be rechecked before use.",
+    "No SDK implementation was copied into the D modules."
+  ]
+}

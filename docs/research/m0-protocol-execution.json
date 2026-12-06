@@ -1,0 +1,43 @@
+{
+  "capturedAt": "2026-12-06T01:45:15.307Z",
+  "artifactSha256": "59b9af1e75beab1c6771083b29977f4863aa8dd3ed7e410ed481842e8d80ecad",
+  "runtime": "solana-sbpf 0.11.1, isolated test context",
+  "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+  "sourceDigests": {
+    "scripts/protocol-fixtures.mjs": "3cc6f58d6689f4eb2434f9f797381dc3781cc3875447c9dae6c9076f078c1a3b",
+    "tests/protocol_test.d": "9cd2b8c96e6ad5797b71bfecf3944bcf2d44d99a3f855f6146e028e7edef12d4",
+    "scripts/test-protocol.mjs": "32ebbb9dd13ff86255615ec3055161dbc9b185a025a7b0453b3acfe387310201",
+    "tests/sbf-runner/src/main.rs": "1ce035e70bc5f2cd2efdd1f027e0513265cd55937f431a884f2bb389459fffba",
+    "tests/sbf-runner/Cargo.lock": "890c2316204de635af10dc24805d60109ce5650e8bcb1f37bdf2cd7ab137f3f2"
+  },
+  "fixtureDigests": {
+    "protocol-native.tsv": "e11a0ed5a9928d896896514aabfd672a6184cbbd71f47d33f82856b0fa390345",
+    "protocol-sbf.tsv": "36574100fe29536e82a8221d1f7ba4b683c114d5f4ab6a0b80e3d72856a87da6"
+  },
+  "corpus": {
+    "nativeCases": 309,
+    "sbfCases": 243
+  },
+  "nativeResult": {
+    "native_cases": 309,
+    "short_capacities_checked": 5549
+  },
+  "result": {
+    "runs": 972,
+    "maximum_vm_instructions": 47182,
+    "modes": [
+      "interpreter",
+      "jit"
+    ],
+    "stack_fill": [
+      0,
+      165
+    ],
+    "heap_bytes": 0,
+    "return_bytes_checked": true,
+    "input_postimage_checked": true
+  },
+  "runnerNegativeControls": 2,
+  "liveSlonanaExecution": false,
+  "cpiExecution": false
+}

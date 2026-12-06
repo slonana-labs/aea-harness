@@ -73,7 +73,12 @@ runtime cannot meet its stated properties.
 
 - [x] Pin LDC, the SBF linker, copied linker script and license; compile the bounded
   pure core and check imports/globals with a reproducible build receipt.
-- [ ] Audit SDK components needed for actual timer/oracle/account CPI fixtures.
+- [x] Pin runtime source and implement bounded account-envelope decoding, role
+  bindings and timer/oracle wire codecs with independent native/SBF fixtures.
+  [Protocol evidence](PROTOCOL.md) does not establish actual CPI semantics.
+- [ ] Audit and implement the remaining syscall/PDA/account-metadata bridge needed
+  to execute timer/oracle CPI fixtures; prove constant-address compatibility for
+  any literal/table pointers introduced by that bridge.
 - [x] Verify the artifact and run 536 fixtures in SBF interpreter/JIT modes with
   exact output checks, two stack-fill patterns and no heap.
 - [ ] Verify actual Slonana loader execution, account/CPI semantics and measured

@@ -69,14 +69,15 @@ fn execute(
     input: &[u8],
     interpreted: bool,
     poison: u8,
-) -> (u64, Capture, u64) {
+    writable_input: bool,
+) -> (u64, Capture, u64, Vec<u8>) {
     let config = executable.get_config();
     let version = executable.get_sbpf_version();
     let mut stack = AlignedMemory::<{ ebpf::HOST_ALIGN }>::zero_filled(config.stack_size());
     stack.as_slice_mut().fill(poison);
     // The artifact needs no heap. A zero-length region ensures accidental use fails.
     let mut heap = AlignedMemory::<{ ebpf::HOST_ALIGN }>::zero_filled(0);
-    let parameters = AlignedMemory::<{ ebpf::HOST_ALIGN }>::from_slice(input);
+    let mut parameters = AlignedMemory::<{ ebpf::HOST_ALIGN }>::from_slice(input);
     let regions = vec![
         executable.get_ro_region(),
         MemoryRegion::new_writable_gapped(
@@ -85,7 +86,11 @@ fn execute(
             config.stack_frame_size as u64,
         ),
         MemoryRegion::new_writable(heap.as_slice_mut(), ebpf::MM_HEAP_START),
-        MemoryRegion::new_readonly(parameters.as_slice(), ebpf::MM_INPUT_START),
+        if writable_input {
+            MemoryRegion::new_writable(parameters.as_slice_mut(), ebpf::MM_INPUT_START)
+        } else {
+            MemoryRegion::new_readonly(parameters.as_slice(), ebpf::MM_INPUT_START)
+        },
     ];
     let mapping = MemoryMapping::new(regions, config, version).unwrap();
     let mut capture = Capture {
@@ -106,13 +111,19 @@ fn execute(
         ProgramResult::Ok(status) => status,
         ProgramResult::Err(error) => panic!("VM fault: {error:?}"),
     };
-    (status, capture, instructions)
+    (
+        status,
+        capture,
+        instructions,
+        parameters.as_slice().to_vec(),
+    )
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args().collect();
-    if args.len() != 3 {
-        return Err("usage: runner program.so fixtures.tsv".into());
+    let raw = args.len() == 4 && args[3] == "--raw";
+    if args.len() != 3 && !raw {
+        return Err("usage: runner program.so fixtures.tsv [--raw]".into());
     }
     let config = Config {
         reject_broken_elfs: true,
@@ -131,18 +142,38 @@ fn main() -> Result<(), Box<dyn Error>> {
         for poison in [0, 0xa5] {
             for line in fixtures.lines() {
                 let fields: Vec<_> = line.split('\t').collect();
-                assert_eq!(fields.len(), 4);
+                assert_eq!(fields.len(), if raw { 6 } else { 4 });
                 let body = unhex(fields[1]);
                 let expected_status: u64 = fields[2].parse()?;
                 let expected_output = unhex(fields[3]);
                 let mut serialized = Vec::new();
-                serialized.extend_from_slice(&0_u64.to_le_bytes());
-                serialized.extend_from_slice(&(body.len() as u64).to_le_bytes());
-                serialized.extend_from_slice(&body);
-                serialized.extend_from_slice(&[42; 32]); // dummy program ID, no keypair
-                let (status, capture, instructions) =
-                    execute(&executable, &serialized, interpreted, poison);
+                if raw {
+                    serialized.extend_from_slice(&body);
+                } else {
+                    serialized.extend_from_slice(&0_u64.to_le_bytes());
+                    serialized.extend_from_slice(&(body.len() as u64).to_le_bytes());
+                    serialized.extend_from_slice(&body);
+                    serialized.extend_from_slice(&[42; 32]); // dummy program ID, no keypair
+                }
+                let mut expected_input = serialized.clone();
+                if raw {
+                    let offset: usize = fields[4].parse()?;
+                    let mutation = unhex(fields[5]);
+                    expected_input[offset..offset + mutation.len()].copy_from_slice(&mutation);
+                }
+                let (status, capture, instructions, actual_input) =
+                    execute(&executable, &serialized, interpreted, poison, raw);
                 assert_eq!(status, expected_status, "{}: status", fields[0]);
+                assert!(
+                    actual_input == expected_input,
+                    "{}: account postimage first mismatch {:?}",
+                    fields[0],
+                    actual_input
+                        .iter()
+                        .zip(&expected_input)
+                        .enumerate()
+                        .find(|(_, (a, b))| a != b)
+                );
                 assert_eq!(
                     capture.output, expected_output,
                     "{}: return bytes",
@@ -157,14 +188,21 @@ fn main() -> Result<(), Box<dyn Error>> {
                 maximum_instructions = maximum_instructions.max(instructions);
                 runs += 1;
             }
-            // Nonzero account count must fail before reading account records.
-            let (status, capture, _) =
-                execute(&executable, &1_u64.to_le_bytes(), interpreted, poison);
-            assert_eq!(status, 101);
-            assert_eq!(capture.calls, 0);
-            runs += 1;
+            if !raw {
+                // Nonzero account count must fail before reading account records.
+                let (status, capture, _, _) = execute(
+                    &executable,
+                    &1_u64.to_le_bytes(),
+                    interpreted,
+                    poison,
+                    false,
+                );
+                assert_eq!(status, 101);
+                assert_eq!(capture.calls, 0);
+                runs += 1;
+            }
         }
     }
-    println!("{{\"runs\":{runs},\"maximum_vm_instructions\":{maximum_instructions},\"modes\":[\"interpreter\",\"jit\"],\"stack_fill\":[0,165],\"heap_bytes\":0,\"return_bytes_checked\":true}}");
+    println!("{{\"runs\":{runs},\"maximum_vm_instructions\":{maximum_instructions},\"modes\":[\"interpreter\",\"jit\"],\"stack_fill\":[0,165],\"heap_bytes\":0,\"return_bytes_checked\":true,\"input_postimage_checked\":true}}");
     Ok(())
 }

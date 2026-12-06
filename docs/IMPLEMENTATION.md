@@ -1,7 +1,8 @@
 # M0 implementation and evidence
 
-Implementation is authorized. The first executable component is the bounded D
-service predicate and its SBF probe. M0 remains open: no autonomous harness,
+Implementation is authorized. Executable components include the bounded D service
+predicate, account decoder and timer/oracle wire codecs with SBF probes. M0 remains
+open: no autonomous harness,
 customer escrow, timer/oracle integration or financed vehicle is deployed.
 
 ## What exists
@@ -10,9 +11,11 @@ customer escrow, timer/oracle integration or financed vehicle is deployed.
 |---|---|---|
 | [D core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked aggregation, byte ordering and acceptance predicate | `pure @safe nothrow @nogc`; no accounts, syscalls, allocation or floating point |
 | [SBF entrypoint](../probes/aggregate_entry.d) | Read the real zero-account loader envelope and return the canonical output | A compatibility probe, not the harness ABI; rejects nonzero account count |
+| [Account and wire modules](PROTOCOL.md) | Bounded account decoding, canonical aliases, key/owner/privilege bindings and current timer/oracle encodings | Explicit profile caps; encoding alone grants no authority |
+| [Protocol probe](../probes/protocol_entry.d) | Account descriptors and scratch-buffer encoding with exact postimage checks | Test-only ABI; no CPI or lamport writes |
 | [Build](../scripts/build-sbf.mjs) | Pinned LDC/compiler and SBF linker, verified ELF bridge, symbol/section checks, build report | Structural validation cannot establish runtime semantics |
 | [Native tests](../tests/aggregate_test.d) | Independently generated expected bytes, every shorter output capacity, aliasing, error atomicity and changed-output rejection | Host execution with bounds checks enabled |
-| [SBF runner](../tests/sbf-runner/src/main.rs) | Verify and execute the actual ELF in interpreter and JIT; compare every return byte and status | An isolated test context with one capture syscall; no live Slonana syscalls or account/custody model |
+| [SBF runner](../tests/sbf-runner/src/main.rs) | Verify and execute the actual ELF in interpreter and JIT; compare every return byte, status and serialized input postimage | An isolated test context with one capture syscall; no live Slonana syscalls or account/custody model |
 | [Network inspection](../scripts/inspect-network.mjs) | Check genesis, feature-account owners/activation bytes and rent quotes | Read-only endpoint observations, not a deployment manifest or execution proof |
 
 The [service contract](FIRST_SERVICE.md) defines the wire semantics. Runtime errors
@@ -48,8 +51,9 @@ The on-chain program is D; Rust is only the external bytecode test harness.
 
 ```sh
 make test          # native D fixtures and acceptance/error checks
-make build-sbf     # build/sbf/aggregate_entry.so and build-report.json
-make test-sbf      # rebuild, verify and execute the ELF offline
+make build-sbf     # aggregate_entry.so and protocol_entry.so with build reports
+make test-sbf      # rebuild and execute the aggregate ELF offline
+make test-protocol # native account/wire checks and protocol ELF execution
 make check         # native and SBF checks together
 make inspect-network  # read-only Slonana metadata and feature observations
 ```
@@ -79,7 +83,8 @@ recorded observation uses the explicit Slonana endpoint.
 
 ## Measured results
 
-Evidence captured on 5 December 2026:
+Aggregate evidence captured on 5 December 2026, with execution receipts refreshed
+on 6 December UTC (5 December in the workspace timezone):
 
 | Check | Result |
 |---|---|
@@ -95,9 +100,13 @@ Evidence captured on 5 December 2026:
 The [build receipt](research/m0-build.json), [execution receipt](research/m0-execution.json)
 and [network observation](research/m0-network.json) identify the sources, tools,
 artifact, corpus and endpoint evidence. They are dated measurements; rerun the
-commands after code/toolchain changes. A green result does not satisfy every AT-01–04
-requirement: account creation, CPI privileges, rollback, timers, oracles and live
-loader behavior are outside this probe.
+commands after code/toolchain changes. The [protocol boundary](PROTOCOL.md) adds
+309 native cases, 5,549 short-output
+checks and 972 SBF executions with exact input postimages. Its separate
+[build](research/m0-protocol-build.json) and [execution](research/m0-protocol-execution.json)
+receipts pin the artifact and corpus. A green result does not satisfy every
+AT-01–04 requirement: account creation, CPI privileges, rollback, timer/oracle
+execution and live loader behavior remain outside these probes.
 
 The feature read observed the pinned Slonana genesis and active oracle, timer-CPI,
 oracle-CPI and 4 KiB POST feature accounts. Rent quotes were 13,440 lamports for
@@ -128,7 +137,8 @@ process exit alone. Neither test runner substitutes for Slonana runtime evidence
 
 1. Prove the artifact and supported account envelope against the actual Slonana
    loader; measure account privileges, rollback and resource use.
-2. Freeze supported timer/oracle CPI fixtures and inference payment terms; test
+2. Execute the source-pinned timer/oracle encodings through actual CPI and
+   establish inference payment terms; test
    recovery, expiry and complete-cycle cost within an explicitly bounded pilot.
 3. Prove immutable kernel/controller boundaries and find one outside buyer before
    treating the service fixture as an earning product.

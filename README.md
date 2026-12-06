@@ -7,7 +7,8 @@ Its operating objective is to deliver useful work and honor its obligations
 without exhausting the capital that keeps those obligations enforceable.
 
 **Implementation started.** The bounded D service core, native tests and executable
-SBF compatibility probe are present. The autonomous harness and custody kernel
+SBF probes are present, including bounded account decoding and timer/oracle wire
+codecs. The autonomous harness and custody kernel
 remain in design; no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
 separate tested behavior from the full vision.
 
@@ -122,6 +123,7 @@ whether the service is useful and economically viable.
 | Question | Document |
 |---|---|
 | What code exists, and how do I build and verify it? | [Implementation and evidence](docs/IMPLEMENTATION.md) |
+| How are accounts and timer/oracle instructions encoded and checked? | [Protocol boundary and executable fixtures](docs/PROTOCOL.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |
 | How does the agent discover, think, act, learn and recover? | [Architecture and industry scenarios](docs/DESIGN.md) |
 | What must the D implementation enforce? | [Interfaces, state machines and invariants](docs/SPEC.md) |
@@ -136,6 +138,7 @@ whether the service is useful and economically viable.
 
 | Topic | Visual explanation |
 |---|---|
+| Account bytes and authority | [Decoder, bindings and protocol boundary](docs/PROTOCOL.md#from-bytes-to-authority) |
 | Execution and durability | [Agent loop and transaction boundaries](docs/DESIGN.md#5-the-agentic-loop) |
 | Work discovery and competing quotes | [Demand-to-contract sequence](docs/FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent) |
 | Success, failure and funds | [Job lifecycle and reconciled ledger](docs/FIRST_SERVICE.md#5-every-unit-has-a-destination) |
