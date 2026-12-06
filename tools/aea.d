@@ -13,6 +13,7 @@ import host.snapshot_checks;
 import host.registry_checks;
 import host.discovery_checks;
 import host.description_checks;
+import host.mcp_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -208,7 +209,7 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi.d", "source/aea/action_layout.d",
             "source/aea/action_record.d", "source/aea/snapshot.d",
             "source/aea/snapshot_hash.d", "source/aea/registry.d", "source/aea/discovery.d",
-            "source/aea/discovery_input.d", "source/aea/cpi_abi.d"
+            "source/aea/discovery_input.d", "source/aea/cpi_abi.d", "source/aea/mcp.d"
         ];
         if (name == "snapshot")
             sources = [
@@ -272,7 +273,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe"
+        "registry", "discovery", "probe", "mcp"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -316,7 +317,7 @@ void vmChecks(Tools t)
     persistence["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/persistence_checks.d",
         "tools/host/persistence_fixtures.d", "tools/host/snapshot_fixtures.d",
-        "tests/persistence_test.d"
+        "tests/persistence_test.d", "tools/host/mcp_fixtures.d"
     ]);
     save("build/sbf/harness-execution.json", persistence);
     writeln(toJSON(persistence, true));
@@ -326,7 +327,7 @@ void vmChecks(Tools t)
     creation["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/creation_checks.d",
         "tools/host/creation_fixtures.d", "tools/host/registry_fixtures.d",
-        "tests/creation_test.d", "docs/research/discovery-pda.json"
+        "tests/creation_test.d", "docs/research/discovery-pda.json", "tools/host/mcp_fixtures.d"
     ]);
     save("build/sbf/creation-execution.json", creation);
     writeln(toJSON(creation, true));
@@ -356,7 +357,7 @@ void vmChecks(Tools t)
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/discovery_checks.d",
         "tools/host/discovery_fixtures.d", "tools/host/creation_fixtures.d",
         "tools/host/creation_checks.d",
-        "tools/host/registry_fixtures.d", "tests/discovery_test.d",
+        "tools/host/registry_fixtures.d", "tests/discovery_test.d", "tools/host/mcp_fixtures.d",
         "docs/research/discovery-pda.json"
     ]);
     save("build/sbf/discovery-execution.json", discovery);
@@ -371,6 +372,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/description-execution.json", description);
     writeln(toJSON(description, true));
+    auto mcp = mcpChecks();
+    mcp["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    mcp["artifactSha256"] = fileDigest("build/sbf/harness.so");
+    mcp["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/mcp_checks.d",
+        "tools/host/mcp_fixtures.d", "tests/mcp_test.d", "source/aea/mcp.d",
+        "tools/host/persistence_fixtures.d", "tools/host/snapshot_fixtures.d",
+        "tools/host/creation_checks.d", "docs/research/mcp-sources.json"
+    ]);
+    save("build/sbf/mcp-execution.json", mcp);
+    writeln(toJSON(mcp, true));
 }
 
 JSONValue runCorpus(string name)

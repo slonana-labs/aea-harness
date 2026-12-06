@@ -271,13 +271,13 @@ observed probe execution uses 14,134 D-VM instructions. This is local test-model
 evidence, not a measured chain CU budget or a proof of on-chain scheduling.
 
 The separate [durable discovery suite](research/discovery-execution.json) checks
-2,368 public harness executions with complete account postimages and two stack
+4,744 public harness executions through wallet and agent selectors with complete account postimages and two stack
 fills. It covers fresh creation state, paused administration, cursor reload,
 revision replay, queue preservation, empty-pass rescans, holes, duplicate keys,
 index shrink, all mode/opcode bytes, canonical padding, source substitution,
 Clock/PDA failures, arithmetic exhaustion and the maximum accepted index size.
 Its 1,045 native checks cover the codec and pure handler. The largest observed
-public discovery execution uses 60,922 D-VM instructions against an unchanged
+public discovery execution uses 61,137 D-VM instructions against an unchanged
 200,000-instruction test ceiling. Only the 512-byte discovery account changes.
 The [canonical address vector](research/discovery-pda.json) comes from an offline
 Slonana CLI calculation; the VM hooks still do not prove bank authorization.

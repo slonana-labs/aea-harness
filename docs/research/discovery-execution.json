@@ -1,28 +1,30 @@
 {
-    "artifactSha256": "92bfe45bb73207327fb4d00f9e6430f072823999b3a4439a42dd1953f6f3750b",
+    "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
     "candidateCapacity": 8,
     "capabilityAdmissionImplemented": false,
-    "capturedAt": "2026-12-06T06:18:17.163809Z",
+    "capturedAt": "2026-12-06T06:39:44.8455061Z",
     "clockAndPdaAbiHooks": true,
     "durableCursorImplemented": true,
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 60922,
-    "runs": 2368,
+    "maximum_vm_instructions": 61137,
+    "runs": 4744,
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/discovery_test.d": "7c6e31af1e9fb1a4283fb8f84b5dd4cd5579632c334ab828e0b61a670329aed8",
-        "tools\/aea.d": "b26e83f700c04f56fa66f1e419b86bb6af88f80d1aeb36708546d0edc4563003",
-        "tools\/host\/creation_checks.d": "b60246430aedcb370117e91cb9bf4225836dd427b4b385eb83235397a9dbd976",
-        "tools\/host\/creation_fixtures.d": "4aff181748962ad31e971815c421ebfd212686892fe3bf9e46d21b3e7fe8e7b2",
-        "tools\/host\/discovery_checks.d": "22a3ec01ce9674f52940b20dd2df85ea411c6df96213e5d1128917770f81c549",
-        "tools\/host\/discovery_fixtures.d": "f568395cf1a7e8bb16d21c75e2a2d4227a603642cd98ee8fee51e98e833c9b83",
+        "tools\/aea.d": "4563b4dcf1460a07f9c65a9cfd4fe569989fdb2f6aab46f98fcedcbd5c1eeb75",
+        "tools\/host\/creation_checks.d": "25149ef35179318bd24d4eaaa87881a77d618de6ac9aa2f4c92c6ab9aa7ea3ef",
+        "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
+        "tools\/host\/discovery_checks.d": "25125a6117a97dcf185105e82c578840ac6f2328f709cafdeaba8d2b59565c31",
+        "tools\/host\/discovery_fixtures.d": "d29d19d2e05b6fcc28879b898d544d2860583728e71f535ed96b7ae6d3198280",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/mcp_fixtures.d": "faacbff97833895533fe7d58a81d8b6cf9eb7ba529d0b999ab9b3aaf8947e914",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
     "stackFill": [
         0,
         165
-    ]
+    ],
+    "walletAndAgentSelectors": true
 }

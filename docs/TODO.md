@@ -94,6 +94,11 @@ runtime cannot meet its stated properties.
 - [x] Read pinned network identity and validate required feature-account owners
   and activation slots; preserve timestamped evidence and rent quotes.
 - [ ] Bind an actual deployment manifest and recheck it before activation.
+- [x] Expose the harness's own accountless MCP list/detail descriptions and
+  wallet/agent selectors, including separate controller/payer creation.
+- [ ] Deploy and register the actual executable as AEA kind Agent; verify shared
+  index membership, registry authority, code digest and every live MCP descriptor.
+  Preserve signatures and slots in the [release manifest](MCP.md#registration-and-release-identity).
 - [ ] Verify timer register/fire/cancel CPIs, account privilege behavior, context,
   IDs, bond refunds, and behavior of failed one-shot and missed periodic fires.
 - [ ] Fit every proposed phase into the actual account and callback limits;

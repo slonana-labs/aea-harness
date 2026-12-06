@@ -1,0 +1,72 @@
+/// Independent AEA wire fixtures. No production instruction/descriptor imports.
+module host.mcp_fixtures;
+
+import host.elf : little, readLE, writeLE;
+
+enum string[] names = [
+    "create", "configure", "coordinate", "discover", "expire",
+    "pause", "archive", "create_control", "discover_config"
+];
+enum ubyte[] opcodes = [0, 1, 2, 3, 7, 11, 15, 0x30, 0x31];
+
+ulong fnv(string text)
+{
+    ulong result = 14_695_981_039_346_656_037UL;
+    foreach (ch; text)
+    {
+        result ^= ch;
+        result *= 1_099_511_628_211UL;
+    }
+    return result;
+}
+
+size_t instructionOffset(const(ubyte)[] input)
+{
+    if (input.length < 8)
+        return size_t.max;
+    const count = readLE(input, 0, 8);
+    if (count > 9)
+        return size_t.max;
+    size_t at = 8;
+    foreach (i; 0 .. count)
+    {
+        if (at > input.length || input.length - at < 8)
+            return size_t.max;
+        if (input[at] != 255)
+        {
+            at += 8;
+            continue;
+        }
+        if (input.length - at < 88)
+            return size_t.max;
+        const length = readLE(input, at + 80, 8);
+        if (length > input.length - at - 88)
+            return size_t.max;
+        at += 88 + cast(size_t) length + 10_240;
+        at = (at + 7) & ~cast(size_t) 7;
+        at += 8;
+    }
+    if (at > input.length || input.length - at < 41)
+        return size_t.max;
+    return at + 8;
+}
+
+/// Replaces only the selector and envelope length; all account bytes remain exact.
+ubyte[] agentEnvelope(const(ubyte)[] input, size_t at)
+{
+    if (at >= input.length || input.length - at <= 32)
+        return input.dup;
+    foreach (i, opcode; opcodes)
+        if (input[at] == opcode)
+        {
+            auto result = input[0 .. at] ~ little(fnv(names[i])) ~ input[at + 1 .. $];
+            writeLE(result, at - 8, readLE(input, at - 8, 8) + 7, 8);
+            return result;
+        }
+    return input.dup;
+}
+
+ubyte[] accountless(const(ubyte)[] wire)
+{
+    return new ubyte[8] ~ little(wire.length) ~ wire ~ new ubyte[32];
+}

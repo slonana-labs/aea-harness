@@ -249,6 +249,15 @@ private DiscoveryCase[] configurationCases()
     writeLE(expected, at + 96, 30, 8);
     expected[at + 64 .. at + 96] = fixture.bytes[fixture.offsets[2] - 80 .. fixture.offsets[2] - 48];
     cases ~= DiscoveryCase("owner configures source and interval", fixture, expected, 0);
+    auto mcp = fixture;
+    mcp.bytes = fixture.bytes.dup;
+    mcp.bytes[mcp.instruction] = 0x31;
+    auto mcpExpected = expected.dup;
+    mcpExpected[mcp.instruction] = 0x31;
+    cases ~= DiscoveryCase("MCP cadence configuration", mcp, mcpExpected, 0);
+    auto scanAlias = discoveryFixture(9, true);
+    scanAlias.bytes[scanAlias.instruction] = 0x31;
+    cases ~= DiscoveryCase("configuration selector rejects scan", scanAlias, scanAlias.bytes.dup, 700);
     auto unsigned = fixture;
     unsigned.bytes = fixture.bytes.dup;
     unsigned.bytes[unsigned.offsets[3] - 87] = 0;

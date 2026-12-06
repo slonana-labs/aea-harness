@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "92bfe45bb73207327fb4d00f9e6430f072823999b3a4439a42dd1953f6f3750b",
+    "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,36 +13,38 @@
         "programs\/harness.d"
     ],
     "inspection": {
-        "bytes": 971296,
+        "bytes": 1035264,
         "imports": [
             "sol_create_program_address",
             "sol_get_clock_sysvar",
             "sol_get_rent_sysvar",
             "sol_invoke_signed_c",
+            "sol_set_return_data",
             "sol_sha256",
             "sol_try_find_program_address"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 911056
+        "textBytes": 954464
     },
     "profile": "Funded PDA creation, durable discovery and maintenance\/admin program; paid action execution and actual-runtime verification pending",
     "sourceDigests": {
-        "programs\/harness.d": "89bb5effd8107a2b85bc2f73a947686d51b807c4366c500f5f2b7a13c49abdd2",
+        "programs\/harness.d": "d0498533a1891d9ca7147abcb94cdd4e8a7ae83cde499e8a8ce5fdfb5e84bbdd",
         "source\/aea\/account_layout.d": "e9c9a434112ab7f08cd79cc020379bbbd5563854d5bf27aa856e0164ec5859ef",
         "source\/aea\/action_layout.d": "7c9ba41aa59c3dd81f0463b06cd0c7e3171cf105267446b1b3de4581f88df4b6",
         "source\/aea\/action_record.d": "138a32d710567a78343c0be0aab99fa631baf4be13c328c5341396bd0620cb86",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
-        "source\/aea\/creation.d": "2fbdcf372697d40e3f79b9c220d60c905d45401aae30e4d291fb6f641d219c83",
+        "source\/aea\/creation.d": "98246f3ebf891032f3edb248926e47d5c8cf1a9d343e23110e61e60b48ee84cf",
         "source\/aea\/creation_policy.d": "362635cf941eeae726cb0ccde8b01e3df9c15b60d17b0a16a4ca446aa670da83",
         "source\/aea\/discovery.d": "b10de1920ae6185fe73f98837647bd28ec666ebe010871caac0b82b8f32c3107",
-        "source\/aea\/discovery_input.d": "e853d1ee2960c79c9a9c5acd1b8a4af3c4ebb7714ac256897d9c7ee6c48023c7",
+        "source\/aea\/discovery_input.d": "4c0b05a57549496d1db96df8bf9f39eb62bdedce0b03f0dbe365ef90c9839595",
         "source\/aea\/handler.d": "c036c0a327d2b1ff1c10ed2805a0cc1f190a65587e6d22fb4cca844f8731a1da",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/persistence.d": "98ba8e014378238c675d07ba33e599cc905c9de4692c2101262c18717094f6ac",
+        "source\/aea\/mcp.d": "c618ca11346e505e1fa4465d55ab5e881147da8884bd16a7ab0ac7618d75587c",
+        "source\/aea\/persistence.d": "b97b42081783abfe90bb7aea991b63d2424a76eb0a8838436c46fe46fda57ff4",
         "source\/aea\/receipt_layout.d": "92f76eb132d150509748d613e1125e20559ab3e731db65f5e094702e6fd426c0",
         "source\/aea\/receipts.d": "7c7884e5c4703b819fb9c4d7ce023836811a544e1f3a228c341b29b497fc7504",
         "source\/aea\/registry.d": "d4117c8222ff5519433b3e36b235538b980525b63512471212df60b27e637814",
@@ -51,7 +53,7 @@
         "source\/aea\/snapshot.d": "c17dcdf5863ef30a4f892f1ef45fe591a8ab94e3161ad7f66d9609fd6d2ab1fd",
         "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "982a83717f9ab5a58910370a003e4454dc44fbb4fc8d1e64ab8c66c8fd271288",
-        "tools\/aea.d": "b26e83f700c04f56fa66f1e419b86bb6af88f80d1aeb36708546d0edc4563003",
+        "tools\/aea.d": "4563b4dcf1460a07f9c65a9cfd4fe569989fdb2f6aab46f98fcedcbd5c1eeb75",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

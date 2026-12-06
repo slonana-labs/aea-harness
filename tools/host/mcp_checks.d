@@ -1,0 +1,199 @@
+/// Execute the harness's actual public MCP entrypoint, with no state/sysvar hooks.
+module host.mcp_checks;
+
+import host.creation_checks : harnessImports;
+import host.elf;
+import host.mcp_fixtures;
+import host.persistence_fixtures : accountFixture;
+import host.vm;
+import std.algorithm : max, canFind;
+import std.conv : to;
+import std.exception : enforce;
+import std.file : read;
+import std.json : JSONValue, parseJSON;
+import std.string : format, indexOf, endsWith;
+
+private string parameterType(string name)
+{
+    if (name.endsWith("_w", "_r", "_s", "_sw"))
+        return "pubkey";
+    switch (name)
+    {
+    case "version":
+    case "operation":
+        return "u8";
+    case "payload_length":
+        return "u16";
+    case "paused":
+        return "bool";
+    case "policy_hash":
+    case "discovery_page":
+        return "pubkey";
+    default:
+        return "u64";
+    }
+}
+
+private JSONValue document(const(ubyte)[] bytes)
+{
+    enforce(bytes.length > 0 && bytes.length <= 1024, "bounded MCP reply");
+    auto result = parseJSON(cast(const(char)[]) bytes);
+    enforce(result["v"].str == "2024-11-05", "MCP version");
+    enforce(result["name"].str == "aea_harness_v2", "harness identity");
+    enforce(result["fee"].str == "0", "no service fee");
+    return result;
+}
+
+private string[] parameterNames(size_t i)
+{
+    string[] policy = [
+        "reserve_floor", "action_cap", "window_cap", "window_slots",
+        "last_admission", "mandate_end"
+    ];
+    string[] accounts = ["core_w", "action_w", "receipts_w", "treasury_r"];
+    string[] revisions = ["version", "payload_length", "core_revision", "journal_revision"];
+    switch (opcodes[i])
+    {
+    case 0:
+    case 0x30:
+        return ["core_w", "action_w", "receipts_w", "treasury_w", "discovery_w"] ~
+            (opcodes[i] == 0 ? ["admin_sw"] : ["admin_s", "payer_sw"]) ~
+            ["version", "payload_length", "nonce", "treasury_target", "maximum_debit"] ~ policy ~
+            ["discovery_page", "discovery_interval"];
+    case 1:
+        return accounts ~ ["admin_s"] ~ revisions ~ ["policy_hash"] ~ policy;
+    case 11:
+        return accounts ~ ["admin_s"] ~ revisions ~ ["paused"];
+    case 3:
+    case 0x31:
+        return ["core_r", "discovery_w", "index_r"] ~
+            (opcodes[i] == 0x31 ? ["admin_s"] : []) ~
+            ["version", "payload_length", "core_revision", "discovery_revision", "operation"] ~
+            (
+                    opcodes[i] == 0x31 ? ["interval"] : []);
+    default:
+        return accounts ~ revisions;
+    }
+}
+
+private void checkDetail(const(ubyte)[] data, size_t i)
+{
+    const doc = document(data);
+    enforce(doc["tools"].array.length == 1, "one tool per detail");
+    const tool = doc["tools"].array[0];
+    enforce(tool["n"].str == names[i], "advertised name");
+    enforce(tool["d"].str == format("%02x", opcodes[i]), "advertised opcode");
+    enforce(tool["ret"].str.length == 0, "maintenance returns no payload");
+    enforce(tool["desc"].str.length > 20, "tool semantics included");
+    const params = tool["p"].object;
+    const expected = parameterNames(i);
+    enforce(params.length == expected.length, "exact parameter set");
+    ptrdiff_t previous = -1;
+    const text = cast(const(char)[]) data;
+    foreach (name; expected)
+    {
+        const at = text.indexOf(`"` ~ name ~ `":`);
+        enforce(at > previous, "ABI parameter ordering: " ~ name);
+        previous = at;
+        const type = params[name].str;
+        enforce(type == parameterType(name), "exact ABI type for " ~ name);
+    }
+}
+
+private void negativeChecks(ref ElfImage image, ref size_t runs, ref ulong maximum)
+{
+    void reject(const(ubyte)[] input, ubyte fill, ulong expected)
+    {
+        const result = execute(image, input, true, fill, 200_000);
+        enforce(result.status == expected, "negative MCP status");
+        enforce(result.calls == 0 && result.input == input, "no publication or mutation on rejection");
+        maximum = max(maximum, result.instructions);
+        ++runs;
+    }
+
+    foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
+    {
+        foreach (hash; [fnv("tools/list"), fnv("tools/detail")])
+        {
+            auto wire = little(hash) ~ (hash == fnv("tools/detail") ? [cast(ubyte) 0] : []);
+            auto record = new ubyte[10_336];
+            record[0] = 255;
+            reject(little(1) ~ record ~ little(wire.length) ~ wire ~ new ubyte[32], fill, 742);
+            size_t calls;
+            ulong syscall(string name, const(ulong)[] args, MemoryAccess memory)
+            {
+                enforce(name == "sol_set_return_data", "only publication allowed");
+                document(memory(args[0], cast(size_t) args[1], false));
+                ++calls;
+                return 7;
+            }
+
+            const input = accountless(wire);
+            const result = execute(image, input, true, fill, 200_000, &syscall, true);
+            enforce(result.status == 743 && calls == 1, "publication failure propagates");
+            enforce(result.input == input, "publication failure never mutates input");
+            maximum = max(maximum, result.instructions);
+            ++runs;
+        }
+        foreach (opcode; [cast(ubyte) 0x30, cast(ubyte) 0x31])
+        {
+            const input = accountFixture(0, opcode).bytes;
+            const status = opcode == 0x30 ? 641UL : 701UL;
+            reject(input, fill, status);
+            reject(agentEnvelope(input, instructionOffset(input)), fill, status);
+        }
+    }
+}
+
+JSONValue mcpChecks()
+{
+    auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);
+    ulong maximum;
+    size_t runs;
+    VmResult run(const(ubyte)[] wire, ubyte fill, ulong expected)
+    {
+        const input = accountless(wire);
+        auto result = execute(image, input, true, fill, 200_000);
+        enforce(result.status == expected, "MCP status " ~ to!string(result.status));
+        enforce(result.input == input, "MCP never mutates its input");
+        enforce(result.calls == (expected == 0 ? 1 : 0), "one publication only on success");
+        maximum = max(maximum, result.instructions);
+        ++runs;
+        return result;
+    }
+
+    foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
+    {
+        const list = run(little(fnv("tools/list")), fill, 0);
+        const index = document(list.output);
+        enforce(index["detail"].str == "tools/detail", "index detail dispatch");
+        enforce(index["tools"].array.length == names.length, "only implemented tools");
+        foreach (i, name; names)
+        {
+            const tool = index["tools"].array[i];
+            enforce(tool["n"].str == name, "index tool name");
+            enforce(tool["d"].str == format("%02x", opcodes[i]), "index opcode");
+            auto result = run(little(fnv("tools/detail")) ~ [opcodes[i]], fill, 0);
+            checkDetail(result.output, i);
+        }
+        foreach (value; 0 .. 256)
+            if (!opcodes.canFind(cast(ubyte) value))
+                run(little(fnv("tools/detail")) ~ [cast(ubyte) value], fill, 741);
+        run(little(fnv("tools/detail")), fill, 740);
+        foreach (size_t extra; 1 .. 10)
+        {
+            run(little(fnv("tools/list")) ~ new ubyte[extra], fill, 740);
+            run(little(fnv("tools/detail")) ~ new ubyte[extra + 1], fill, 740);
+        }
+    }
+    negativeChecks(image, runs, maximum);
+    auto report = parseJSON("{}");
+    report["runs"] = runs;
+    report["maximum_vm_instructions"] = maximum;
+    report["stackFill"] = JSONValue([0, 165]);
+    report["tools"] = JSONValue(names);
+    report["accountless"] = true;
+    report["fullPostimagesChecked"] = true;
+    report["liveSlonanaExecution"] = false;
+    return report;
+}

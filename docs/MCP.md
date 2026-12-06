@@ -1,0 +1,148 @@
+# The harness as an on-chain MCP program
+
+The harness both consumes AEA tools and exposes its own tools. Its executable
+answers accountless `tools/list` and `tools/detail` instructions through return
+data. Descriptions live in the compiled D program; a web server or repository
+manifest cannot replace them. The node's MCP gateway translates those descriptions
+into an unsigned instruction blueprint. A wallet or another program supplies the
+accounts, encodes the arguments, and signs according to the harness's rules.
+
+The implementation is in [mcp.d](../source/aea/mcp.d) and the
+[public entrypoint](../programs/harness.d). It follows the
+[AEA protocol](https://slonana.com/docs/aea). Local compiled execution is covered
+by the [MCP evidence receipt](research/mcp-execution.json). Deployment, actual
+gateway discovery and AEA registration remain release requirements; this repository
+does not yet identify a deployed harness program.
+
+```mermaid
+sequenceDiagram
+    participant Client as Wallet or agent
+    participant Registry as AEA registry
+    participant Gateway as Node MCP gateway
+    participant Harness as D harness program
+    Client->>Registry: Find registered program and authority
+    Registry-->>Client: Program ID, kind, name, URI
+    Client->>Gateway: tools/list for program ID
+    Gateway->>Harness: Accountless tools/list
+    Harness-->>Gateway: Index in return data
+    loop Each advertised opcode
+        Gateway->>Harness: Accountless tools/detail + opcode
+        Harness-->>Gateway: Ordered typed fields and roles
+    end
+    Gateway-->>Client: MCP tools and unsigned instruction blueprint
+    Client->>Harness: Signed wallet opcode or agent name selector
+    Harness->>Harness: Authenticate accounts, revisions and policy
+    Harness->>Harness: Pure handler then bounded effect interpretation
+```
+
+## Discovery and dispatch
+
+| Request | Exact instruction bytes | Accounts | Result |
+|---|---|---|---|
+| `tools/list` | `15 b3 a2 38 27 ea 6a f3` | None | Versioned index of implemented tools |
+| `tools/detail` | `d8 ba 1d 86 ee b0 ff f3`, then one opcode | None | Full document containing exactly one tool |
+| Wallet mutation | One opcode, then ABI fields in `p` order | Exact declared roles | Existing authenticated mutation path |
+| Agent mutation | Eight-byte little-endian FNV-1a of the tool name, then the same ABI fields | Same roles | Same handler and account postimage as wallet dispatch |
+
+Every document includes version `2024-11-05` and fits the 1,024-byte return-data
+ceiling. Unknown detail opcodes, trailing selector bytes and descriptions supplied
+with accounts are rejected. Discovery performs no CPI, clock read or state write.
+Publication failure is an error. Literal bytes are emitted into bounded stack
+storage; descriptions require no heap or runtime JSON generation.
+
+Agent selection borrows a view of the existing instruction. It neither rewrites
+the instruction buffer nor moves account data. The effective opcode is separate
+from that view's opaque prefix byte. Both paths retain all exact-length, version,
+revision, authority, deadline and balance checks in the existing interpreters.
+
+## Enabled tools
+
+The hexadecimal opcode is distinct from a payload's decimal length. All integers
+use little-endian encoding. Boolean data is one byte, `0` or `1`. A data `pubkey`
+is exactly 32 bytes, not an additional account. The caller must encode each
+`p` field in its emitted order; the gateway blueprint does not sign or broadcast.
+
+| Name | Opcode | Roles, in order | Required version / payload length |
+|---|---|---|---|
+| `create` | `00` | Core, action, receipts, treasury, discovery writable; admin signer/writable and payer | `2 / 112` |
+| `create_control` | `30` | Same five writable PDAs; admin signer; distinct payer signer/writable | `2 / 112` |
+| `configure` | `01` | Core, action, receipts writable; treasury readonly; admin signer | `1 / 96` |
+| `coordinate` | `02` | Core, action, receipts writable; treasury readonly | `1 / 16` |
+| `discover` | `03` | Core readonly; discovery writable; registry index readonly | `1 / 17`, operation `0` |
+| `discover_config` | `31` | Same discovery roles plus admin signer | `1 / 25`, operation `1` |
+| `expire` | `07` | Core, action, receipts writable; treasury readonly | `1 / 16` |
+| `pause` | `0b` | Maintenance roles plus admin signer | `1 / 17` |
+| `archive` | `0f` | Core, action, receipts writable; treasury readonly | `1 / 16` |
+
+The creation fields and derivations are specified in [CREATION](CREATION.md).
+Maintenance uses [PERSISTENCE](PERSISTENCE.md), and discovery uses
+[REGISTRY](REGISTRY.md). `30` and `31` provide fixed role descriptions for existing
+controller creation and administrator cadence configuration. The older `00`
+seven-account form and `03` configuration subcommand remain accepted for existing
+callers. The controller wrapper requires a separate payer; the cadence wrapper
+rejects the scan subcommand. Proposed job/swarm opcodes retain their assignments.
+
+No descriptor advertises paid execution, inference, recovery, disputes or swarms
+before those instructions exist. `coordinate` currently performs maintenance;
+it does not install a timer. `expire` does not release reserved funds. `archive`
+cannot bypass recovery. The declared zero service fee does not mean a transaction
+is free: transaction fees and creation's capped account funding still apply.
+
+Multisig control is an authenticated program signature, not a boolean argument.
+A controller executes the harness instruction through CPI and signs its configured
+admin PDA. Human co-signers satisfy the controller's own policy. They do not
+directly substitute for that PDA. A separate payer funds controller creation;
+the harness still enforces the submitted debit cap and rent requirements.
+
+The descriptors expose instance-dependent roles through typed `p` fields. They
+do not invent fixed addresses for Core, action or discovery accounts. A consumer
+that understands only the legacy compact `a` field cannot safely construct these
+calls; it must support typed role binding or reject them. Descriptor text never
+grants permission to substitute a payer, treasury or administrator.
+
+## Registration and release identity
+
+Register the **deployed executable program ID**, with kind `Agent` (`1`), name
+`aea_harness_v2`, and the versioned documentation URI. A Core PDA is an agent
+instance, not a separate executable; registering it as an executable MCP program
+would produce an unusable discovery endpoint. Instance identity and future metrics
+must bind both the program and canonical Core PDA.
+
+```mermaid
+flowchart LR
+    Build["Pinned D build and passing receipts"] --> Verify["Actual loader and account semantics"]
+    Verify --> Deploy["Deploy program; record code digest and upgrade authority"]
+    Deploy --> Register["AEA entry and shared index membership"]
+    Register --> Discover["Read back listing; query live list and every detail"]
+    Discover --> Manifest["Release manifest binds program, registry, schemas and transaction evidence"]
+    Manifest --> Create["Create paused wallet/controller instances"]
+```
+
+The CLI supports deployment with AEA registration. The inspected gateway and
+deployment behavior is pinned in the [source manifest](research/mcp-sources.json).
+The release command must use the reviewed artifact and explicit network, signer
+and program identity:
+
+```sh
+slonana -u https://rpc.slonana.com -k "$DEPLOY_SIGNER" program deploy build/sbf/harness.so \
+  --program-keypair "$HARNESS_PROGRAM_KEYPAIR" --aea-kind Agent \
+  --aea-name aea_harness_v2 \
+  --aea-uri "https://github.com/slonana-labs/aea-harness/blob/$HARNESS_RELEASE_COMMIT/docs/MCP.md"
+```
+
+This is an actual deployment command, not a dry run. The release must pin network
+genesis, quote rent/fees, select upgrade authority and artifact capacity, and record
+the resulting executable/ProgramData identities. A successful process exit is
+insufficient: read back the registry entry and shared index membership, compare
+program/authority/kind/name/URI, and obtain every live descriptor through
+`https://rpc.slonana.com/mcp/<PROGRAM_ID>`. Record transaction signatures, confirmed
+slots, deployed code digest and descriptor digests in the deployment manifest.
+Use a commit-pinned documentation URI in that manifest.
+
+Registration proves discoverability, not executable control, safe economics or
+audited code. Another party can create registry entries; a conflicting listing
+must be reconciled with its authority rather than silently accepted. After an
+upgrade, recheck code identity, descriptors and registry binding. A registration
+failure after deployment is a partial release requiring repair and readback, not
+permission to deploy a second identity automatically. The harness must not be
+reported as registered until these observations exist.

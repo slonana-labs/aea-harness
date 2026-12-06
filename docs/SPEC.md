@@ -248,6 +248,8 @@ requirements.
 | `1c` | ProposeAdminTransfer | Current administrative authority; bind new controller/profile, delay, expiry and current policy epoch |
 | `1d` | AcceptAdminTransfer | Proposed new authority; atomically accept an eligible transfer and invalidate stale administrative proposals |
 | `1e` | GuardianPause | Configured optional guardian; pause discretionary spending only, never stop kernel remedies or grant resume/withdraw rights |
+| `30` | CreateControllerAgent | Implemented MCP form of CreateAgent requiring seven distinct roles and a separate payer |
+| `31` | ConfigureDiscovery | Implemented MCP form of ScanRegistry's admin configuration subcommand; rejects scan |
 
 The implementation may split jobs/messages/agreements into separate programs to
 meet compute and account constraints. It MUST preserve these logical authority
@@ -258,6 +260,12 @@ The harness MUST expose accountless `tools/list` and per-tool `tools/detail`
 discovery using the AEA protocol. Owner-only and public-crank roles MUST be clear
 in descriptors. Typed `p` fields MUST preserve encoding order. Discovery MUST
 neither read state nor trigger CPIs. No schema may exceed 1,024 return bytes.
+The [implemented MCP interface](MCP.md) accepts wallet opcodes and FNV-1a name
+selectors with identical ABI fields and authenticated handler behavior. Only
+enabled operations appear in its index. Release acceptance additionally requires
+the executable's AEA Agent registration, shared-index readback, and live gateway
+verification bound to the deployment manifest. A Core PDA is not an executable
+registry entry.
 
 ## 5. State machines and scheduling
 

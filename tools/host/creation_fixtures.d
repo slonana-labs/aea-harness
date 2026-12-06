@@ -390,5 +390,12 @@ CreationCase[] creationCases()
     dirtyExpected[dirty.offsets[2]] = 1;
     cases ~= CreationCase("reject nonzero newly allocated data", dirty, dirtyExpected, 646,
             Fault.dirtyData, 9, 13);
+    auto controller = creationFixture(true);
+    controller.bytes[controller.instruction] = 0x30;
+    cases ~= CreationCase("MCP controller creation", controller, createdExpected(controller), 0,
+            Fault.none, 0, systemSteps(controller).length);
+    auto wallet = creationFixture();
+    wallet.bytes[wallet.instruction] = 0x30;
+    reject("controller creation requires separate payer", wallet, 641);
     return cases;
 }

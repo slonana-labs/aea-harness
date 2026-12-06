@@ -7,6 +7,7 @@ import aea.persistence;
 import aea.runtime_input;
 import aea.creation;
 import aea.discovery_input;
+import aea.mcp;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
@@ -19,9 +20,14 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
     const decoded = decodeFrame(bytes, EnvelopeProfile.standard, frame);
     if (decoded != DecodeStatus.ok)
         return cast(ulong) decoded;
-    if (frame.instructionLength == 0)
+    const wire = bytes[frame.instructionOffset .. frame.programOffset];
+    const hash = selector(wire);
+    if (hash == toolsList || hash == toolsDetail)
+        return describe(wire, frame.count);
+    CommandView command;
+    if (!commandView(wire, command))
         return runPersistedInstruction(bytes);
-    switch (bytes[frame.instructionOffset])
+    switch (command.opcode)
     {
     case 0:
         return runCreateInstruction(bytes);

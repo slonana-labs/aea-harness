@@ -1,6 +1,7 @@
 /// Account interpreter for the implemented Slonad lifecycle. Authentication and
 /// IO live here; the handler remains a pure const-state to Result/Plan mapping.
 module aea.persistence;
+import aea.mcp : CommandView, commandView;
 
 import aea.bytes;
 import aea.handler;
@@ -185,10 +186,14 @@ private ulong loadAccounts(const(ubyte)[] bytes, ref Loaded output) @system noth
 
 /// Exact mutation envelope: opcode, version 1, payload LE16, expected core and
 /// journal revisions, then command arguments. No client slot, cash or proof flags.
-private ulong decodeCommand(const(ubyte)[] bytes, ref const Loaded loaded, ref Instruction output)
+private ulong decodeCommand(const(ubyte)[] raw, ref const Loaded loaded, ref Instruction output)
 @safe pure nothrow @nogc
 {
     output = Instruction.init;
+    CommandView command;
+    if (!commandView(raw, command))
+        return PersistenceStatus.malformed;
+    const bytes = command.wire;
     if (bytes.length < 20 || bytes[1] != 1)
         return PersistenceStatus.malformed;
     const size_t payload = bytes[2] | (cast(size_t) bytes[3] << 8);
@@ -199,7 +204,7 @@ private ulong decodeCommand(const(ubyte)[] bytes, ref const Loaded loaded, ref I
     if (read64(bytes, 12) != loaded.state.journal.revision)
         return PersistenceStatus.stale;
     auto args = bytes[20 .. $];
-    switch (bytes[0])
+    switch (command.opcode)
     {
     case 0x01:
         if (args.length != 80)

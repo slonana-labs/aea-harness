@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/slonana-labs/slonana.cpp",
+  "inspectedCommit": "213efa1f053a3cca522ab173c304ef5554fbb95f",
+  "inspectedOn": "2026-12-06",
+  "documentation": "https://slonana.com/docs/aea",
+  "sourceDigests": {
+    "src/network/rpc_mcp_program_gateway.cpp": "2ff91bdce7d3255e2e34dfefd819d3b620b5b76d908b74532b116fbea486b031",
+    "src/tools/cli/program_deploy.cpp": "74582be5f1028d6ca6a19f5ff13bce660bbeefe7dd4e1925967537a6f4d4a1d3",
+    "src/tools/cli/program.cpp": "ffd1519af6b8c0b360778ff2de065791a2856dc9aa936591995a11768fc7c44c"
+  },
+  "observations": [
+    "Gateway preserves p field order in unsigned account/data blueprints.",
+    "Gateway blueprint does not encode, sign or broadcast the mutation.",
+    "CLI deployment requires an explicit AEA kind unless --legacy opts out of registration.",
+    "Program deployment has no dry-run mode."
+  ],
+  "liveHarnessDeployment": false,
+  "liveHarnessRegistryEntry": false,
+  "actualBankExecutionProven": false
+}

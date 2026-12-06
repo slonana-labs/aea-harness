@@ -1,0 +1,237 @@
+/// On-chain MCP discovery and zero-copy wallet/agent instruction selection.
+/// Descriptions are compile-time constants emitted into bounded stack storage.
+module aea.mcp;
+
+@safe pure nothrow @nogc
+{
+
+    enum ulong toolsList = 0xf36aea2738a2b315UL;
+    enum ulong toolsDetail = 0xf3ffb0ee861dbad8UL;
+    enum ulong mcpMalformed = 740;
+    enum ulong mcpUnknown = 741;
+    enum ulong mcpAccounts = 742;
+    enum ulong mcpReturn = 743;
+
+    enum ubyte[] toolOpcodes = [0, 1, 2, 3, 7, 11, 15, 0x30, 0x31];
+    enum string[] toolNames = [
+        "create", "configure", "coordinate", "discover", "expire",
+        "pause", "archive", "create_control", "discover_config"
+    ];
+
+    ulong nameSelector(string name)
+    {
+        ulong hash = 0xcbf29ce484222325UL;
+        foreach (ch; name)
+            hash = (hash ^ cast(ubyte) ch) * 0x100000001b3UL;
+        return hash;
+    }
+
+    ulong selector(const(ubyte)[] instruction)
+    {
+        if (instruction.length < 8)
+            return 0;
+        ulong value;
+        static foreach (i; 0 .. 8)
+            value |= cast(ulong) instruction[i] << (8 * i);
+        return value;
+    }
+
+    /// `wire[0]` is an opaque prefix byte; consumers use opcode instead. The
+    /// remaining offsets match the original one-byte ABI, even for an FNV selector.
+    struct CommandView
+    {
+        const(ubyte)[] wire;
+        ubyte opcode;
+        ubyte variant;
+    }
+
+    bool commandView(const(ubyte)[] instruction, ref CommandView output)
+    {
+        output = CommandView.init;
+        if (instruction.length == 0)
+            return false;
+        output.wire = instruction;
+        output.variant = instruction[0];
+        const hash = selector(instruction);
+        static foreach (i, name; toolNames)
+        {
+            if (hash == nameSelector(name))
+            {
+                output.wire = instruction[7 .. $];
+                output.variant = toolOpcodes[i];
+            }
+        }
+        switch (output.variant)
+        {
+        case 0x30:
+            output.opcode = 0;
+            break;
+        case 0x31:
+            output.opcode = 3;
+            break;
+        default:
+            output.opcode = output.variant;
+            break;
+        }
+        return true;
+    }
+}
+
+private enum digits = "0123456789abcdef";
+private enum hexByte(ubyte value) = "" ~ digits[value >> 4] ~ digits[value & 15];
+
+private enum root = `{"v":"2024-11-05","name":"aea_harness_v2","fee":"0",`;
+private enum creationAccounts = `"core_w":"pubkey","action_w":"pubkey","receipts_w":"pubkey",` ~
+    `"treasury_w":"pubkey","discovery_w":"pubkey",`;
+private enum maintenanceAccounts = `"core_w":"pubkey","action_w":"pubkey",` ~
+    `"receipts_w":"pubkey","treasury_r":"pubkey",`;
+private enum discoveryAccounts = `"core_r":"pubkey","discovery_w":"pubkey","index_r":"pubkey",`;
+private enum policyFields = `"reserve_floor":"u64","action_cap":"u64","window_cap":"u64",` ~
+    `"window_slots":"u64","last_admission":"u64","mandate_end":"u64"`;
+private enum revisions = `"version":"u8","payload_length":"u16",` ~
+    `"core_revision":"u64","journal_revision":"u64"`;
+private enum discoveryRevisions = `"version":"u8","payload_length":"u16",` ~
+    `"core_revision":"u64","discovery_revision":"u64","operation":"u8"`;
+private enum creationFields = `"version":"u8","payload_length":"u16","nonce":"u64",` ~
+    `"treasury_target":"u64","maximum_debit":"u64",` ~ policyFields ~
+    `,"discovery_page":"pubkey","discovery_interval":"u64"`;
+
+private template fields(ubyte opcode)
+{
+    enum fields = (() {
+            switch (opcode)
+            {
+            case 0:
+                return creationAccounts ~ `"admin_sw":"pubkey",` ~ creationFields;
+            case 0x30:
+                return creationAccounts ~ `"admin_s":"pubkey","payer_sw":"pubkey",` ~ creationFields;
+            case 1:
+                return maintenanceAccounts ~ `"admin_s":"pubkey",` ~ revisions ~
+                    `,"policy_hash":"pubkey",` ~ policyFields;
+            case 11:
+                return maintenanceAccounts ~ `"admin_s":"pubkey",` ~ revisions ~ `,"paused":"bool"`;
+            case 2:
+            case 7:
+            case 15:
+                return maintenanceAccounts ~ revisions;
+            case 3:
+                return discoveryAccounts ~ discoveryRevisions;
+            case 0x31:
+                return discoveryAccounts ~ `"admin_s":"pubkey",` ~ discoveryRevisions ~ `,"interval":"u64"`;
+            default:
+                return "";
+            }
+        })();
+}
+
+private template description(ubyte opcode)
+{
+    enum description = (() {
+            switch (opcode)
+            {
+            case 0:
+                return "Fund five canonical PDAs; start paused. Admin pays; v=2, payload_length=112. " ~
+                    "Targets/cap are lamports; policy times are slots.";
+            case 0x30:
+                return "Create with controller signer and separate payer; seven distinct accounts. " ~
+                    "v=2, payload_length=112. Caller caps payer debit.";
+            case 1:
+                return "Admin sets policy while paused; v=1, payload_length=96. " ~
+                    "policy_hash is 32 raw bytes encoded as a pubkey; limits are lamports/slots.";
+            case 2:
+                return "Maintenance tick; no scheduler or external execution. " ~
+                    "v=1, payload_length=16. Both revisions must match.";
+            case 3:
+                return "Scan pinned registry page into bounded queue when due. " ~
+                    "v=1, payload_length=17, operation=0. Both revisions must match.";
+            case 7:
+                return "Expire overdue action; does not recover reserved funds. " ~
+                    "v=1, payload_length=16. Both revisions must match.";
+            case 11:
+                return "Admin pause/resume; v=1, payload_length=17, paused=true/false. " ~
+                    "Controller must supply its PDA signature through CPI.";
+            case 15:
+                return "Archive terminal action only after recovery; append receipt before journal clear. " ~
+                    "v=1, payload_length=16.";
+            case 0x31:
+                return "Admin changes scan cadence while paused and queue empty. " ~
+                    "v=1, payload_length=25, operation=1. interval is slots.";
+            default:
+                return "";
+            }
+        })();
+}
+
+template indexDocument()
+{
+    enum indexDocument = (() {
+            string tools;
+            static foreach (i, name; toolNames)
+            {
+                if (i != 0)
+                    tools ~= ",";
+                tools ~= `{"n":"` ~ name ~ `","d":"` ~ hexByte!(toolOpcodes[i]) ~ `"}`;
+            }
+            return root ~ `"detail":"tools/detail","tools":[` ~ tools ~ `]}`;
+        })();
+}
+
+template detailDocument(ubyte opcode)
+{
+    enum detailDocument = (() {
+            static foreach (i, name; toolNames)
+                if (toolOpcodes[i] == opcode)
+                    return root ~ `"tools":[{"n":"` ~ name ~ `","d":"` ~ hexByte!opcode ~
+                        `","desc":"` ~ description!opcode ~ `","ret":"","p":{` ~ fields!opcode ~ `}}]}`;
+            return "";
+        })();
+}
+
+static assert(nameSelector("tools/list") == toolsList);
+static assert(nameSelector("tools/detail") == toolsDetail);
+static foreach (i, name; toolNames)
+{
+    static assert(name.length <= 16);
+    static assert(detailDocument!(toolOpcodes[i]).length <= 1024);
+    static assert(nameSelector(name) != toolsList && nameSelector(name) != toolsDetail);
+    static foreach (j; 0 .. i)
+        static assert(nameSelector(name) != nameSelector(toolNames[j]));
+}
+static assert(indexDocument!().length <= 1024);
+
+extern (C) ulong sol_set_return_data(const(ubyte)* data, ulong length) @system nothrow @nogc;
+
+private ulong publish(string document)() @system nothrow @nogc
+{
+    ubyte[document.length] data = void;
+    static foreach (i, ch; document)
+        data[i] = ch;
+    return sol_set_return_data(data.ptr, data.length) == 0 ? 0 : mcpReturn;
+}
+
+/// Accountless, read-only interpreter for exact list/detail selectors.
+ulong describe(const(ubyte)[] instruction, size_t accounts) @system nothrow @nogc
+{
+    if (accounts != 0)
+        return mcpAccounts;
+    switch (selector(instruction))
+    {
+    case toolsList:
+        return instruction.length == 8 ? publish!(indexDocument!())() : mcpMalformed;
+    case toolsDetail:
+        if (instruction.length != 9)
+            return mcpMalformed;
+        switch (instruction[8])
+        {
+            static foreach (opcode; toolOpcodes)
+            {
+        case opcode:
+                return publish!(detailDocument!opcode)();
+            }
+        default:
+            return mcpUnknown;
+        }
+    default:
+        return mcpMalformed;
+    }
+}

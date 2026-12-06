@@ -1,5 +1,6 @@
 /// Authenticated public discovery interpreter. Only the discovery PDA is written.
 module aea.discovery_input;
+import aea.mcp : CommandView, commandView;
 
 import aea.bytes;
 import aea.cpi : SolSeed;
@@ -42,15 +43,21 @@ private bool canonicalAddress(ref const Context context) @system nothrow @nogc
     return equalBytes(address[], context.address[]);
 }
 
-private ulong decodeCommand(const(ubyte)[] instruction, ref Context context)
+private ulong decodeCommand(const(ubyte)[] raw, ref Context context)
 @safe pure nothrow @nogc
 {
-    if (instruction.length < 21 || instruction[0] != 3)
+    CommandView command;
+    if (!commandView(raw, command))
+        return DiscoveryStatus.shape;
+    const instruction = command.wire;
+    if (instruction.length < 21 || command.opcode != 3)
         return DiscoveryStatus.shape;
     if (instruction[1] != 1)
         return DiscoveryStatus.shape;
     const size_t payload = instruction[2] | (cast(size_t) instruction[3] << 8);
     if (payload + 4 != instruction.length || instruction[20] > DiscoveryOp.configure)
+        return DiscoveryStatus.shape;
+    if (command.variant == 0x31 && instruction[20] != DiscoveryOp.configure)
         return DiscoveryStatus.shape;
     if (read64(instruction, 4) != context.core.revision)
         return DiscoveryStatus.stale;

@@ -34,6 +34,12 @@ CPIs and verifies fresh, bounded return data from the exact target program.
 Durable probe attempts, descriptor parsing and executable pinning must surround
 this adapter before public capability probing can consume the queue.
 
+The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
+list/detail discovery and nine implemented tools, callable through wallet opcodes
+or agent-name selectors. Controller creation has a separate payer; administrative
+calls require the actual controller signature. Deployment and verified AEA registry
+membership are required before publishing a live endpoint.
+
 ```sh
 make format           # apply the pinned D formatter and run lint
 make check            # formatting, lint, native D tests, SBF build and execution

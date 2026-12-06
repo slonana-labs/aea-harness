@@ -226,6 +226,25 @@ void archiveExpected(ref AccountFixture fixture, ulong sequence = 1)
     writeLE(bytes, c + 296, sequence, 8);
 }
 
+private bool hasPublicHandler(uint opcode)
+{
+    switch (opcode)
+    {
+    case 0x00:
+    case 0x01:
+    case 0x02:
+    case 0x03:
+    case 0x07:
+    case 0x0b:
+    case 0x0f:
+    case 0x30:
+    case 0x31:
+        return true;
+    default:
+        return false;
+    }
+}
+
 PersistenceCase[] persistenceCases()
 {
     PersistenceCase[] cases;
@@ -270,20 +289,8 @@ PersistenceCase[] persistenceCases()
     reject("clock failure", accountFixture(0, 0x02), 603, 105, 0, true);
     foreach (opcode; 0 .. 256)
     {
-        switch (opcode)
-        {
-        case 0x00: // Creation has a separate account and instruction profile.
-        case 0x03: // Discovery has a separate account and instruction profile.
-        case 0x01:
-        case 0x02:
-        case 0x07:
-        case 0x0b:
-        case 0x0f:
-            break;
-        default:
+        if (!hasPublicHandler(opcode))
             reject("unsupported command", accountFixture(0, cast(ubyte) opcode), 606);
-            break;
-        }
     }
     bad = accountFixture(0, 0x02);
     bad.bytes[$ - 48] = 2;

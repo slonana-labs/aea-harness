@@ -1,27 +1,29 @@
 {
     "actualBankRollbackProven": false,
-    "artifactSha256": "92bfe45bb73207327fb4d00f9e6430f072823999b3a4439a42dd1953f6f3750b",
-    "capturedAt": "2026-12-06T06:18:15.5919698Z",
+    "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
+    "capturedAt": "2026-12-06T06:39:42.6180803Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
     "maximum_system_cpis": 13,
-    "maximum_vm_instructions": 389120,
+    "maximum_vm_instructions": 389429,
     "partialCpiFailureStateObserved": true,
     "pdaFixturesFromSlonanaCli": true,
-    "runs": 154,
+    "runs": 316,
     "runtimeSyscallsAreAbiTestDoubles": true,
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/creation_test.d": "80e60dbc57095c0af11c3734d6b59f9ebfad71d7ab1f182a65939536b1fb23ac",
-        "tools\/aea.d": "b26e83f700c04f56fa66f1e419b86bb6af88f80d1aeb36708546d0edc4563003",
-        "tools\/host\/creation_checks.d": "b60246430aedcb370117e91cb9bf4225836dd427b4b385eb83235397a9dbd976",
-        "tools\/host\/creation_fixtures.d": "4aff181748962ad31e971815c421ebfd212686892fe3bf9e46d21b3e7fe8e7b2",
+        "tools\/aea.d": "4563b4dcf1460a07f9c65a9cfd4fe569989fdb2f6aab46f98fcedcbd5c1eeb75",
+        "tools\/host\/creation_checks.d": "25149ef35179318bd24d4eaaa87881a77d618de6ac9aa2f4c92c6ab9aa7ea3ef",
+        "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/mcp_fixtures.d": "faacbff97833895533fe7d58a81d8b6cf9eb7ba529d0b999ab9b3aaf8947e914",
         "tools\/host\/registry_fixtures.d": "4598bcf26589e0dbbcc48029111f3f9e6650ce36697aa7503d6b07a21396f180",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
     "stackFill": [
         0,
         165
-    ]
+    ],
+    "walletAndAgentSelectors": true
 }

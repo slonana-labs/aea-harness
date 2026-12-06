@@ -1,5 +1,6 @@
 /// Funded PDA creation: pure admission followed by a bounded System interpreter.
 module aea.creation;
+import aea.mcp : CommandView, commandView;
 
 import aea.account_layout;
 import aea.bytes;
@@ -128,10 +129,15 @@ private ulong decodeCreation(const(ubyte)[] bytes, ref CreationContext context)
 @safe pure nothrow @nogc
 {
     ref const Frame frame = context.layout.original;
-    auto instruction = bytes[frame.instructionOffset .. frame.programOffset];
+    CommandView command;
+    if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], command))
+        return CreationStatus.malformed;
+    if (command.variant == 0x30 && frame.count != 7)
+        return CreationStatus.account;
+    const instruction = command.wire;
     if (instruction.length != 116)
         return CreationStatus.malformed;
-    if (instruction[0] != 0 || instruction[1] != 2)
+    if (command.opcode != 0 || instruction[1] != 2)
         return CreationStatus.malformed;
     if (instruction[2] != 112 || instruction[3] != 0)
         return CreationStatus.malformed;
@@ -193,8 +199,11 @@ private ulong observe(ubyte[] bytes, ref CreationContext context) @system nothro
     static foreach (i, ch; "AEA-H2-HOTPOL1")
         prefix[i] = ch;
     copyBytes(input.agent[], prefix[16 .. 48]);
-    const at = context.layout.original.instructionOffset;
-    HashInput policy = HashInput(prefix[], bytes[at + 28 .. at + 76], null);
+    ref const Frame frame = context.layout.original;
+    CommandView command;
+    if (!commandView(bytes[frame.instructionOffset .. frame.programOffset], command))
+        return CreationStatus.malformed;
+    HashInput policy = HashInput(prefix[], command.wire[28 .. 76], null);
     if (!hashParts(policy, input.policy.hash))
         return CreationStatus.observation;
     return 0;

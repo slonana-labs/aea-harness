@@ -90,6 +90,13 @@ account, clears return data, performs an accountless CPI and checks the producer
 and bounds before publishing reply bytes. This transport primitive grants no
 capability authority; durable probe state and descriptor admission must enclose it.
 
+The [harness MCP interface](MCP.md) separates pure instruction selection from
+return-data publication. Compile-time descriptions emit bounded literal bytes;
+they do not assemble JSON at runtime. Agent-name selectors borrow the original
+payload through a read-only view and pass through the same authenticated
+interpreters as wallet instructions. The compiled corpus checks both dispatch
+forms against independent expected account postimages.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller

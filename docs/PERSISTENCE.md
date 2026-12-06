@@ -191,9 +191,10 @@ links do not make upgradeable storage independently immutable.
 
 The [independent fixtures](../tools/host/persistence_fixtures.d) construct account
 bytes, commands, expected postimages and hashes without importing production code.
-The [native suite](../tests/persistence_test.d) runs 322 cases; the
+The [native suite](../tests/persistence_test.d) runs 320 cases; the
 [compiled checks](../tools/host/persistence_checks.d) run all of them with zero and
-`0xa5` stack fill, for 644 executions. They include administrative authority,
+`0xa5` stack fill through wallet and agent selectors, for 1,280 executions.
+They include administrative authority,
 wrong keys/owners, readonly destinations, all unsupported opcode bytes, stale
 replays, deadline edges, all six receipt positions, four-account snapshots with
 empty/full argument buffers, snapshot retention, old-history
@@ -201,7 +202,7 @@ corruption even after an attacker recomputes the receipt chain, program/journal
 substitution, old storage kinds, ledger mismatches and early/late SHA failures
 after output mutation. Failed calls preserve the entire input envelope.
 
-The largest observed run uses 184,574 D-VM instructions and at most twelve SHA
+The largest observed run uses 184,783 D-VM instructions and at most twelve SHA
 calls, under the unchanged 200,000 test-instruction limit. This includes six
 four-account snapshots with empty argument buffers, which maximize zero-tail
 checking, and full argument buffers. Fixed-width byte operations use bounded

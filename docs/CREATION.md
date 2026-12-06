@@ -231,8 +231,9 @@ a harness-signed CPI. [Execution evidence](research/creation-execution.json) and
 The [discovery PDA vector](research/discovery-pda.json) identifies its own offline
 CLI build and seeds. No wallet or network access is used by either derivation.
 
-The current suite has 294 pure checks and 154 compiled executions. The largest
-creation run uses 389,120 D-VM instructions under a separate 1,000,000-instruction
+The current suite has 294 pure checks and 316 compiled executions, including
+wallet/agent selectors and the separate controller/payer MCP form. The largest
+creation run uses 389,429 D-VM instructions under a separate 1,000,000-instruction
 ceiling for this one-time operation. This does not establish a chain CU budget
 or fit within a timer callback's limits.
 
