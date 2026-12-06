@@ -52,8 +52,10 @@ preserves deadline failure and rejects refund-as-revenue accounting. The
 terminal evidence and exact refund facts. The
 [retained question handlers](ORACLE_INTENTS.md) consume owned observations through
 pure issue/close/abandon plans and rehydrate exact requests after reload. Their
-settlement candidates retain false authority flags. Canonical account provisioning,
-snapshot authorization, purse accounting and the public interpreter remain pending.
+settlement candidates retain false authority flags. The native-oracle adapter
+constructs a question from the admitted snapshot and checks both commitments on
+reload. Canonical account provisioning, policy admission, purse accounting and
+the public interpreter remain pending.
 The separate [state probe](../probes/state_entry.d)
 only encodes a proposed state for testing; its trusted observation flags are test
 inputs. Clients cannot submit `adminAuthorized`, `settlementVerified` or

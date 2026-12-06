@@ -5,8 +5,8 @@ authorized. Caller-supplied request fields cannot establish that authority. The
 retained question stores commitments before Request, then records funding and
 terminal evidence across separate invocations.
 
-The D implementation provides canonical storage, authenticated reload, pure
-Slonad lifecycle plans and expense classification. Its compiled probe uses a
+The D implementation provides canonical storage, action-snapshot binding,
+authenticated reload, pure Slonad lifecycle plans and expense classification. Its compiled probe uses a
 synthetic Core/Journal and a scratch account. **Public admission, canonical question
 and purse PDAs, treasury funding, Request/Close orchestration and decision retention
 remain unimplemented.** This module does not introduce an additional MCP tool.
@@ -35,14 +35,15 @@ transaction, or the runtime must roll back both operations.
 |---|---|---|
 | Canonical decoder | Exact shape, legal phase, timing and funding relationships | Owner, address and hashes |
 | Authenticated reload | Wire hash, immutable question identity, native payer/nonce response address | Program-owned canonical question PDA and authorized snapshot |
-| Core/Journal binding | Agent, journal, policy, profile, sequence, epoch, deadlines and cost ceilings | Prove the snapshot commits this request, profile and candidate set |
+| Core/Journal binding | Agent, journal, policy, profile, sequence, epoch, deadlines and cost ceilings | Canonical account authentication |
+| Committed question authentication | Snapshot digest matches Journal; exact request, profile, candidates, storage cost, response and question account match | Controller/policy approval, canonical account ownership and address |
 | Pure issue/close handlers | Valid transition from trusted observations | Actual Clock, native CPI and account authentication |
 | Terminal expense candidate | Deterministic cost classification and terminal commitment | Purse drain, treasury accounting and settlement authority |
 
 Hash equality is not authorization. A caller can compute hashes for a different
-request. The future interpreter must authenticate the question's owner/PDA and
-action snapshot, establish profile and candidate commitments, and reauthenticate
-protected state after CPI.
+request. The interpreter must authenticate the question's owner/PDA and admitted
+action account before using committed-question authentication. It must also
+reauthenticate protected state after CPI.
 
 ```mermaid
 flowchart LR
@@ -113,6 +114,58 @@ Decoding clears its output before validation. Hash helpers clear their output on
 failure. A failed pure handler returns an error variant with no usable plan;
 account writes and any native rollback belong to the enclosing interpreter.
 
+## Native oracle action profile
+
+The [snapshot adapter](../source/aea/oracle_action.d) implements permission profile
+2 in the existing 1,088-byte action snapshot. It fixes the native HTTP-oracle
+program and exactly three ordered roles: System-owned purse signer+writable,
+shared oracle registry writable, and initially System-owned response writable.
+The registry binding describes its initialized oracle owner; the Request adapter
+also permits the native program's empty System-owned bootstrap state. No loader
+or arbitrary executable can substitute for the native target.
+
+| Snapshot field | Native-oracle meaning |
+|---|---|
+| Target owner | Zero: dispatch to a pinned native program without an executable account |
+| Executable commitment | Zero-padded `AEA-H2-HTTP-ABI1` marker; runtime ABI version, not deployed code hash |
+| Capability commitment | Approved provider/profile commitment |
+| Job identity | Exact retained-question account key |
+| Quote | Absent; no quoted output or quote expiry |
+| Verifier | Zero-padded `AEA-H2-ORACLE-RESULT1` marker |
+| Output commitment | Domain-separated hash of exact native Request wire |
+| Dependencies | Candidate-set commitment |
+| Arguments | Exactly 40 bytes: storage debit LE64 and expected response key |
+| Return length/minimum output | Zero; Request acceptance is verified from native account postconditions |
+
+The question account cannot alias any protected or callee role. The pure compiler
+accepts an independently calculated request hash and checks
+nonce, callback, allocation, expiry fit and fee/storage budget. It produces
+scratch bytes; hashing and Core admission remain separate effects. Admission
+uses the existing Slonad handler to reserve debit plus locked capital.
+
+`prepareCommittedOracleQuestion` checks the snapshot digest against Journal,
+derives prepared metadata from those committed bytes, verifies the supplied wire
+hash and native response address, computes question identity and returns the
+pure preparation plan. `authenticateOracleQuestion` verifies both retained
+commitments on restart. Replacing request bytes or the candidate set and
+recomputing question hashes cannot bypass the original journal commitment.
+The provider/profile hash binds an approved reference; this adapter does not
+validate provider entitlement, endpoint semantics or the underlying candidate
+records. Those checks belong to policy admission.
+
+```mermaid
+flowchart LR
+    Wire["Exact Request bytes"] --> RequestHash["Request commitment"]
+    Candidates["Candidate-set commitment"] --> Snapshot["Native-oracle snapshot"]
+    Profile["Approved profile reference"] --> Snapshot
+    RequestHash --> Snapshot
+    Snapshot --> Digest["Journal intent commitment"]
+    Digest --> Question["Prepared question and stable ID"]
+    Wire --> Question
+    Question --> Reload["Authenticate question plus admitted snapshot"]
+    Digest --> Reload
+```
+
 ## Timing and money
 
 Prepared slot is strictly before earliest execution. Native request expiry must
@@ -168,15 +221,16 @@ bytes actually written by one invocation into the next. The
 Unexpected CPI or address-derivation syscalls fail. This is local VM evidence,
 not actual-bank execution or public account authorization.
 
-The native suite records 49,555 checks. Compiled coverage records 168 executions,
-including 32 restart steps under both stack fills, with a maximum of 168,776 VM
+The native suite records 49,607 checks. Compiled coverage records 284 executions,
+including 32 restart steps under both stack fills, with a maximum of 216,699 VM
 instructions against a 500,000 ceiling. These are interpreter instruction counts,
 not measured chain CU or fee quotes.
 
 The next production boundary must:
 
-1. Bind the native-oracle profile and exact request/candidate commitments to the
-   authorized snapshot; define and verify canonical question and purse PDAs.
+1. Authenticate the admitted action account and canonical question/purse PDAs
+   before using the committed-question adapter; validate the referenced provider
+   profile and candidate records against policy.
 2. Reserve Core budget, create/fund the question and consume the nonce atomically.
    A preoccupied response address must allow bounded abandonment and archival
    without nonce reuse.

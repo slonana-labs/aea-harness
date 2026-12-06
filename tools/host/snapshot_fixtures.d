@@ -135,7 +135,7 @@ SnapshotCase[] snapshotCases()
         reject("additional signer or unknown flags", bad, 662);
     }
     bad = snapshotFixture();
-    bad[10] = 2;
+    bad[10] = 3;
     reject("unknown profile", bad, 662);
     bad = snapshotFixture();
     bad[568] = 99;

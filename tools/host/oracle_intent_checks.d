@@ -24,7 +24,7 @@ JSONValue oracleIntentChecks()
     ulong maximum;
     foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
     {
-        foreach (test; oracleIntentCases())
+        foreach (test; oracleIntentCases() ~ oracleBoundCases())
             cast(void) checked(image, test, fill, runs, maximum);
         foreach (large; [false, true])
         {

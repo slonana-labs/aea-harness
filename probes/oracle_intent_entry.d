@@ -8,6 +8,7 @@ import aea.oracle_intent;
 import aea.oracle_intent_record;
 import aea.oracle_intent_hash;
 import aea.oracle_response;
+import aea.oracle_action;
 import aea.protocol;
 import aea.slonad;
 import aea.handler;
@@ -17,6 +18,16 @@ extern (C) ulong sol_set_return_data(const(ubyte)* data, ulong length) nothrow @
 
 private enum recordAt = 9 + coreBytes + journalBytes;
 private enum tailAt = recordAt + oracleIntentBytes;
+
+private void actionContext(const(ubyte)[] wire, ref const Context context,
+        ref OracleActionContext output) @safe pure nothrow @nogc
+{
+    output.core = context.core;
+    output.journal = context.journal;
+    output.program = context.program;
+    output.question[] = 17;
+    output.snapshot = wire[tailAt .. $];
+}
 
 private struct Context
 {
@@ -43,9 +54,9 @@ private void put64(ubyte[] bytes, size_t at, ulong value) @safe pure nothrow @no
 pragma(inline, false)
 private ulong load(const(ubyte)[] wire, ref Context context) @system nothrow @nogc
 {
-    if (wire.length < tailAt || wire[0] > 6)
+    if (wire.length < tailAt || wire[0] > 8)
         return OracleIntentStatus.shape;
-    const size_t tail = wire[0] == 2 ? 112 : wire[0] == 3 ? 104 : 0;
+    const size_t tail = wire[0] >= 7 ? 1088 : wire[0] == 2 ? 112 : wire[0] == 3 ? 104 : 0;
     if (wire.length != tailAt + tail)
         return OracleIntentStatus.shape;
     if (decodeCore(wire[9 .. 9 + coreBytes], context.core) != StateStatus.ok)
@@ -53,7 +64,14 @@ private ulong load(const(ubyte)[] wire, ref Context context) @system nothrow @no
     if (decodeJournal(wire[9 + coreBytes .. recordAt], context.journal) != StateStatus.ok)
         return OracleIntentStatus.shape;
     Result!OracleIntentView loaded;
-    authenticateOracleIntent(wire[recordAt .. tailAt], context.program, loaded);
+    if (wire[0] == 7)
+    {
+        OracleActionContext bound;
+        actionContext(wire, context, bound);
+        authenticateOracleQuestion(bound, wire[recordAt .. tailAt], loaded);
+    }
+    else
+        authenticateOracleIntent(wire[recordAt .. tailAt], context.program, loaded);
     return loaded.match!((ref const SlonError error) => error.detail, (ref const OracleIntentView view) {
         context.view = view;
         return cast(ulong) bindOracleIntent(context.core, context.journal, view);
@@ -96,6 +114,11 @@ private ulong transition(const(ubyte)[] wire, ref Context context, ref ubyte eff
     Result!(Plan!OracleIntent) result;
     switch (wire[0])
     {
+    case 8:
+        OracleActionContext bound;
+        actionContext(wire, context, bound);
+        prepareCommittedOracleQuestion(bound, context.view.wire, result);
+        break;
     case 1:
         prepareOracleIntent(context.core, context.journal, context.view, result);
         break;

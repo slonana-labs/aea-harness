@@ -1,19 +1,19 @@
 {
-    "artifactSha256": "7a1b924ecdcb7efdf789b7303ab3745be6b0b68f9d3aa406a767bf0efde1ef91",
-    "capturedAt": "2026-12-06T11:46:55.7027248Z",
+    "artifactSha256": "f36d2bc4e1c56a74e1bcdb7b315ddf597157f5e5b15afa4531b7a34630080b21",
+    "capturedAt": "2026-12-06T12:07:05.3763337Z",
     "everyRecordByteCorrupted": true,
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
-    "maximum_vm_instructions": 82665,
+    "maximum_vm_instructions": 82670,
     "publicPrepareOrExecuteEnabled": false,
     "runs": 3872,
     "sha256AbiHook": true,
     "sourceDigests": {
         "tests\/snapshot_test.d": "d3decac64abe7afdba0f7d85d9227b49e7a97bc09c6807180f94566b55d26a5a",
-        "tools\/aea.d": "f92104df919c711f0c81e5f7797fe2b7e8b57c2e7592133ed4663300c879ee34",
+        "tools\/aea.d": "6f49c4fc99d437b0080d07ea8ca48dcf7398e562ff803db81058fe77276a6fac",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "tools\/host\/snapshot_checks.d": "bd4f246d72d81282d7f4798e0e1f320015d5815fadaa580605a71aea29b19e62",
-        "tools\/host\/snapshot_fixtures.d": "c5af08bb7220d5822752bb4f8b313e9fbfe93d633461c1c90dfa8d57ceccaabc",
+        "tools\/host\/snapshot_fixtures.d": "b4f2baab124515d13d210e9868069a38c25a1e16d13d491ab50491e1b89ec704",
         "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
     },
     "stackFill": [

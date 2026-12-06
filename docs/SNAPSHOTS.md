@@ -55,7 +55,7 @@ must refresh and reauthenticate observations after external IO.
 |---:|---:|---|
 | 0 | 8 | ASCII `AEASNAP1` |
 | 8 | 2 | Schema version 1 |
-| 10 | 1 | Permission profile: 0 readonly, 1 bounded purse |
+| 10 | 1 | Permission profile: 0 readonly, 1 bounded purse, 2 native oracle |
 | 11 | 1 | Ordered callee account count, 0–4 |
 | 12 | 2 | Instruction-data length, 0–256 |
 | 14 | 2 | Expected return length, 0–1,024 |
@@ -64,8 +64,8 @@ must refresh and reauthenticate observations after external IO.
 | 80 | 32 | Journal key |
 | 112 | 32 | One-operation purse key; zero for readonly |
 | 144 | 32 | Target program |
-| 176 | 32 | Required target owner/loader |
-| 208 | 32 | Executable identity commitment |
+| 176 | 32 | Required target owner/loader; zero only for the pinned native-oracle profile |
+| 208 | 32 | Executable identity commitment; native ABI marker for profile 2 |
 | 240 | 32 | Capability commitment |
 | 272 | 32 | Policy commitment |
 | 304 | 32 | Job/agreement identity, or zero |
@@ -83,7 +83,7 @@ must refresh and reauthenticate observations after external IO.
 | 520 | 8 | Minimum output value, interpreted by the admitted verifier |
 | 528 | 8 | Quote expiry; zero exactly when quote is absent |
 | 536 | 4 × 72 | Ordered account bindings |
-| 824 | 256 | Exact CPI instruction bytes; zero beyond declared length |
+| 824 | 256 | Exact CPI instruction bytes, or profile-specific retained-request binding; zero beyond declared length |
 | 1080 | 8 | Reserved zero bytes |
 
 An account binding contains key (32), required owner (32), flags (1), and seven
@@ -104,13 +104,22 @@ argument encodings and receipt-page schemes require an explicit profile change.
 |---|---|
 | Readonly | Zero purse and debit/locked-capital caps; no signer or writable callee accounts |
 | Bounded purse | Exactly one matching purse binding, System owner and signer+writable flags; no other callee signer |
+| Native oracle | Fixed native HTTP-oracle target; exactly purse signer+writable, fixed registry writable, derived response writable; no other accounts or signers |
 
-Both profiles exclude the harness program, Core, Journal and target from the
+All profiles exclude the harness program, Core, Journal and target from the
 callee account list, and reject harness-owned callee data. Core binding also
 excludes Treasury, receipt storage and the admin from both the target role and
 callee accounts. This protects those named roles even when a descriptor falsely
 advertises a harmless call. Other writable accounts in the purse profile still
 need adapter-specific authority and asset checks.
+
+The [native-oracle snapshot adapter](ORACLE_INTENTS.md#native-oracle-action-profile)
+commits a request hash, response address and storage cost instead of copying up to
+4,740 request bytes into the 256-byte argument area. Its actual Request wire is
+retained separately and authenticated against that commitment. The native target
+uses no executable account; its ABI marker does not claim a code-content hash.
+Readonly tool compilation rejects this profile. Public oracle provisioning and
+execution remain integration work.
 
 The purse's canonical PDA, empty-data state, balance and signing seeds must be
 proved by the execution boundary. A stored key and signer bit do not establish
@@ -211,7 +220,7 @@ checks full account postimages, including exact snapshot retention on expiry and
 archival through all six receipt slots; actual bank execution remains unverified.
 
 The current suite passes 5,905 native checks and 3,872 compiled executions. The
-largest probe execution uses 82,665 D-VM instructions, below its 300,000-instruction
+largest probe execution uses 82,670 D-VM instructions, below its 300,000-instruction
 test ceiling. SHA syscall cost is not modeled, so this is not a chain CU quote.
 
 The next integration is authenticated capability and candidate admission feeding

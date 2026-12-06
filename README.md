@@ -71,7 +71,9 @@ from released storage. The Core ledger can reconcile verified costs after a
 deadline while keeping refunds out of earnings. The
 [retained question lifecycle](docs/ORACLE_INTENTS.md) provides canonical storage,
 committed request reload, pure Request/Close transitions and expense classification
-across restarts. Public admission, snapshot authorization, account funding, decision
+across restarts. A dedicated native-oracle snapshot binds the exact request,
+question account, provider profile, candidate set and funding limits. Public
+admission, canonical account authentication, funding, decision
 parsing and complete purse accounting remain necessary before these components
 can power an autonomous planning loop.
 

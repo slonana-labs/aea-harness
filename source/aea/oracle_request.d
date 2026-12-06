@@ -10,6 +10,7 @@ import aea.oracle_response;
 import aea.protocol;
 import aea.slonad;
 import aea.state : allZero;
+public import aea.oracle_keys;
 
 enum OracleRequestStatus : ulong
 {
@@ -65,22 +66,6 @@ private void put64(ubyte[] bytes, size_t at, ulong value)
 {
     static foreach (i; 0 .. 8)
         bytes[at + i] = cast(ubyte)(value >> (8 * i));
-}
-
-@safe pure nothrow @nogc
-void oracleProgramKey(ref ubyte[32] key)
-{
-    key[] = 0x33;
-    static foreach (i, ch; "HttpOracle")
-        key[i] = ch;
-}
-
-@safe pure nothrow @nogc
-void oracleRegistryKey(ref ubyte[32] key)
-{
-    key[] = 0x44;
-    static foreach (i, ch; "HttpOracleReg")
-        key[i] = ch;
 }
 
 @safe pure nothrow @nogc

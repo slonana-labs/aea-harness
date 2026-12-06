@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "6c7d8f39a3fe8cd91681f7de53072551d0b49b7b0e15a0c88295105ce0e12ed0",
+    "artifactSha256": "cea4d57a34a2f7e8c44c5504d7a4805d880fd8827b0b94e558f7330c58364b77",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_intent_entry.d"
     ],
     "inspection": {
-        "bytes": 976232,
+        "bytes": 1098464,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -22,11 +22,11 @@
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 905752
+        "textBytes": 1016000
     },
     "profile": "Retained question codecs, authenticated reload and pure Core-bound plans; synthetic account context, no public admission or funding",
     "sourceDigests": {
-        "probes\/oracle_intent_entry.d": "0fe86894c3be8e635023577baa4b70a9590a1d61d4d2d30056bb6411734465f9",
+        "probes\/oracle_intent_entry.d": "321af321f630914f1f695bceee99c8c72cb0d543c5ad93d4bc3557688dde62f9",
         "source\/aea\/account_layout.d": "e9c9a434112ab7f08cd79cc020379bbbd5563854d5bf27aa856e0164ec5859ef",
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
         "source\/aea\/cpi.d": "3d26ab3872605c6b4c97eec4b892c31439fca8313ad124b74d1c8e784651c4da",
@@ -34,17 +34,21 @@
         "source\/aea\/handler.d": "0e901dfbf025b5160f1175c7e5a906e0ea55df796904f328dd716b9e950d72c9",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
+        "source\/aea\/oracle_action.d": "a91afaf41ae923cecd8384131a62d44b9a4d1c3fa02ab2fa6bf37ada559d6200",
         "source\/aea\/oracle_close.d": "aea6c6d3c320c84ea5da9706fccbcfb93e05dd8afc5e8fb3a0a93977770bd40a",
         "source\/aea\/oracle_intent.d": "72803e0385dcd94cd7c5b5b5694eb1d83392c9f32327fa033d8d8f315736df63",
         "source\/aea\/oracle_intent_hash.d": "e129f13d7912635faabc4d83ec2f4ed2f51940da52f24328b3387d3a8587b655",
         "source\/aea\/oracle_intent_record.d": "7a63a6ea10855108f7f3cfc5c839e0042e9f87863297c1a1632740c06242a0e0",
-        "source\/aea\/oracle_request.d": "0c1eb11f0d4bf4b00cb84f4742741a2bdb15ac31c431acb7edce8a7548ec49f4",
+        "source\/aea\/oracle_keys.d": "a7841665fc948b95bd87a1e5f80ed5ca0f252d4bc9ce11d59890ed16bad22d5c",
+        "source\/aea\/oracle_request.d": "90a51b5020c43561b0d4cf6849feca1fffd268652cf6b85d3e3786fa29c7fed4",
         "source\/aea\/oracle_response.d": "51aa0d27e4d85e28853079659f59f23f0cceeb2a4c2ee37d2d581ee48a266ecd",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "45b2b9200e041844b575662c3ebff2995c3ecb42d888c0a919efc5c803ce2e35",
+        "source\/aea\/snapshot.d": "081f965bb12f1c8db81162d85f60436d3843d057ad256c7bf65d82bf8cad3d18",
+        "source\/aea\/snapshot_hash.d": "d9306c3194886e01f76c00880bfec8718e3d537d88f3f6facd247b1c31aeb94a",
         "source\/aea\/state.d": "fd31bf89323133677bed188219a45a34414005449242f170d9335749ef6a7576",
-        "tools\/aea.d": "f92104df919c711f0c81e5f7797fe2b7e8b57c2e7592133ed4663300c879ee34",
+        "tools\/aea.d": "6f49c4fc99d437b0080d07ea8ca48dcf7398e562ff803db81058fe77276a6fac",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

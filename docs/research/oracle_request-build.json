@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "b87c24684cefcfafc98483f34d03e69d1997f3fce70175ee7694e64f9c5d73b5",
+    "artifactSha256": "a7cf7912c91b52d7752e71979ee1506c88f37d06d4eabd3a76d08a5ddc63239e",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,7 +13,7 @@
         "probes\/oracle_request_entry.d"
     ],
     "inspection": {
-        "bytes": 404664,
+        "bytes": 404648,
         "imports": [
             "sol_create_program_address",
             "sol_invoke_signed_c",
@@ -33,13 +33,14 @@
         "source\/aea\/cpi_abi.d": "4e3d8afd7abd61c7280b745509e60aeea63b3da57365aeeb2a2b503af09810a2",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/oracle_request.d": "0c1eb11f0d4bf4b00cb84f4742741a2bdb15ac31c431acb7edce8a7548ec49f4",
+        "source\/aea\/oracle_keys.d": "a7841665fc948b95bd87a1e5f80ed5ca0f252d4bc9ce11d59890ed16bad22d5c",
+        "source\/aea\/oracle_request.d": "90a51b5020c43561b0d4cf6849feca1fffd268652cf6b85d3e3786fa29c7fed4",
         "source\/aea\/oracle_response.d": "51aa0d27e4d85e28853079659f59f23f0cceeb2a4c2ee37d2d581ee48a266ecd",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "45b2b9200e041844b575662c3ebff2995c3ecb42d888c0a919efc5c803ce2e35",
         "source\/aea\/state.d": "fd31bf89323133677bed188219a45a34414005449242f170d9335749ef6a7576",
-        "tools\/aea.d": "f92104df919c711f0c81e5f7797fe2b7e8b57c2e7592133ed4663300c879ee34",
+        "tools\/aea.d": "6f49c4fc99d437b0080d07ea8ca48dcf7398e562ff803db81058fe77276a6fac",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

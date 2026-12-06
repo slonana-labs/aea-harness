@@ -3,6 +3,7 @@ module aea.snapshot;
 
 import aea.bytes;
 import aea.state;
+import aea.oracle_keys;
 
 @safe pure nothrow @nogc:
 
@@ -28,7 +29,12 @@ enum CallProfile : ubyte
 {
     readOnly,
     boundedPurse,
+    nativeOracle,
 }
+
+// Keep raw-wire dispatch total without betterC final-switch assertion imports.
+// Adding a profile requires updating both explicit permission matches below.
+static assert(__traits(allMembers, CallProfile).length == 3);
 
 enum SnapshotKey : ubyte
 {
@@ -206,7 +212,8 @@ private SnapshotStatus identities(ref const SnapshotView view)
         SnapshotKey.target, SnapshotKey.targetOwner, SnapshotKey.executable,
         SnapshotKey.capability, SnapshotKey.policy, SnapshotKey.verifier, SnapshotKey.output
     ])
-        if (zeroKey(view, field))
+        if (zeroKey(view, field) && !(field == SnapshotKey.targetOwner
+                && view.profile() == CallProfile.nativeOracle))
             return SnapshotStatus.identity;
     static foreach (left; [
         SnapshotKey.program, SnapshotKey.agent, SnapshotKey.journal, SnapshotKey.target
@@ -241,7 +248,7 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
         ref size_t purseCount)
 {
     const profile = view.profile();
-    if (profile > CallProfile.boundedPurse)
+    if (profile > CallProfile.nativeOracle)
         return SnapshotStatus.permissions;
     const(ubyte)[] key, owner;
     view.accountKey(i, key);
@@ -266,7 +273,7 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
     const flags = view.accountFlags(i);
     if (flags > 3)
         return SnapshotStatus.permissions;
-    final switch (profile)
+    switch (profile)
     {
     case CallProfile.readOnly:
         if (flags != 0)
@@ -282,6 +289,10 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
         else if ((flags & 2) != 0)
             return SnapshotStatus.permissions;
         break;
+    case CallProfile.nativeOracle:
+        return nativeOracleAccount(view, i);
+    default:
+        return SnapshotStatus.permissions;
     }
     return SnapshotStatus.ok;
 }
@@ -289,7 +300,7 @@ private SnapshotStatus accountPermissions(ref const SnapshotView view, size_t i,
 private SnapshotStatus permissions(ref const SnapshotView view)
 {
     const profile = view.profile();
-    if (profile > CallProfile.boundedPurse)
+    if (profile > CallProfile.nativeOracle)
         return SnapshotStatus.permissions;
     size_t purseCount;
     foreach (size_t i; 0 .. view.count())
@@ -298,7 +309,7 @@ private SnapshotStatus permissions(ref const SnapshotView view)
         if (status != SnapshotStatus.ok)
             return status;
     }
-    final switch (profile)
+    switch (profile)
     {
     case CallProfile.readOnly:
         if (!zeroKey(view, SnapshotKey.purse))
@@ -308,7 +319,48 @@ private SnapshotStatus permissions(ref const SnapshotView view)
         return SnapshotStatus.ok;
     case CallProfile.boundedPurse:
         return purseCount == 1 ? SnapshotStatus.ok : SnapshotStatus.permissions;
+    case CallProfile.nativeOracle:
+        ubyte[32] target;
+        oracleProgramKey(target);
+        if (view.count() != 3 || !keyEquals(view, SnapshotKey.target, target[]))
+            return SnapshotStatus.permissions;
+        return zeroKey(view, SnapshotKey.targetOwner) ? SnapshotStatus.ok : SnapshotStatus
+            .permissions;
+    default:
+        return SnapshotStatus.permissions;
     }
+}
+
+private SnapshotStatus nativeOracleAccount(ref const SnapshotView view, size_t index)
+{
+    const(ubyte)[] key, owner;
+    view.accountKey(index, key);
+    view.accountOwner(index, owner);
+    ubyte[32] expected;
+    switch (index)
+    {
+    case 0:
+        if (!keyEquals(view, SnapshotKey.purse, key) || !allZero(owner))
+            return SnapshotStatus.permissions;
+        return view.accountFlags(index) == 3 ? SnapshotStatus.ok : SnapshotStatus.permissions;
+    case 1:
+        oracleRegistryKey(expected);
+        if (!equalBytes(key, expected[]))
+            return SnapshotStatus.permissions;
+        oracleProgramKey(expected);
+        if (!equalBytes(owner, expected[]))
+            return SnapshotStatus.permissions;
+        break;
+    case 2:
+        const(ubyte)[] arguments;
+        view.arguments(arguments);
+        if (arguments.length != 40 || !equalBytes(key, arguments[8 .. 40]) || !allZero(owner))
+            return SnapshotStatus.permissions;
+        break;
+    default:
+        return SnapshotStatus.permissions;
+    }
+    return view.accountFlags(index) == 1 ? SnapshotStatus.ok : SnapshotStatus.permissions;
 }
 
 SnapshotStatus inspectSnapshot(const(ubyte)[] bytes, ref SnapshotView output)

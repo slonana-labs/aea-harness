@@ -35,7 +35,7 @@ import std.digest : toHexString;
 import std.string : split, strip, toLower, startsWith, endsWith;
 import std.conv : to;
 import std.exception : enforce;
-import std.algorithm : max;
+import std.algorithm : max, canFind;
 import std.zip : ZipArchive;
 import std.datetime.systime : Clock;
 
@@ -210,7 +210,8 @@ private string[] oracleSources(string name)
     if (name == "oracle_intent")
         sources ~= [
         "source/aea/oracle_intent.d", "source/aea/oracle_intent_record.d",
-        "source/aea/oracle_intent_hash.d", "source/aea/handler.d"
+        "source/aea/oracle_intent_hash.d", "source/aea/handler.d", "source/aea/oracle_action.d",
+        "source/aea/snapshot.d", "source/aea/snapshot_hash.d"
     ];
     return sources;
 }
@@ -324,6 +325,8 @@ void buildSbf(Tools t)
         ];
         if (name.startsWith("oracle"))
             sources = oracleSources(name);
+        if (sources.canFind("source/aea/snapshot.d") || sources.canFind("source/aea/oracle_request.d"))
+            sources ~= "source/aea/oracle_keys.d";
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -611,7 +614,8 @@ void vmChecks(Tools t)
     intent["sourceDigests"] = digests([
         "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_intent_checks.d",
         "tools/host/oracle_intent_fixtures.d", "tools/host/oracle_fixtures.d",
-        "tools/host/executable_fixtures.d", "tests/oracle_intent_test.d"
+        "tools/host/executable_fixtures.d", "tools/host/snapshot_fixtures.d",
+        "tests/oracle_intent_test.d"
     ]);
     save("build/sbf/oracle_intent-execution.json", intent);
     writeln(toJSON(intent, true));

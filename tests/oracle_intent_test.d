@@ -4,6 +4,9 @@ import aea.oracle_intent;
 import aea.oracle_intent_record;
 import aea.oracle_intent_hash;
 import aea.oracle_response;
+import aea.oracle_action;
+import aea.snapshot;
+import aea.snapshot_hash;
 import aea.handler;
 import aea.state;
 import aea.hashing;
@@ -276,7 +279,7 @@ private size_t rejectionChecks()
 void main()
 {
     const count = codecChecks() + lifecycleChecks() + rejectionChecks()
-        + rewriteChecks() + budgetChecks();
+        + rewriteChecks() + budgetChecks() + boundQuestionChecks() + oracleProfileChecks();
     writeln("PASS ", count,
             " retained oracle intent checks: codecs, commitments, restart, pure plans and expense classification");
 }
@@ -406,4 +409,130 @@ private bool phaseError(T)(ref const Result!T result)
 {
     return result.match!((SlonError error) => error.detail == OracleIntentStatus.phase,
             (ref const T _) => false);
+}
+
+private size_t boundQuestionChecks()
+{
+    size_t checks;
+    foreach (maximum; [false, true])
+    {
+        Core core;
+        Journal journal;
+        pair(false, core, journal);
+        const prepared = load(oracleBoundQuestion(1, maximum));
+        journal.intentHash = prepared.state.intentHash;
+        const snapshot = oracleActionFixture(maximum);
+        ubyte[32] program, question;
+        program[] = 42;
+        question[] = 17;
+        const context = OracleActionContext(core, journal, program, question, snapshot);
+        Result!OracleIntentView loaded;
+        foreach (ubyte phase; 1 .. 5)
+        {
+            const record = oracleBoundQuestion(phase, maximum);
+            authenticateOracleQuestion(context, record, loaded);
+            loaded.match!((SlonError _) { assert(false, "bound reload failed"); },
+                    (ref const OracleIntentView value) { assert(value.state == load(record).state); });
+            ++checks;
+        }
+        Result!(Plan!OracleIntent) result;
+        prepareCommittedOracleQuestion(context, prepared.wire, result);
+        const retained = planned(result, prepared, oracleBoundQuestion(1, maximum), 0);
+        assert(retained.state == prepared.state);
+        ++checks;
+        Core idle = core;
+        idle.phase = Phase.idle;
+        idle.activeSequence = idle.reserved = 0;
+        idle.nextSequence = 7;
+        assert(validateCore(idle) == StateStatus.ok);
+        OracleProposal proposal;
+        proposal.program = program;
+        proposal.question = question;
+        static foreach (field; [
+            "purse", "response", "profile", "candidates", "requestHash", "storageDebit"
+        ])
+            __traits(getMember, proposal, field) = __traits(getMember, prepared.state, field);
+        proposal.slot = 100;
+        proposal.deadline = 450;
+        proposal.maximumDebit = 200_000;
+        proposal.maximumLocked = 100_000;
+        proposal.wire = prepared.wire;
+        ubyte[1088] compiled;
+        assert(compileOracleSnapshot(idle, proposal, compiled[]) == OracleActionStatus.ok);
+        assert(compiled[] == snapshot);
+        SnapshotView view;
+        assert(inspectSnapshot(compiled[], view) == SnapshotStatus.ok);
+        assert(validateOracleProfile(view) == OracleActionStatus.ok);
+        ubyte[32] digest, id;
+        assert(commitSnapshot(compiled[], program, digest, id) == SnapshotStatus.ok);
+        Intent intent;
+        assert(admissionIntent(view, idle, digest, 100, intent) == SnapshotStatus.ok);
+        Journal empty;
+        empty.revision = 1;
+        empty.agent = idle.agent;
+        const active = AgentState(idle, empty);
+        Instruction admit;
+        admit.op = Op.prepare;
+        admit.slot = 100;
+        admit.cash = 1_000_000;
+        admit.intent = intent;
+        Result!(Plan!AgentState) accepted;
+        agentHandler(active, admit, accepted);
+        accepted.match!((SlonError _) { assert(false, "native action admission failed"); },
+                (ref const Plan!AgentState value) {
+            assert(value.state.core.reserved == 300_000);
+            assert(value.state.journal.intentHash == prepared.state.intentHash);
+        });
+        checks += 3;
+        // Rehashing the question cannot change an already admitted candidate set.
+        auto replacement = oracleBoundQuestion(1, maximum);
+        replacement[224] ^= 1;
+        replacement[320 .. 352] = questionIdentity(replacement);
+        ok(prepared, loaded);
+        authenticateOracleQuestion(context, replacement, loaded);
+        assert(loaded.match!((SlonError _) => true, (ref const OracleIntentView _) => false));
+        ++checks;
+        foreach (size_t at; [208, 304, 368, 432, 600, 640, 672, 744, 824, 832])
+        {
+            auto changed = snapshot.dup;
+            changed[at] ^= 1;
+            OracleActionContext altered = context;
+            altered.snapshot = changed;
+            prepareCommittedOracleQuestion(altered, prepared.wire, result);
+            assert(result.match!((SlonError _) => true, (ref const Plan!OracleIntent _) => false));
+            ++checks;
+        }
+        // Exact deadline fitting and fee/storage admission; no side effects on refusal.
+        proposal.deadline = 400;
+        assert(compileOracleSnapshot(idle, proposal, compiled[]) == OracleActionStatus.request);
+        proposal.deadline = 450;
+        proposal.storageDebit = 100_001;
+        assert(compileOracleSnapshot(idle, proposal, compiled[]) == OracleActionStatus.budget);
+        checks += 2;
+    }
+    return checks;
+}
+
+private size_t oracleProfileChecks()
+{
+    size_t checks;
+    foreach (size_t offset; [16, 48, 80, 144, 536, 608, 680])
+    {
+        auto bytes = oracleActionFixture();
+        bytes[304 .. 336] = bytes[offset .. offset + 32];
+        SnapshotView snapshot;
+        assert(inspectSnapshot(bytes, snapshot) == SnapshotStatus.ok);
+        assert(validateOracleProfile(snapshot) == OracleActionStatus.binding);
+        ++checks;
+    }
+    foreach (size_t offset; [208, 368, 520])
+    {
+        auto bytes = oracleActionFixture();
+        bytes[offset] ^= 1;
+        SnapshotView snapshot;
+        assert(inspectSnapshot(bytes, snapshot) == SnapshotStatus.ok);
+        assert(validateOracleProfile(snapshot) == OracleActionStatus.profile);
+        ++checks;
+    }
+    return checks;
 }

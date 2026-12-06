@@ -327,8 +327,11 @@ results influence future choices without corrupting authority or accounting.
 - [x] Implement [retained question codecs and pure lifecycle](ORACLE_INTENTS.md),
   request/identity/terminal commitments, restart reload, in-place header writes,
   Core/Journal budget checks and unverified terminal expense candidates.
-- [ ] Bind question commitments to the authorized native-oracle snapshot; provision
-  canonical question/purse PDAs, fund Request, retain a typed decision and verify
+- [x] Bind exact request, profile, candidates, storage debit, response and question
+  account to the native-oracle action snapshot; construct prepared metadata from
+  the admitted journal commitment and authenticate both records on reload.
+- [ ] Authenticate policy admission and provision canonical question/purse PDAs,
+  fund Request, retain a typed decision and verify
   treasury cleanup before applying settlement. Expose only completed operations
   through MCP and retain actual-bank evidence.
 - [ ] Implement strict typed decision decoding and policy-epoch invalidation.

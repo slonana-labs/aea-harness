@@ -300,3 +300,114 @@ OracleIntentCase[] oracleIntentCases()
     }
     return cases;
 }
+
+import host.snapshot_fixtures : snapshotDigest;
+
+/// Independent native Request snapshot: purse SW, fixed registry W, response W.
+ubyte[] oracleActionFixture(bool maximum = false)
+{
+    const question = oracleIntentFixture(1, maximum);
+    auto bytes = new ubyte[1088];
+    bytes[0 .. 8] = cast(const(ubyte)[]) "AEASNAP1";
+    bytes[8] = 1;
+    bytes[10] = 2;
+    bytes[11] = 3;
+    bytes[12] = 40;
+    bytes[16 .. 48] = key(42);
+    bytes[48 .. 80] = key(1);
+    bytes[80 .. 112] = key(4);
+    bytes[112 .. 144] = key(8);
+    auto oracle = key(0x33), registry = key(0x44);
+    oracle[0 .. 10] = cast(const(ubyte)[]) "HttpOracle";
+    registry[0 .. 13] = cast(const(ubyte)[]) "HttpOracleReg";
+    bytes[144 .. 176] = oracle;
+    bytes[208 .. 240] = domain("AEA-H2-HTTP-ABI1", 32);
+    bytes[240 .. 272] = key(11);
+    bytes[272 .. 304] = key(6);
+    bytes[304 .. 336] = key(17);
+    bytes[368 .. 400] = domain("AEA-H2-ORACLE-RESULT1", 32);
+    bytes[400 .. 432] = question[256 .. 288];
+    bytes[432 .. 464] = key(12);
+    foreach (i, value; [7UL, 1UL, 100UL, 101UL, 450UL, 200_000UL, 100_000UL])
+        writeLE(bytes, 464 + i * 8, value, 8);
+    bytes[536 .. 568] = key(8);
+    bytes[600] = 3;
+    bytes[608 .. 640] = registry;
+    bytes[640 .. 672] = oracle;
+    bytes[672] = 1;
+    bytes[680 .. 712] = question[128 .. 160];
+    bytes[744] = 1;
+    writeLE(bytes, 824, 10_000, 8);
+    bytes[832 .. 864] = question[128 .. 160];
+    return bytes;
+}
+
+ubyte[] oracleBoundQuestion(ubyte phase = 1, bool maximum = false)
+{
+    auto record = oracleIntentFixture(phase, maximum);
+    record[288 .. 320] = snapshotDigest(oracleActionFixture(maximum));
+    record[320 .. 352] = questionIdentity(record);
+    return record;
+}
+
+private OracleIntentCase boundCase(ubyte mode, ubyte[] question, ubyte[] snapshot)
+{
+    auto test = oracleIntentCase(mode, question, question, false, 150, snapshot);
+    // Locate the instruction from the known one-account loader envelope.
+    enum suffixBytes = 32 + 6793 + 1088;
+    const total = test.input.length;
+    assert(total >= suffixBytes);
+    const wire = total - suffixBytes;
+    const journalHash = wire + 505;
+    test.input[journalHash .. journalHash + 32] = question[288 .. 320];
+    test.expected = test.input.dup;
+    if (mode == 8)
+        test.output[74] = 1;
+    return test;
+}
+
+OracleIntentCase[] oracleBoundCases()
+{
+    OracleIntentCase[] cases;
+    foreach (maximum; [false, true])
+    {
+        auto snapshot = oracleActionFixture(maximum);
+        foreach (ubyte phase; 1 .. 5)
+            cases ~= boundCase(7, oracleBoundQuestion(phase, maximum), snapshot);
+        cases ~= boundCase(8, oracleBoundQuestion(1, maximum), snapshot);
+    }
+    foreach (size_t at; [
+        80, 112, 144, 176, 208, 240, 272, 304, 336, 368, 400, 432,
+        464, 472, 480, 488, 496, 504, 512, 520, 528, 536, 568, 600, 608, 640, 672, 680, 712, 744, 824,
+        832
+    ])
+    {
+        auto snapshot = oracleActionFixture();
+        snapshot[at] ^= 1;
+        auto test = boundCase(7, oracleBoundQuestion(), snapshot);
+        reject(test, ulong.max);
+        cases ~= test;
+    }
+    // A valid replacement request with recomputed question hashes still fails
+    // against the action's original Request hash, despite unchanged journal digest.
+    foreach (size_t at; [224, 480, 600])
+    {
+        auto question = oracleBoundQuestion();
+        question[at] ^= 1;
+        const length = cast(size_t) readLE(question, 550, 2);
+        question[256 .. 288] = questionWireHash(question[576 .. 576 + length]);
+        question[320 .. 352] = questionIdentity(question);
+        auto test = boundCase(7, question, oracleActionFixture());
+        reject(test, ulong.max);
+        cases ~= test;
+    }
+    foreach (ubyte mode; [7, 8])
+        foreach (size_t failAt; 1 .. (mode == 7 ? 6 : 9))
+        {
+            auto test = boundCase(mode, oracleBoundQuestion(), oracleActionFixture());
+            test.failAt = failAt;
+            reject(test, ulong.max);
+            cases ~= test;
+        }
+    return cases;
+}
