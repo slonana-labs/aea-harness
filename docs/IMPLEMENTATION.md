@@ -11,17 +11,18 @@ handlers use const state, total result matching and bounded Slonad effect plans.
 The account interpreter authenticates initialized records and persists maintenance,
 administrative changes, durable registry scans/probes and chained terminal receipts. The autonomous harness is
 not complete. Canonical PDA creation and capped rent-qualified funding are implemented
-with wallet or controller origins. Custody, actual CPI integration, scheduling,
-autonomous inference selection, economic admission, paid settlement and disputes remain implementation
-work. No program from this repository is deployed.
+with wallet or controller origins. The separate kernel provisions jobs and
+settles fixed-price payments through its public entrypoint on a local Agave
+bank. Harness job admission, scheduling, autonomous inference selection,
+disputes, Slonana deployment and registry readback remain open.
 
 ## What exists
 
 | Component | Behavior | Boundary |
 |---|---|---|
 | [Aggregate core](../source/aea/aggregate.d) | Exact BoundedAggregateV1 parsing, checked arithmetic, canonical output and acceptance predicate | Pure D, no allocation or authority |
-| [Fixed-price obligation core](OBLIGATIONS.md) | Canonical 1,280-byte records, complete-result verification, earned entitlement, exact price/refund/surplus plans, rent preservation and checked prefunding | Pure Slonad plans and synthetic SBF probe. Custody and harness job admission remain open |
-| [Kernel entrypoint](../programs/kernel.d) | Accountless MCP list/detail, authenticated job status and complete earned result by wallet opcode or FNV name | Requires a canonical job record. Funding, settlement and live registry publication remain open |
+| [Fixed-price obligation core](OBLIGATIONS.md) | Canonical 1,280-byte records, complete-result verification, earned entitlement, exact price/refund/surplus plans, rent preservation and checked prefunding | Pure Slonad plans shared by the verification probe and funded kernel |
+| [Kernel entrypoint](../programs/kernel.d) | Accountless MCP discovery, System-funded job PDA creation, authenticated lifecycle transitions, fixed-destination payouts and refunds, status and result reads | Slonana deployment, registry inclusion and harness admission remain open |
 | [Account and wire modules](PROTOCOL.md) | Bounded account parsing, aliases, bindings and timer/oracle encodings | Wire validity does not authorize spending |
 | [Oracle response authentication](ORACLE.md) | Pinned owner, payer/nonce address, exact expected request, canonical record shape, complete body hash, deadline and transport disposition | Autonomous provider policy and actual-bank proof pending |
 | [Retained oracle questions](ORACLE_INTENTS.md) | Canonical 6,144-byte record, native-oracle action snapshot, cross-record commitment checks, restart reload, pure issue/close/abandon plans and expense candidates | Autonomous provider admission pending |
@@ -117,7 +118,7 @@ endpoint, but the pinned genesis check remains mandatory.
 
 | Check | Result |
 |---|---|
-| Formatting and lint | All 186 D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
+| Formatting and lint | All D files pass pinned dfmt and D-Scanner checks, including the complexity limit of 30 without module exclusions; regressions preserve malformed source and verify the exact 30/31 boundary |
 | Bounded byte operations | 69,180 native checks for unaligned slices, group boundaries, tails, mutations, short destinations and account-sized inputs |
 | Aggregate native fixtures | 536 preserved independent cases and 128 additional cases generated in D |
 | Aggregate mutations | 494 changed output bytes rejected; all shorter output capacities and overlapping buffers checked |
@@ -150,35 +151,35 @@ endpoint, but the pinned genesis check remains mandatory.
 | Account-backed harness SBF execution | 1,216 maintenance runs across wallet and agent selectors against independently built full postimages; six complete-record receipts, maximum account/argument bounds and SHA/Clock ABI hooks |
 | Creation SBF execution | 316 runs across wallet and agent selectors, controller/payer variants, prefunding, all thirteen CPI failure positions, discovery initialization, full C ABI, malformed postimages, replay and serialized reload/resume |
 | Snapshot SBF execution | 3,872 runs covering canonical snapshots, pure admission, full-record scratch serialization, restart, byte corruption, program binding and no execution from terminal state |
-| Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,249 VM instructions |
-| Durable discovery SBF execution | 4,744 public instruction runs across wallet and agent selectors with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 62,213 VM instructions |
-| AEA description SBF execution | 1,770 runs covering list/detail transport, zero metas/seeds, every opcode, stale/empty/oversized/wrong-producer replies and CPI failures; maximum 32,216 VM instructions |
-| Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,282 VM instructions |
-| JSON SBF execution | 1,944 runs with readonly input and both stack fills; maximum 158,277 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
-| Descriptor SBF execution | 1,500 executions including 56 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 147,429 VM instructions under the unchanged 200,000 ceiling |
-| Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 11,987 VM instructions, excluding host SHA work and actual chain syscall cost |
-| Durable probe and inventory SBF execution | 1,944 full-postimage runs, including 348 capability and 192 incompatible-observation runs, plus 108 list, 144 list-to-detail, 36 detail-to-inventory and 54 incompatible-head-to-next-target restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 222,057 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
-| Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 150,144 VM instructions under a 200,000 ceiling |
-| Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 292,108 VM instructions under a 500,000 ceiling |
-| Oracle response SBF execution | 682 executions with both stack fills, complete output/input checks, exact SHA ABI, timer-compatible writable inputs and a captured chain response; maximum 53,729 VM instructions under a 300,000 ceiling; expected intent is synthetic, with no production consumption or live-bank claim |
-| Native oracle Request SBF execution | 124 executions with both stack fills, exact CPI metas/seeds, complete postimages, exact-cap funding, 1,023 existing registry entries, 10,240-byte response growth and corrupted post-CPI state; maximum 98,163 VM instructions under a 500,000 ceiling; internal synthetic permission, without public admission or actual-bank rollback proof |
-| Native oracle Close SBF execution | 110 executions with both stack fills, complete postimages, all terminal dispositions, pending/overdue refusal, full-size records, exact refund/overflow, erased backing storage, malicious post-CPI mutations and every commitment failure; maximum 84,799 VM instructions under a 500,000 ceiling; synthetic expected intent, without durable lifecycle or actual-bank proof |
-| Retained oracle questions | 49,610 native checks; 288 SBF executions including 32 restart steps using saved account bytes, both stack fills, complete postimages, immutable commitments, request funding and terminal expense checks; maximum 219,331 VM instructions under a 500,000 ceiling; synthetic Core/Journal, no public admission or actual CPI |
-| Public oracle preparation | 676 compiled-harness executions including 64 restart/replay checks, both selectors, wallet/multisig controllers, prefunding, maximum requests, malformed admission and every observed SHA failure; exact System CPI structures and full postimages; maximum 485,454 VM instructions and 21 hashes under a 500,000 ceiling; no native Request or bank rollback proof |
-| Never-issued oracle recovery | 792 public recovery/expiry/archive executions from 16 actual preparation outputs, including 32 complete preparation-to-archive lifecycles, 160 archives and 160 fresh-revision replay rejections; wallet/agent selectors, five modes, full postimages, donations and failed hashes/PDAs; maximum 337,263 VM instructions and seven hashes under a 500,000 ceiling; no CPI or live-bank claim |
-| Public oracle submission | 1,936 executions from eight actual preparation outputs, including 72 fresh-revision replay rejections, maximum requests, 1,023-entry registries, the exact scan-work boundary, prefunded purses, all 44 observed hash-failure positions and corrupted CPI postimages; maximum 475,945 VM instructions under the unchanged 500,000 ceiling; exact System/native ABI hooks, without actual-bank rollback proof |
-| Issued-request cleanup | 3,792 executions from eight actual public preparation/submission chains, 408 archives, 400 replay rejections and eight synthetic full-history cases; five modes, both selectors/stack fills, erased storage, separate expiry, all 48 hash-failure positions, corrupt CPI effects and late revision exhaustion; maximum 647,397 VM instructions under a separate 750,000 ceiling; native fulfillment/expiry are fixture states, bank rollback unverified |
-| Decision SBF execution | 4,728 readonly executions with both stack fills and exact canonical advice/retained records; rejection evidence exposes no proposal; maximum 235,321 VM instructions under a 500,000 ceiling; synthetic context, no public consumption, policy admission or live persistence claim |
-| Public decision consumption | 7,888 compiled-harness checks from 20 actual preparation/submission pairs; 1,776 archives and fresh-revision replay rejections; five modes, both formats/selectors/stack fills, exact funding caps, full postimages, 68 hash-failure positions and five CPI positions; 16 maximum-answer/full-history cases; maximum 1,068,468 VM instructions under a separate 1,250,000 ceiling; native fulfillment is modeled and bank rollback remains unverified |
-| Delegated choice admission | 618 admission/execution runs including 562 rejections; 28 complete inference-to-call lifecycles add 140 upstream preparation, submission, consumption and archive invocations; three loaders, both selectors/stack fills, four-entry menus, four readonly accounts and sixteen typed arguments; complete postimages, hash/PDA/Clock failures and replay rejection after the next action archives; maximum admission/execution work 305,247 VM instructions under a 750,000 ceiling |
-| Obligation SBF execution | 4,306 runs including 4,234 rejections, both stack fills, complete independent record/payment expectations, one/eight-record bounds, strict deadlines, unlimited-late earned collection, shared principals, replay, surplus overflow and every SHA failure position; maximum 94,309 VM instructions under a 100,000 ceiling; synthetic observations, no real lamport transfers or custody proof |
+| Registry SBF execution | 1,746 runs with readonly input, exact return data, cursor bounds and captured account bytes; maximum 14,327 VM instructions |
+| Durable discovery SBF execution | 4,744 public instruction runs across wallet and agent selectors with Clock/PDA ABI hooks; exact full postimages, cadence, source binding, replay, queue protection, rescans, malformed states and mode bytes; maximum 62,372 VM instructions |
+| AEA description SBF execution | 1,770 runs covering list/detail transport, zero metas/seeds, every opcode, stale/empty/oversized/wrong-producer replies and CPI failures; maximum 32,401 VM instructions |
+| Harness MCP SBF execution | 568 accountless discovery, exact schema/type/order, unsupported-detail, trailing-byte, wrong-role and publication-failure checks; maximum 15,439 VM instructions |
+| JSON SBF execution | 1,944 runs with readonly input and both stack fills; maximum 158,356 VM instructions under the unchanged 200,000 ceiling, including escaped/raw collision keys and controlled rejection of excessive comparison work |
+| Descriptor SBF execution | 1,500 executions including 56 round trips from the compiled harness MCP publisher; byte-exact records and readonly inputs under both stack fills; maximum 147,508 VM instructions under the unchanged 200,000 ceiling |
+| Executable identity SBF execution | 4,266 readonly executions under both stack fills, exact three-slice SHA ABI and independent expected hashes; maximum 12,148 VM instructions, excluding host SHA work and actual chain syscall cost |
+| Durable probe and inventory SBF execution | 1,944 full-postimage runs, including 348 capability and 192 incompatible-observation runs, plus 108 list, 144 list-to-detail, 36 detail-to-inventory and 54 incompatible-head-to-next-target restart executions across three loaders, wallet/generic/agent forms and both stack fills; funding/hash failures, identity substitution and immutable replay; maximum 222,903 VM instructions; probe ceiling 250,000, inventory ceiling 500,000 |
+| Typed readonly tool SBF execution | 134 runs across three loaders and both selector forms, four-account and instruction-size boundaries, literal substitutions, minimum AccountInfos, producer/type failures and malicious readonly mutations; maximum 150,516 VM instructions under a 200,000 ceiling |
+| Public readonly action SBF execution | 326 runs including 48 restarted prepare/execute/archive lifecycles, inclusive-deadline expiry and archival, controller/role/PDA checks, replay, every observed SHA failure position and malicious protected-state mutations; maximum 292,778 VM instructions under a 500,000 ceiling |
+| Oracle response SBF execution | 682 executions with both stack fills, complete output/input checks, exact SHA ABI, timer-compatible writable inputs and a captured chain response; maximum 53,883 VM instructions under a 300,000 ceiling; expected intent is synthetic, with no production consumption or live-bank claim |
+| Native oracle Request SBF execution | 124 executions with both stack fills, exact CPI metas/seeds, complete postimages, exact-cap funding, 1,023 existing registry entries, 10,240-byte response growth and corrupted post-CPI state; maximum 98,450 VM instructions under a 500,000 ceiling; internal synthetic permission, without public admission or actual-bank rollback proof |
+| Native oracle Close SBF execution | 110 executions with both stack fills, complete postimages, all terminal dispositions, pending/overdue refusal, full-size records, exact refund/overflow, erased backing storage, malicious post-CPI mutations and every commitment failure; maximum 85,077 VM instructions under a 500,000 ceiling; synthetic expected intent, without durable lifecycle or actual-bank proof |
+| Retained oracle questions | 49,610 native checks; 288 SBF executions including 32 restart steps using saved account bytes, both stack fills, complete postimages, immutable commitments, request funding and terminal expense checks; maximum 219,410 VM instructions under a 500,000 ceiling; synthetic Core/Journal, no public admission or actual CPI |
+| Public oracle preparation | 676 compiled-harness executions including 64 restart/replay checks, both selectors, wallet/multisig controllers, prefunding, maximum requests, malformed admission and every observed SHA failure; exact System CPI structures and full postimages; maximum 486,580 VM instructions and 21 hashes under a 500,000 ceiling; no native Request or bank rollback proof |
+| Never-issued oracle recovery | 792 public recovery/expiry/archive executions from 16 actual preparation outputs, including 32 complete preparation-to-archive lifecycles, 160 archives and 160 fresh-revision replay rejections; wallet/agent selectors, five modes, full postimages, donations and failed hashes/PDAs; maximum 337,420 VM instructions and seven hashes under a 500,000 ceiling; no CPI or live-bank claim |
+| Public oracle submission | 1,936 executions from eight actual preparation outputs, including 72 fresh-revision replay rejections, maximum requests, 1,023-entry registries, the exact scan-work boundary, prefunded purses, all 44 observed hash-failure positions and corrupted CPI postimages; maximum 477,104 VM instructions under the unchanged 500,000 ceiling; exact System/native ABI hooks, without actual-bank rollback proof |
+| Issued-request cleanup | 3,792 executions from eight actual public preparation/submission chains, 408 archives, 400 replay rejections and eight synthetic full-history cases; five modes, both selectors/stack fills, erased storage, separate expiry, all 48 hash-failure positions, corrupt CPI effects and late revision exhaustion; maximum 648,495 VM instructions under a separate 750,000 ceiling; native fulfillment/expiry are fixture states, bank rollback unverified |
+| Decision SBF execution | 4,728 readonly executions with both stack fills and exact canonical advice/retained records; rejection evidence exposes no proposal; maximum 235,400 VM instructions under a 500,000 ceiling; synthetic context, no public consumption, policy admission or live persistence claim |
+| Public decision consumption | 7,888 compiled-harness checks from 20 actual preparation/submission pairs; 1,776 archives and fresh-revision replay rejections; five modes, both formats/selectors/stack fills, exact funding caps, full postimages, 68 hash-failure positions and five CPI positions; 16 maximum-answer/full-history cases; maximum 1,070,456 VM instructions under a separate 1,250,000 ceiling; native fulfillment is modeled and bank rollback remains unverified |
+| Delegated choice admission | 618 admission/execution runs including 562 rejections; 28 complete inference-to-call lifecycles add 140 upstream preparation, submission, consumption and archive invocations; three loaders, both selectors/stack fills, four-entry menus, four readonly accounts and sixteen typed arguments; complete postimages, hash/PDA/Clock failures and replay rejection after the next action archives; maximum admission/execution work 305,485 VM instructions under a 750,000 ceiling |
+| Obligation SBF execution | 4,306 runs including 4,234 rejections, both stack fills, complete independent record/payment expectations, one/eight-record bounds, strict deadlines, unlimited-late earned collection, shared principals, replay, surplus overflow and every SHA failure position; maximum 94,388 VM instructions under a 100,000 ceiling; synthetic observations, no real lamport transfers or custody proof |
 | Return and state checks | Exact status, return bytes, return call count and full serialized input postimage |
 | Interpreter controls | SBF v0 arithmetic semantics, signed/unsigned register and immediate branches, endian widths, internal calls, saved registers, readonly memory, stack gaps, illegal targets and instruction exhaustion |
 | ELF controls | Wrong architecture, changed syscall import, writable executable section, extra exports, invalid entrypoint binding/visibility/extent and symbol/header disagreement rejected |
 | Heap | No heap mapped in the D test VM |
-| Largest observed executions | 22,705 aggregate, 24,978 protocol, 26,663 CPI and 36,883 state VM instructions; not chain CU or cost quotes |
-| Account interpreter execution | Maximum 195,756 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
-| Creation execution | Maximum 390,922 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
+| Largest observed executions | 22,705 aggregate, 25,057 protocol, 26,928 CPI and 36,883 state VM instructions; not chain CU or cost quotes |
+| Account interpreter execution | Maximum 195,912 VM instructions and twelve SHA calls, including full history with the largest account set; below the unchanged 200,000 test ceiling; actual syscall CU and bank behavior remain unmeasured |
+| Creation execution | Maximum 393,912 VM instructions and thirteen System CPIs; one-time creation uses a separate 1,000,000-instruction test ceiling, not a timer or chain CU budget |
 
 [Current aggregate execution](research/d-aggregate-execution.json) and
 [current protocol execution](research/d-protocol-execution.json) identify the D
@@ -233,13 +234,28 @@ inventory and native fulfillment are modeled; this is not live-bank evidence.
 probe and its independent byte oracle. Its input observations and output payment
 plans are synthetic. The public kernel read suite exercises two selectors, account
 authentication and the result bytes of a maximum-size job. Its PDA syscall is
-modeled against an independently derived address. A local Agave 3.0.8 validator
-also executed the public discovery, status and result instructions with a
+modeled against an independently derived address. For the read-only artifact at
+commit `69f818d`, a local Agave 3.0.8 validator
+executed the public discovery, status and result instructions with a
 preloaded Earned job. Status used 39,599 compute units and returned the expected
 74 bytes. Result used 39,290 and returned all 347 expected bytes. The receipt
 includes the ELF hash, genesis fixture and unsigned simulation requests and
-responses. Actual balance effects and Slonana deployment remain open.
+responses. This read-only fixture predates the signed settlement run below.
 [Local validator evidence](research/kernel-local-bank.json)
+
+Run `make test-kernel-bank` to create a temporary local validator, finalize its
+kernel and execute signed job transactions. This requires Agave 3.0.8 command
+line tools, LDC and `libsodium.so.23`. The driver uses public test identities
+and a fresh local deployment authority. Reports in `build/kernel-bank-runs/`
+contain the finalized ProgramData digest, ELF comparison, transaction signatures,
+fees, compute use and terminal account data. Across 13 signed transactions,
+one job paid 2,000,000 lamports to its beneficiary and another refunded the same
+price to a program-owned account, preserving its owner and data. Six replays
+were rejected with no second transfer. In the rollback case the bank executed
+the offer, rejected the following instruction, discarded the new job and
+charged the payer only the 5,000-lamport transaction fee.
+[Funded kernel evidence](research/kernel-paid-local-bank.json)
+
 [Typed-call build](research/tool-build.json) and [execution](research/tool-execution.json)
 cover the separate readonly transport probe, including exact CPI infos/metas and
 pre/post executable and input-account commitments. The probe authenticates the

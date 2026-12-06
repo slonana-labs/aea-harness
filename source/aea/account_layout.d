@@ -11,6 +11,7 @@ struct AccountLayout
     ubyte[32][maxAccounts] keys;
     ubyte[32] program;
     EnvelopeProfile profile;
+    BoundsProfile bounds;
     size_t extent;
 }
 
@@ -29,15 +30,20 @@ private ulong read64(const(ubyte)[] bytes, size_t at)
 
 /// Call once at entry, before any resizing or external invocation. The captured
 /// layout is trusted internal state, never a serialized descriptor from a tool.
-DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref AccountLayout output)
+private DecodeStatus captureLayoutWith(BoundsProfile bounds)(const(ubyte)[] bytes,
+        EnvelopeProfile profile, ref AccountLayout output)
 {
     output = AccountLayout.init;
     Frame frame;
-    const status = decodeFrame(bytes, profile, frame);
+    static if (bounds == BoundsProfile.kernel)
+        const status = decodeKernelFrame(bytes, profile, frame);
+    else
+        const status = decodeFrame(bytes, profile, frame);
     if (status != DecodeStatus.ok)
         return status;
     output.original = frame;
     output.profile = profile;
+    output.bounds = bounds;
     output.extent = bytes.length;
     copyBytes(bytes[frame.programOffset .. frame.programOffset + 32], output.program[]);
     foreach (size_t i; 0 .. frame.count)
@@ -45,10 +51,23 @@ DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref Ac
     return DecodeStatus.ok;
 }
 
-private DecodeStatus validatePlacement(const(ubyte)[] bytes, ref const AccountView old)
+DecodeStatus captureLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref AccountLayout output)
+{
+    return captureLayoutWith!(BoundsProfile.standard)(bytes, profile, output);
+}
+
+/// Captures the kernel cap policy together with original offsets. Existing CPI
+/// preflight/invoke retain this policy automatically through refreshFrame.
+DecodeStatus captureKernelLayout(const(ubyte)[] bytes, EnvelopeProfile profile, ref AccountLayout output)
+{
+    return captureLayoutWith!(BoundsProfile.kernel)(bytes, profile, output);
+}
+
+private DecodeStatus validatePlacement(BoundsProfile bounds)(const(ubyte)[] bytes,
+        ref const AccountView old, size_t count, size_t index)
 {
     const at = old.recordOffset;
-    if (old.dataLength > maxAccountData || !fits(bytes, at, 88))
+    if (old.dataLength > accountDataLimit!bounds(count, index) || !fits(bytes, at, 88))
         return DecodeStatus.malformed;
     const size_t padding = (8 - old.dataLength % 8) % 8;
     const size_t allocated = old.dataLength + reallocBytes;
@@ -63,11 +82,11 @@ private DecodeStatus validatePlacement(const(ubyte)[] bytes, ref const AccountVi
     return DecodeStatus.ok;
 }
 
-private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayout layout,
+private DecodeStatus refreshAccount(BoundsProfile bounds)(const(ubyte)[] bytes, ref const AccountLayout layout,
         size_t index, ref AccountView output)
 {
     ref const AccountView old = layout.original.accounts[index];
-    const placement = validatePlacement(bytes, old);
+    const placement = validatePlacement!bounds(bytes, old, layout.original.count, index);
     if (placement != DecodeStatus.ok)
         return placement;
     const at = old.recordOffset;
@@ -86,7 +105,7 @@ private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayou
         if (bytes[old.rentOffset - padding + j] != 0)
             return DecodeStatus.malformed;
     const ulong length = read64(bytes, at + 80);
-    if (length > maxAccountData || length > allocated)
+    if (length > accountDataLimit!bounds(layout.original.count, index) || length > allocated)
         return DecodeStatus.limit;
     if (!old.writable && length != old.dataLength)
         return DecodeStatus.binding;
@@ -94,11 +113,14 @@ private DecodeStatus refreshAccount(const(ubyte)[] bytes, ref const AccountLayou
     return DecodeStatus.ok;
 }
 
-private DecodeStatus validateEnvelope(const(ubyte)[] bytes, ref const AccountLayout layout)
+private DecodeStatus validateEnvelope(BoundsProfile bounds)(const(ubyte)[] bytes, ref const AccountLayout layout)
 {
     ref const Frame original = layout.original;
     if (original.count > maxAccounts || original.instructionLength > maxInstruction)
         return DecodeStatus.limit;
+    static if (bounds == BoundsProfile.kernel)
+        if (bytes.length > maxKernelInputBytes)
+            return DecodeStatus.limit;
     if (bytes.length != layout.extent || !fits(bytes, 0, 8))
         return DecodeStatus.truncated;
     if (!fits(bytes, original.programOffset, 32) || original.instructionOffset < 8)
@@ -117,7 +139,8 @@ private DecodeStatus validateEnvelope(const(ubyte)[] bytes, ref const AccountLay
     return DecodeStatus.ok;
 }
 
-private DecodeStatus refreshAccounts(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame frame)
+private DecodeStatus refreshAccounts(BoundsProfile bounds)(const(ubyte)[] bytes,
+        ref const AccountLayout layout, ref Frame frame)
 {
     ref const Frame original = layout.original;
     size_t at = 8;
@@ -135,13 +158,17 @@ private DecodeStatus refreshAccounts(const(ubyte)[] bytes, ref const AccountLayo
             foreach (size_t j; 1 .. 8)
                 if (bytes[at + j] != 0)
                     return DecodeStatus.malformed;
+            static if (bounds == BoundsProfile.kernel)
+                if (frame.accounts[old.canonicalIndex].dataLength > accountDataLimit!bounds(original
+                        .count, i))
+                    return DecodeStatus.limit;
             frame.accounts[i] = frame.accounts[old.canonicalIndex];
             at += 8;
             continue;
         }
         if (old.recordOffset != at)
             return DecodeStatus.malformed;
-        const status = refreshAccount(bytes, layout, i, frame.accounts[i]);
+        const status = refreshAccount!bounds(bytes, layout, i, frame.accounts[i]);
         if (status != DecodeStatus.ok)
             return status;
         at = old.rentOffset + 8;
@@ -186,14 +213,15 @@ private DecodeStatus validateTrailer(const(ubyte)[] bytes, ref const AccountLayo
 /// lengths and owners, but cannot move subsequent records or alter caller flags.
 /// This validates structure/identity; application postconditions still decide
 /// whether changed data, owners or balances are acceptable for this operation.
-DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+private DecodeStatus refreshFrameWith(BoundsProfile bounds)(const(ubyte)[] bytes,
+        ref const AccountLayout layout, ref Frame output)
 {
     output = Frame.init;
-    auto status = validateEnvelope(bytes, layout);
+    auto status = validateEnvelope!bounds(bytes, layout);
     if (status != DecodeStatus.ok)
         return status;
     Frame frame = layout.original;
-    status = refreshAccounts(bytes, layout, frame);
+    status = refreshAccounts!bounds(bytes, layout, frame);
     if (status != DecodeStatus.ok)
         return status;
     status = validateTrailer(bytes, layout);
@@ -201,4 +229,18 @@ DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, 
         return status;
     output = frame;
     return DecodeStatus.ok;
+}
+
+DecodeStatus refreshFrame(const(ubyte)[] bytes, ref const AccountLayout layout, ref Frame output)
+{
+    switch (layout.bounds)
+    {
+    case BoundsProfile.standard:
+        return refreshFrameWith!(BoundsProfile.standard)(bytes, layout, output);
+    case BoundsProfile.kernel:
+        return refreshFrameWith!(BoundsProfile.kernel)(bytes, layout, output);
+    default:
+        output = Frame.init;
+        return DecodeStatus.malformed;
+    }
 }

@@ -10,6 +10,30 @@ enum size_t maxInstruction = 8192;
 enum size_t reallocBytes = 10_240;
 enum ulong inputVmBase = 0x400000000UL;
 
+/// Bounds policy is independent of the loader envelope encoding. The kernel's
+/// six-role offer places immutable ProgramData at role four; identity and loader
+/// linkage must still be authenticated by the offer interpreter.
+enum BoundsProfile : ubyte
+{
+    standard,
+    kernel,
+}
+
+enum size_t maxKernelProgramData = 4 * 1024 * 1024;
+private enum size_t kernelDataBound = maxAccounts * maxAccountData > 5 * maxAccountData + maxKernelProgramData
+    ? maxAccounts * maxAccountData : 5 * maxAccountData + maxKernelProgramData;
+private enum size_t maximumRecordOverhead = 96 + reallocBytes + 7;
+private enum size_t maximumTrailer = maxInstruction + 48 + 7 + maxAccounts * 8;
+enum size_t maxKernelInputBytes = kernelDataBound + maxAccounts * maximumRecordOverhead + maximumTrailer;
+
+size_t accountDataLimit(BoundsProfile bounds)(size_t count, size_t index)
+{
+    static if (bounds == BoundsProfile.kernel)
+        return count == 6 && index == 4 ? maxKernelProgramData : maxAccountData;
+    else
+        return maxAccountData;
+}
+
 enum DecodeStatus : ulong
 {
     ok = 0,
@@ -84,7 +108,8 @@ private bool zero(const(ubyte)[] b, size_t at, size_t n)
 }
 
 /// Decode one record into a local frame. Earlier records alone may be aliases.
-private DecodeStatus decodeAccount(const(ubyte)[] bytes, size_t i, ref size_t at, ref Frame frame)
+private DecodeStatus decodeAccount(BoundsProfile bounds)(const(ubyte)[] bytes,
+        size_t i, ref size_t at, ref Frame frame)
 {
     if (!available(bytes, at, 8))
         return DecodeStatus.truncated;
@@ -93,6 +118,9 @@ private DecodeStatus decodeAccount(const(ubyte)[] bytes, size_t i, ref size_t at
     {
         if (marker >= i || !zero(bytes, at + 1, 7))
             return DecodeStatus.malformed;
+        static if (bounds == BoundsProfile.kernel)
+            if (frame.accounts[marker].dataLength > accountDataLimit!bounds(frame.count, i))
+                return DecodeStatus.limit;
         frame.accounts[i] = frame.accounts[marker];
         at += 8;
         return DecodeStatus.ok;
@@ -105,7 +133,7 @@ private DecodeStatus decodeAccount(const(ubyte)[] bytes, size_t i, ref size_t at
     if (!zero(bytes, at + 4, 4))
         return DecodeStatus.malformed;
     const ulong length = read64(bytes, at + 80);
-    if (length > maxAccountData)
+    if (length > accountDataLimit!bounds(frame.count, i))
         return DecodeStatus.limit;
     const size_t padding = (8 - cast(size_t) length % 8) % 8;
     const size_t recordSize = 96 + cast(size_t) length + reallocBytes + padding;
@@ -174,11 +202,15 @@ private DecodeStatus decodeTrailer(const(ubyte)[] bytes, EnvelopeProfile profile
 
 /// Output is cleared on failure. Views contain offsets, never host pointers.
 /// The serialized input must remain unchanged while a validated view is used.
-DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+private DecodeStatus decodeFrameWith(BoundsProfile bounds)(const(ubyte)[] bytes,
+        EnvelopeProfile profile, ref Frame output)
 {
     output = Frame.init;
     if (profile != EnvelopeProfile.standard && profile != EnvelopeProfile.slonanaPointers)
         return DecodeStatus.malformed;
+    static if (bounds == BoundsProfile.kernel)
+        if (bytes.length > maxKernelInputBytes)
+            return DecodeStatus.limit;
     if (!available(bytes, 0, 8))
         return DecodeStatus.truncated;
     const ulong count = read64(bytes, 0);
@@ -189,7 +221,7 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
     size_t at = 8;
     foreach (size_t i; 0 .. frame.count)
     {
-        const status = decodeAccount(bytes, i, at, frame);
+        const status = decodeAccount!bounds(bytes, i, at, frame);
         if (status != DecodeStatus.ok)
             return status;
     }
@@ -198,6 +230,19 @@ DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Fram
         return status;
     output = frame;
     return DecodeStatus.ok;
+}
+
+/// Default bounds remain one MiB per account for every envelope profile.
+DecodeStatus decodeFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+{
+    return decodeFrameWith!(BoundsProfile.standard)(bytes, profile, output);
+}
+
+/// Structural allowance only: role four may contain up to four MiB only in an
+/// exact six-role frame. Other roles, including aliases, keep the default cap.
+DecodeStatus decodeKernelFrame(const(ubyte)[] bytes, EnvelopeProfile profile, ref Frame output)
+{
+    return decodeFrameWith!(BoundsProfile.kernel)(bytes, profile, output);
 }
 
 /// A binding comes from trusted caller policy, never from a tool descriptor.

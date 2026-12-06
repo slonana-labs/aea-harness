@@ -398,7 +398,7 @@ producer/key/owner byte substitution, stale same-producer state, no reply,
 failed clear/CPI and changed post-CPI layout. Error paths check reply-buffer
 preservation and exact syscall counts. Every case checks the full input postimage.
 
-The maximum observed run is 32,216 D-VM instructions under the existing
+The maximum observed run is 32,401 D-VM instructions under the existing
 200,000-instruction test ceiling. [Build evidence](research/description-build.json)
 binds source and toolchain hashes; [execution evidence](research/description-execution.json)
 binds the artifact and test sources. The VM's explicit return-data interception

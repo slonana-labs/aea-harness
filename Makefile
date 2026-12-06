@@ -1,6 +1,20 @@
 .NOTPARALLEL:
+.DEFAULT_GOAL := build/aea-tool
 .PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs format lint
 LDC ?= ldc2
+
+.PHONY: test-kernel-bank
+KERNEL_BANK_PORT ?= 14991
+test-kernel-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
+	build/kernel-bank-run build/sbf/kernel.so build/local-kernel-bank $(KERNEL_BANK_PORT)
+
+build/local-kernel-bank: tools/local_kernel_bank.d tools/host/elf.d tools/host/job_fixtures.d
+	mkdir -p build
+	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -L-l:libsodium.so.23 -of=$@
+
+build/kernel-bank-run: tools/kernel_bank_run.d
+	mkdir -p build
+	"$(LDC)" -O2 -boundscheck=on $< -of=$@
 
 build/aea-tool: tools/aea.d $(wildcard tools/host/*.d)
 	mkdir -p build

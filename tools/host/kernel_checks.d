@@ -12,7 +12,10 @@ import std.file : read;
 import std.functional : toDelegate;
 import std.json : JSONValue, parseJSON;
 
-enum string[] kernelImports = ["sol_set_return_data", "sol_sha256", "sol_try_find_program_address"];
+enum string[] kernelImports = [
+    "sol_set_return_data", "sol_sha256", "sol_try_find_program_address", "sol_create_program_address",
+    "sol_get_clock_sysvar", "sol_get_rent_sysvar", "sol_invoke_signed_c"
+];
 // Offline solana find-program-derived-address: program [6;32], customer [2;32],
 // zero-padded 16-byte ASCII "aea-k1-job", LE64 nonce 7.
 private enum derived = fromHexString("c9a9c7d15debfddf8e0b742f0e598fb464cba4be2f36c0037d96704dfa001e80");
@@ -73,7 +76,7 @@ private size_t discoveryChecks(ref ElfImage image)
                 enforce(result.calls == 1, "one description");
                 const doc = parseJSON(cast(const(char)[]) result.output);
                 const entries = doc["tools"].array;
-                enforce(doc["name"].str == "aea_job_v1" && entries.length == (op ? 1 : 2),
+                enforce(doc["name"].str == "aea_job_v1" && entries.length == (op ? 1 : 10),
                         "kernel catalog identity and size");
                 enforce(entries[0]["n"].str == (op == 9 ? "job_result" : "job_status"),
                         "kernel descriptor selector binding");
@@ -85,6 +88,104 @@ private size_t discoveryChecks(ref ElfImage image)
             ++runs;
         }
     return runs;
+}
+
+private ubyte[] recordAt(ubyte phase)
+{
+    auto record = jobRecord(phase, true);
+    record[28 .. 60] = derived[];
+    bindJobTerms(record);
+    return record;
+}
+
+private struct Action
+{
+    ubyte opcode, actor;
+    ulong slot;
+    string name;
+}
+
+private ulong checkStep(ref ElfImage image, ref const Action action, const(ubyte)[] start,
+        bool agent, ubyte fill, ref ubyte[] next)
+{
+    const op = action.opcode;
+    auto arguments = start[20 .. 28].dup ~ start[224 .. 256];
+    if (op == 2)
+        arguments ~= little(347, 2) ~ jobOutput(true);
+    const prefix = agent ? little(fnv(action.name)) : [op];
+    auto wire = prefix ~ cast(ubyte) 1 ~ little(arguments.length, 2) ~ arguments;
+    JobCase fixture;
+    fixture.record = start.dup;
+    fixture.wire = wire;
+    auto envelope = jobEnvelope(fixture);
+    envelope[16 .. 48] = derived[];
+    writeLE(envelope, 80, 2866, 8);
+    const recipient = 8 + 96 + 1280 + 10_240;
+    if (op != 2)
+    {
+        auto extra = new ubyte[96 + 10_240];
+        extra[0] = 255;
+        extra[op == 1 ? 1 : 2] = 1;
+        extra[8 .. 40] = action.actor;
+        writeLE(extra, 72, 300, 8);
+        envelope = envelope[0 .. recipient] ~ extra ~ envelope[recipient .. $];
+        writeLE(envelope, 0, 2, 8);
+    }
+    ulong syscall(string name, const(ulong)[] args, MemoryAccess memory)
+    {
+        if (name == "sol_get_clock_sysvar")
+        {
+            auto clock = memory(args[0], 40, true);
+            clock[] = 0;
+            writeLE(clock, 0, action.slot, 8);
+            return 0;
+        }
+        if (name == "sol_get_rent_sysvar")
+        {
+            auto rent = memory(args[0], 24, true);
+            rent[] = 0;
+            writeLE(rent, 0, 1, 8);
+            rent[15] = 0x40;
+            return 0;
+        }
+        return observe(name, args, memory);
+    }
+
+    auto wanted = envelope.dup;
+    wanted[96 .. 1376] = recordAt(cast(ubyte)(op + 1));
+    if (op == 3)
+    {
+        writeLE(wanted, 80, 2816, 8);
+        writeLE(wanted, recipient + 72, 350, 8);
+    }
+    const response = execute(image, envelope, true, fill, 200_000, &syscall);
+    enforce(response.status == 0 && response.input == wanted && response.calls == 0,
+            "complete " ~ action.name ~ " postimage");
+    next = response.input[96 .. 1376].dup;
+    const replay = execute(image, response.input, true, fill, 200_000, &syscall);
+    enforce(replay.status != 0 && replay.input == response.input && replay.calls == 0,
+            "replayed " ~ action.name);
+    return max(response.instructions, replay.instructions);
+}
+
+private ulong paidLifecycles(ref ElfImage image)
+{
+    ulong maximum;
+    foreach (agent; [false, true])
+        foreach (fill; [cast(ubyte) 0, cast(ubyte) 165])
+        {
+            auto state = recordAt(1);
+            foreach (action; [
+                Action(1, 3, 110, "job_accept"), Action(2, 0, 140, "job_submit"),
+                Action(3, 4, 160, "job_pay")
+            ])
+            {
+                ubyte[] next;
+                maximum = max(maximum, checkStep(image, action, state, agent, fill, next));
+                state = next;
+            }
+        }
+    return maximum;
 }
 
 JSONValue kernelChecks()
@@ -122,6 +223,8 @@ JSONValue kernelChecks()
     auto report = parseJSON("{}");
     report["discoveryRuns"] = discoveryChecks(image);
     report["publicReadRuns"] = runs;
+    report["transitionRuns"] = 24;
+    report["maximumTransitionInstructions"] = paidLifecycles(image);
     report["maximum_vm_instructions"] = maximum;
     report["pdaSyscallModeled"] = true;
     report["liveSlonanaExecution"] = false;

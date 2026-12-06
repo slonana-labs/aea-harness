@@ -12,9 +12,10 @@ codecs, a bounded CPI adapter, account refresh after resizing, and serialized
 core/action transitions through pure Slonad handlers and bounded effect plans.
 An account-backed interpreter creates and funds canonical PDAs, binds a wallet or
 multisig controller, and persists administrative/maintenance transitions and chained
-terminal receipts. The autonomous loop and custody kernel remain incomplete;
-actual bank execution is unverified and no deployment exists. [Implementation evidence and next gates](docs/IMPLEMENTATION.md)
-separate tested behavior from the full vision.
+terminal receipts. On a local Agave validator, the separate D kernel settled a
+2,000,000-lamport job and refunded a second job to a program-owned treasury.
+Connecting those earnings to the harness's next action and publishing the
+programs in the Slonana AEA registry remain open. [Implementation evidence](docs/IMPLEMENTATION.md)
 
 Executable intent snapshots now bind tool arguments, account permissions, policy,
 costs and deadlines, with hash verification after serialized reload. Their
@@ -103,9 +104,11 @@ The [fixed-price obligation core](docs/OBLIGATIONS.md) binds complete aggregate
 results to prepaid terms and produces deterministic earned-payout, refund and
 surplus-return plans. It retains full evidence, preserves rent, rejects duplicate
 settlement and keeps late collection separate from delivery expiry. A separate
-[kernel program](programs/kernel.d) exposes accountless MCP discovery and two
-reads. Clients can verify the phase and terms of a job or retrieve its complete
-earned result. Funded offers, custody and registry publication remain open.
+[kernel program](programs/kernel.d) exposes accountless MCP discovery, funded
+offers, worker acceptance, result submission, payment and refund instructions.
+Clients can verify the phase and terms of a job or retrieve its complete earned
+result. Slonana deployment, registry publication and autonomous job selection
+remain open.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
@@ -193,8 +196,9 @@ flowchart TB
 Routine work uses its existing allocation without fresh human signatures.
 Multisig governs administrative changes. Customer escrow follows preaccepted
 terms independently of planner pause or upgrade. Money already allocated to an
-upgradeable harness remains exposed to its upgrade authority. These boundaries
-require runtime verification before any custody claim.
+upgradeable harness remains exposed to its upgrade authority. The kernel's
+payment, refund and rollback paths have signed local validator receipts.
+Multisig invocation and custody on the target Slonana bank still need verification.
 
 ## Survival, cooperation, and capital
 

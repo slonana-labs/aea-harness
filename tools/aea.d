@@ -236,10 +236,12 @@ private string[] initialSources(string name)
     case "aggregate":
         return ["source/aea/aggregate.d"];
     case "kernel":
-        return initialSources("job") ~ [
-            "source/aea/job_address.d", "source/aea/job_mcp.d", "source/aea/mcp.d",
-            "source/aea/job_read.d", "source/aea/job_wire.d", "source/aea/cpi_abi.d"
-        ];
+        string[] imports;
+        foreach (token; readText("build/sbf/kernel.deps").split())
+            if (token.startsWith("source/") && !imports.canFind(token))
+                imports ~= token;
+        enforce(imports.canFind("source/aea/job_offer.d"), "missing compiled kernel dependencies");
+        return imports;
     case "state":
         return [
             "source/aea/bytes.d", "source/aea/state.d",
@@ -260,6 +262,11 @@ private string[] initialSources(string name)
     }
 }
 
+private string[] dependencyFlags(string name)
+{
+    return name == "kernel" ? ["--makedeps=build/sbf/kernel.deps"] : null;
+}
+
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
@@ -278,6 +285,7 @@ void buildSbf(Tools t)
             "--bpf-stack-size=4096",
             "-Isource", "-i", "--singleobj", "-c", source
         ];
+        flags ~= dependencyFlags(name);
         run([t.ldc] ~ flags ~ ["-of=" ~ obj]);
         auto bytes = cast(ubyte[]) read(obj);
         enforce(bytes.length >= 64, "truncated compiler object");
@@ -397,7 +405,7 @@ void buildSbf(Tools t)
                 "and maintenance/admin program; " ~
                 "paid action execution and actual-runtime verification pending";
         if (name == "kernel")
-            report["profile"] = "Public kernel MCP discovery and authenticated job reads";
+            report["profile"] = "Public fixed-price job kernel, System provisioning and direct settlement";
         if (name == "description")
             report["profile"] = "Accountless AEA description transport; " ~
                 "test bindings and ABI hooks, no public admission";
@@ -450,7 +458,8 @@ void nativeTests(Tools t)
         "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
-        "decision_choice", "job", "job_wire", "job_mcp", "job_read"
+        "decision_choice", "job", "job_wire", "job_mcp", "job_read", "job_offer", "job_transition",
+        "job_paid_mcp", "kernel_layout"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";

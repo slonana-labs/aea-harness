@@ -295,7 +295,7 @@ remain separate evidence requirements.
 
 The native suite passes 3,296 checks. Compiled verification passes 4,728 runs with
 both zero and `0xa5` stack fill, complete output/input comparison and no CPI. The
-maximum is 235,321 VM instructions under a 500,000 test ceiling; this is not a
+maximum is 235,400 VM instructions under a 500,000 test ceiling; this is not a
 chain CU or fee quote. [Build](research/decision-build.json) and
 [execution](research/decision-execution.json) receipts bind the source and artifact.
 
@@ -311,7 +311,7 @@ compares the full loader envelope, including intermediate CPI effects on failure
 Sixteen maximum-answer cases combine a full five-receipt history with 1,024
 decoded bytes, sixteen arguments or 224 owned argument bytes, and, for the quoted
 profile, 4,096 outer bytes with extensive Unicode escapes. The observed maximum
-is 1,068,468 VM instructions under a dedicated 1,250,000 test ceiling. Existing
+is 1,070,456 VM instructions under a dedicated 1,250,000 test ceiling. Existing
 request-submission and cleanup ceilings remain 500,000 and 750,000 respectively.
 These limits are test interpreter budgets, not actual chain CU measurements.
 [Independent offline PDA vectors](research/decision-pdas.json) bind sequences

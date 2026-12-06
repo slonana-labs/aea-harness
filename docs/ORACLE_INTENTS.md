@@ -575,7 +575,7 @@ Unexpected CPI or address-derivation syscalls fail. This is local VM evidence,
 not actual-bank execution or public account authorization.
 
 The native suite records 49,610 checks. Compiled coverage records 288 executions,
-including 32 restart steps under both stack fills, with a maximum of 219,331 VM
+including 32 restart steps under both stack fills, with a maximum of 219,410 VM
 instructions against a 500,000 ceiling. These are interpreter instruction counts,
 not measured chain CU or fee quotes.
 
@@ -584,7 +584,7 @@ covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SH
 hooks. Its 676 executions include 64 reload/replay checks, both selector forms,
 wallet and multisig controllers, maximum requests, prefunding, all observed hash
 failure positions, admission failures and corrupted CPI postimages. The maximum
-is 485,454 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+is 486,580 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
 Successful runs compare every serialized account byte with independent expected
 records; failures compare with the exact prepublication CPI effects. These hooks
 do not establish actual bank rollback or native Request execution.
@@ -598,7 +598,7 @@ includes maximum requests, prefunded storage, later donations, cleanup after the
 mandate ends, revision exhaustion, all seven observed hash-failure positions,
 PDA substitution, recomputed hostile question hashes and a canonical Pending
 question. Every failure preserves the complete input; every success matches an
-independently constructed postimage. The maximum is 337,263 VM instructions
+independently constructed postimage. The maximum is 337,420 VM instructions
 under a 500,000 ceiling, with no recovery CPI. Actual bank execution remains
 unverified.
 
@@ -610,7 +610,7 @@ prefunded purses, the exact address-comparison boundary, deadline equality,
 paused modes, all 44 observed hash-failure positions and hostile CPI mutations.
 Failures compare the entire input with the exact intermediate external effects;
 success compares the complete input with an independent Pending postimage.
-The maximum is 475,945 VM instructions under the unchanged 500,000 ceiling.
+The maximum is 477,104 VM instructions under the unchanged 500,000 ceiling.
 System and native-oracle behavior are syscall hooks, not actual-bank execution.
 
 The [issued-request cleanup receipt](research/oracle-cleanup-execution.json)
@@ -624,7 +624,7 @@ last slot; these are not six consecutive public prepare/issue cycles. Terminal
 native fulfillment and expiry are fixture states, not executed native handlers.
 The test machine checks exact Close/System ABI, corrupts account state after
 either CPI, and verifies complete intermediate effects on failure, including
-revision exhaustion after resource release. The maximum is 647,397 VM instructions
+revision exhaustion after resource release. The maximum is 648,495 VM instructions
 and 48 hash calls under a separate 750,000 cleanup ceiling. Preparation and
 submission retain their 500,000 ceilings. Actual syscall CU, bank rollback,
 transaction delivery limits and external native Expire remain live release gates.

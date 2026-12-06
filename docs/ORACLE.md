@@ -334,7 +334,7 @@ those costs and authorizing that transition remain the durable interpreter's job
 
 [Native tests](../tests/oracle_test.d) perform 21,581 checks. The
 [compiled test receipt](research/oracle-execution.json) records 682 executions
-under both stack fills, with a maximum of 53,729 VM instructions against the
+under both stack fills, with a maximum of 53,883 VM instructions against the
 300,000 ceiling. Together they exercise independent layouts, all state bytes,
 exact boundaries, every truncation
 of the maximum record, role and request substitution, partial replies, HTTP 402,
@@ -367,7 +367,7 @@ canonical harness purse derivation, public admission or durable question storage
 The 124 executions cover both stack fills, exact-cap admission, a registry with
 1,023 existing entries, the full 10,240-byte fresh response allocation, a valid
 partial response substituted for a fresh one, and each commitment syscall failure.
-The maximum is 98,163 VM instructions against a 500,000 test ceiling.
+The maximum is 98,450 VM instructions against a 500,000 test ceiling.
 
 The [Close build](research/oracle_close-build.json) and
 [Close execution receipt](research/oracle_close-execution.json) cover 110 executions
@@ -376,7 +376,7 @@ pending at and after expiry, maximum record size, all nine account slots, zero
 refund, donations, exact balance overflow boundaries, malformed roles, invalid
 body hashes, each commitment syscall failure and malicious post-CPI account
 changes. Erasing all old response bytes during the Close hook leaves the owned
-terminal evidence intact. The maximum is 84,799 VM instructions against a 500,000
+terminal evidence intact. The maximum is 85,077 VM instructions against a 500,000
 test ceiling. Synthetic intent and PDA hooks remain explicit; no test receipt
 claims live refund settlement or bank rollback.
 

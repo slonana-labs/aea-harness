@@ -226,7 +226,7 @@ inference-to-call lifecycles. The upstream preparation, issue, consumption and t
 archive stages add 140 compiled invocations. All three supported loaders, both
 public selector forms and stack fills, four-entry menus, four readonly accounts
 and sixteen typed arguments are exercised. Every account byte is compared with
-an independent expected postimage. The admission/execution maximum is 305,247 VM
+an independent expected postimage. The admission/execution maximum is 305,485 VM
 instructions under a 750,000 test ceiling; upstream oracle stages retain their
 separate ceilings. These are interpreter measurements, not chain CU or fee quotes.
 

@@ -129,7 +129,7 @@ exact token spans and generated hash collisions. Both zero and `0xa5` stack fill
 run through the [compiled probe](../probes/json_entry.d).
 
 The native suite passes 1,010 checks, and compiled execution passes 1,944 cases.
-The largest observed execution uses 158,277 D-VM instructions under the unchanged
+The largest observed execution uses 158,356 D-VM instructions under the unchanged
 200,000 ceiling. These are local interpreter measurements, not chain CU quotes.
 
 [Build](research/json-build.json) and [execution](research/json-execution.json)

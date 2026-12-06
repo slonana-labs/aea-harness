@@ -6,12 +6,10 @@ earns the price; neither a planner decision nor a customer acknowledgement can
 replace that predicate. Refunds and earned collection must remain callable without
 the harness planner, controller, timer, oracle or indexer.
 
-The D state machine, canonical records, funding arithmetic, commitments and owned
-payment plans are implemented. Native tests and a compiled SBF **test probe**
-exercise them. The public custody interpreter, funded offer instruction,
-deployment immutability proof and harness job admission
-remain required. The probe accepts synthetic observations and transfers no money.
-It is not a custody program and must not be registered as a payable service.
+The D kernel handles funded offers, verifies deliveries and publishes payments or
+refunds. The independent transition probe exercises the pure planner with test
+observations. Register the kernel executable for the service. Deployment evidence,
+registry readback and harness admission are separate requirements.
 
 The separate [kernel entrypoint](../programs/kernel.d) publishes its MCP catalog
 through accountless `tools/list` and `tools/detail`. Each read accepts one
@@ -26,7 +24,33 @@ one-byte opcode and agent clients use the LE64 FNV selector of the tool name.
 Both reads check the executing program, account owner and key, the PDA derived
 from customer and nonce, complete record validity, and content and terms hashes
 before publishing. A client can compare the status terms hash to its original
-offer even after settlement. This release has no funded offer entrypoint.
+offer even after settlement.
+
+| Operation | Opcode | Required accounts in order |
+|---|---|---|
+| `job_offer` | 0 | Writable job PDA, customer signer, writable funding signer, kernel executable, linked ProgramData, System executable |
+| `job_accept` | 1 | Writable job, worker signer |
+| `job_submit` | 2 | Writable job |
+| `job_pay` | 3 | Writable job, writable beneficiary |
+| `job_expire` | 4 | Writable job, writable refund destination |
+| `job_cancel` | 5 | Writable job, writable refund destination, customer signer |
+| `job_fail` | 6 | Writable job, writable refund destination, worker signer |
+| `job_sweep` | 7 | Writable job, writable refund destination |
+
+Mutation selectors precede a version byte (1), a LE16 payload length and the
+exact payload. An offer carries six LE64 fields in order (nonce, price, acceptBy,
+deliverBy, maximum rent, maximum debit), the worker, beneficiary and refund keys,
+and a LE16 input length followed by the complete input. Later commands carry the
+expected LE64 revision and original 32-byte terms hash. Submit appends a LE16
+result length and the result. The job PDA uses a 16-byte zero-padded ASCII
+`aea-k1-job` seed, the customer key and a LE64 nonce under the kernel identity.
+
+The payer must be a data-empty System account. A payment or refund receiver can
+be a program-owned multisig treasury with account data. Settlement credits its
+balance and preserves its owner and data. Wallets and controllers should check
+the fixed destination keys before signing. Executable accounts and accounts
+over the 1 MiB receiver bound cannot collect. A receiver also needs a top-up
+when the credit would leave it below the current rent floor for its data length.
 
 This fixed-worker offer is the contract layer under the
 [request and quote protocol](FIRST_SERVICE.md#3-how-paid-work-reaches-the-agent).
@@ -120,7 +144,7 @@ Address derivation and actual loader behavior still need interpreter and bank te
 
 ```mermaid
 flowchart TD
-    Accounts["Actual account owners, keys, balances, signers, Clock and Rent"] --> Authenticate["Pending public interpreter: authenticate and observe"]
+    Accounts["Account owners, keys, balances, signers, Clock and Rent"] --> Authenticate["Authenticate runtime observations"]
     Authenticate --> Record["Decode canonical 1280-byte record"]
     Record --> Hash["Verify complete input, original terms and retained result hashes"]
     Hash --> Handler["Pure planJob: state + command + observations"]
@@ -128,7 +152,7 @@ flowchart TD
     Match -- Error --> Reject["No plan; no writes"]
     Match -- Success --> Plan["Owned next state, optional result and one typed payment"]
     Plan --> Stage["Stage complete record and validate exact account destinations"]
-    Stage --> Commit["Pending interpreter: atomically publish record and balances"]
+    Stage --> Commit["Publish record and balances"]
     Fixtures["Test-only synthetic observations"] -.-> Handler
 ```
 
@@ -150,12 +174,10 @@ ownership or authority.
 
 Wallet and multisig/PDA principals use the same rules: the customer authorizes
 terms, the worker authorizes acceptance/failure, and the payer authorizes funding.
-The future interpreter must forward real verified privileges through CPI. Neither
-a proposal identifier, listed public key nor claim that a DAO voted counts as a
-signature. Beneficiary and refund may deliberately coincide with another principal;
-neither may alias the job account. Exact account-role and alias tests belong to
-the pending interpreter. A worker signer alone does not prove that the harness
-reserved capacity or delivery costs; that requires atomic harness/kernel admission.
+The interpreter takes signer privileges from the runtime frame. Customer and
+payer can share one account. A refund destination can also be the actor on cancel
+or failure. The job must remain distinct from every principal. The harness still
+needs to reserve capacity and delivery costs atomically with worker acceptance.
 
 ## Canonical record
 
@@ -224,17 +246,13 @@ complete deployed artifact with its build receipt. Hashing an unconstrained copy
 of the executing program adds no proof that its authority is absent. External
 tool admission continues to require the existing full executable commitments.
 
-The current frame decoder and CPI layout refresh reject account data above
-1 MiB. ProgramData includes allocated capacity, which may exceed the ELF length;
-the compact obligation probe already exceeds that limit under double allocation.
-A production kernel must fit within a deliberately chosen allocation or implement
-a separate trusted bounds policy for its own ProgramData role. That policy must
-bound the entire serialized span and total envelope, preserve ordinary-account
-limits, authenticate the exceptional role before effects, and survive
-`captureLayout`/`refreshFrame` consistently. It must not truncate data or accept a
-caller-selected size exemption. Reading only authenticated loader metadata avoids
-scanning the code, but does not remove account-loading costs. This larger profile
-and its runtime immutability proof are not implemented.
+The kernel frame permits up to 4 MiB of allocated ProgramData at index four
+in a six-role offer. The remaining account roles have a 1 MiB bound. The
+runtime extent walk, bounded decoder and post-CPI layout refresh enforce this
+policy. The offer handler checks the actual loader account linkage and deployment
+slot before provisioning. System receives only the accounts it needs. Clients
+must include the full allocated ProgramData in the transaction's loaded account
+data budget.
 
 ## Evidence and remaining gates
 
@@ -247,15 +265,17 @@ exercise zero/full/excess prefunding and integer boundaries. Compiled runs use
 both zero and nonzero stack fill and compare complete account postimages and
 payment plans against independent bytes.
 
-These tests do not prove System allocation/assignment, PDA signer forwarding,
-transaction rollback, real lamport conservation, immutable loader enforcement or
-public paid operations. The [implementation evidence](IMPLEMENTATION.md) and
+The local validator run exercises System allocation/assignment, a PDA signature,
+an exact fixed-price payment, a refund to a program-owned treasury and duplicate
+settlement rejection. Failure of a later instruction rolled the funded offer
+back and left only the transaction fee charged. These accounts use test capital. Slonana deployment, external demand
+and real multisig controller invocation remain open. The [implementation evidence](IMPLEMENTATION.md) and
 [M4 queue](TODO.md#7-m4--first-earning-loop) track those gates. Before paid use:
 
-1. Implement the kernel account interpreter, capped funded offers, strict account
-   roles and public remedies, and exercise failure at every external effect.
-2. Expose and register the real service through onchain AEA MCP; return a durable
-   job handle for offers and complete typed status/result reads.
+1. Verify capped offers, CPI rollback, alias permissions, payment and remedies
+   against the target Slonana bank and its deployment settings.
+2. Register the kernel's MCP service and resolve a funded job through the
+   deployed status and result interfaces using its canonical address.
 3. Prove the deployed kernel cannot be upgraded, closed or replaced by harness
    authority, and that original contracts survive harness pause/upgrade.
 4. Atomically connect worker acceptance to harness capacity and cost reservations;

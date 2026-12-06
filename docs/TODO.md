@@ -15,7 +15,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory, controller calls and delegated readonly choices implemented; paid economic selection pending |
 | 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Public inference lifecycle and one-time readonly menu admission implemented; autonomous provider admission and economic planning pending |
-| 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Pure obligation state, records and payment plans implemented; custody interpreter and earning loop pending |
+| 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Kernel custody and settlement exercised on local Agave; harness worker admission and earning loop pending |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
 | 9 | M7: adversarial review, migration, capped pilot, evaluation | Tests survival and failure boundaries end to end | 5–10 days plus at least 7-day observation | M1–M6, explicit pilot budget/deployment authorization | Not started |
@@ -410,17 +410,19 @@ fund a subsequent full cycle without a top-up masquerading as revenue.
   a compiled SBF probe. Synthetic observations do not prove authority or custody.
 - [x] Publish kernel MCP list/detail and authenticated `job_status` and
   `job_result` reads through a separate D program.
-- [ ] Implement the public kernel interpreter: canonical funded offers, authentic
-  signer/rent/Clock observations, exact balance effects and immutable-code admission.
-  Expose accountless MCP descriptions plus typed offer/status/result/remedy tools;
-  register the deployed kernel independently from the harness.
+- [x] Implement the public kernel interpreter with canonical funded offers,
+  authenticated signer, rent and Clock observations, balance effects, immutable
+  code admission and MCP descriptions for all ten operations.
+- [ ] Register the deployed kernel independently from the harness. Verify both
+  descriptions and a complete funded contract on the target Slonana bank.
 - [ ] Select a narrow maintenance/composition service with a paying customer and
   an on-chain acceptance predicate. Validate demand before optimizing a market.
 - [ ] Implement funded request pages and bounded quotes with sender-funded storage,
   expiry and authenticated terms. AT-33 races selection against capacity, funding
   changes and duplicate transactions; acceptance must commit atomically.
-- [ ] Implement fixed quote, prepaid job escrow, input binding, deadline, result,
-  verification, payout, refund, and storage/rent lifecycle.
+- [x] Exercise fixed-price prepaid job escrow, committed input, deadline checks,
+  result verification, payout, refund and retained rent on a local validator.
+  [Signed transaction receipts](research/kernel-paid-local-bank.json)
 - [ ] Implement the selected Section 19 ServiceContract profile with canonical
   units/rounding, exact version bindings, evidence availability, worker attribution
   where promised, quote expiry and atomic single-job capacity reservation.

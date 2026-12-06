@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "2ca57e819f4222a1d159356ceaa0c22e1ca565c19dee30d3638774bf68685a4b",
+    "artifactSha256": "d1be1627270719a908ad09628c6014ff3e7065427db49016c1b653ce91fc6907",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,14 +13,14 @@
         "probes\/executable_entry.d"
     ],
     "inspection": {
-        "bytes": 63280,
+        "bytes": 64672,
         "imports": [
             "sol_set_return_data",
             "sol_sha256"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 58400
+        "textBytes": 59688
     },
     "linkerFlags": [
         "-z",
@@ -39,12 +39,12 @@
         "source\/aea\/bytes.d": "8be6642e9bac74f6d9e81b947f16524cc29a8ba49f5345327f12a34cfcec6486",
         "source\/aea\/executable.d": "35b539a5041ff118e59caac501ae90aaba3760593aa8991e0f76d3834d2ea36c",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
-        "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
+        "source\/aea\/loader.d": "905bfa83e12e2069374bb05e0bb35dcd214c2f0e53fb91d522c9d4938c5da657",
+        "source\/aea\/runtime_input.d": "5666a5c882c6dbd05df229b51b365fbf9d518592ad44a9a52a24336133884908",
         "source\/aea\/slonad.d": "49e5e1ecbf3660903cdf6ca192453ef02d4a168e88490220fd20fe5d6bb7396c",
         "source\/aea\/state.d": "f8701b971a4eb4e2b2cefd8e5e66d90aa0fa86a54604758f6286e24e5da902fb",
         "toolchain\/entrypoint.exports": "719f17e8ce13c7b88413fd51ec64312fb8245b510c33305f122d6e911cc79600",
-        "tools\/aea.d": "0010a34ff60a3de88864c8eb78410bcb11ec294d8275bf6b17561d844b92f7c4",
+        "tools\/aea.d": "b19a370f9c083065ae3e874bc0fd2a61f7cd7798a3d9c99da213b93238088181",
         "tools\/host\/elf.d": "b4414bcb4efbe7615e02eedc94c065da32a55d40176858cf199f3a60e2d6165f",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },
