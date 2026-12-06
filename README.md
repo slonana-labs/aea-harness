@@ -35,8 +35,10 @@ Durable probe attempts, typed descriptor admission and executable pinning must s
 this adapter before public capability probing can consume the queue.
 
 The [bounded JSON parser](docs/JSON.md) validates description syntax, Unicode,
-decoded-key uniqueness and exact integers without allocation. Typed capability
-admission still needs executable, account-role and economic checks.
+decoded-key uniqueness and exact integers without allocation. The
+[typed descriptor normalizer](docs/DESCRIPTORS.md) copies ordered fields, account
+claims and fees into owned records and rejects conflicting declarations.
+Capability admission still needs executable, account-role and economic checks.
 
 The harness also exposes its own [on-chain MCP interface](docs/MCP.md): accountless
 list/detail discovery and nine implemented tools, callable through wallet opcodes
@@ -169,6 +171,7 @@ whether the service is useful and economically viable.
 | How are invocations and PDA signer permissions bounded? | [CPI and account refresh](docs/CPI.md) |
 | What does a registry listing prove, and how is scan progress retained? | [Registry discovery and provenance](docs/REGISTRY.md) |
 | How are tool descriptions obtained without delegating account authority? | [Accountless AEA description transport](docs/PROBING.md) |
+| How are descriptions turned into bounded typed claims? | [MCP descriptor normalization](docs/DESCRIPTORS.md) |
 | How do budgets, deadlines and restartable action state work? | [Persistent state and bounded transitions](docs/STATE.md) |
 | How is the exact authorized tool call preserved and checked after restart? | [Executable snapshots and durable records](docs/SNAPSHOTS.md) |
 | What does one buyer purchase, and what happens to the money? | [First service and operating contract](docs/FIRST_SERVICE.md) |

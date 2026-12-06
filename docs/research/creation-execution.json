@@ -1,7 +1,7 @@
 {
     "actualBankRollbackProven": false,
     "artifactSha256": "63324e65db3d0d9612ed24c21939010c04c19f70ebca51eed18997d3ca140386",
-    "capturedAt": "2026-12-06T07:12:43.8325838Z",
+    "capturedAt": "2026-12-06T07:34:32.956177Z",
     "fullPostimagesChecked": true,
     "liveSlonanaExecution": false,
     "maximum_system_cpis": 13,
@@ -13,7 +13,7 @@
     "sourceDigests": {
         "docs\/research\/discovery-pda.json": "78aa4b58251f83c15ae1845a1c76e21eb24b5674ac91f3a289151189af5944c1",
         "tests\/creation_test.d": "80e60dbc57095c0af11c3734d6b59f9ebfad71d7ab1f182a65939536b1fb23ac",
-        "tools\/aea.d": "5cb1fa99bac00a7ed636a6d73da6dfe3cbf419c50407e9d0c66da81cc8604bdc",
+        "tools\/aea.d": "babe659be5647bf2e9416c4168a45a9c44de2fe6e8be3c4ace49dfb4e52528b4",
         "tools\/host\/creation_checks.d": "25149ef35179318bd24d4eaaa87881a77d618de6ac9aa2f4c92c6ab9aa7ea3ef",
         "tools\/host\/creation_fixtures.d": "8af9d2115e24384f23aaf975aa3bfcbd30053488ea068415fe9c6a83801d0453",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",

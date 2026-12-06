@@ -132,9 +132,10 @@ disposition history and queue consumption. List and detail replies also need
 version binding across calls; a changing target cannot combine unrelated descriptor
 versions into one capability. The [bounded JSON parser](JSON.md) implements syntax,
 duplicate-key, UTF-8 and exact integer checks. Its borrowed view must be consumed
-before buffer reuse or external CPI. Typed descriptor normalization,
-typed argument/account rules, pricing policy, quarantine and executable pinning
-remain capability-admission work. A failed probe alone cannot open an AEA dispute
+before buffer reuse or external CPI. The [descriptor normalizer](DESCRIPTORS.md)
+copies owned typed claims and reconciles compact and wallet layouts. Verified
+argument encodings, account authority, pricing policy, quarantine and executable
+pinning remain capability-admission work. A failed probe alone cannot open an AEA dispute
 or count as evidence that a counterparty stole funds.
 
 ## Executable checks

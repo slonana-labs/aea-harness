@@ -104,6 +104,13 @@ Decoded-key hashes filter exact comparisons, whose shared work allowance is also
 bounded. Typed admission must consume this view before buffer reuse or external IO
 and produce owned approved fields. Parsing itself emits no effects.
 
+The [descriptor normalizer](DESCRIPTORS.md) consumes a const view and returns
+`Result!ToolClaim`. Its private bounded record owns field names and account/price
+claims; it preserves missing-layout flags and never emits a CPI or persistence
+effect. A successful normalization is evidence for later policy admission.
+It is not an executable action. Keep literal schema selection at compile time;
+ordinary D string comparisons can emit unsupported runtime array helpers in SBF.
+
 ```mermaid
 sequenceDiagram
     participant C as Caller

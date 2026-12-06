@@ -383,7 +383,9 @@ money and u64 arguments use integer-safe parsing, never JavaScript-number semant
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
 96 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
-This syntax boundary does not satisfy typed descriptor or executable admission.
+The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
+reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.
+Neither boundary authorizes execution or satisfies executable/economic admission.
 
 Initial generic types: `bool`, `u8`, `u16`, `u32`, `u64`, `i64`, `pubkey`, and
 bounded `bytes` only with a verified encoding profile. Unknown variable-length
@@ -396,7 +398,7 @@ data from another invocation. Multi-tool indexes use isolated detail probes.
 The implemented [description transport](PROBING.md) clears return data before
 each call and checks both the full returned length and producer. Its CPI supplies
 no metas or signer seeds and only the executable AccountInfo. Public opcode `04`
-remains disabled pending durable attempts, descriptor parsing and admission.
+remains disabled pending durable attempts, descriptor integration and admission.
 One malformed tool SHOULD NOT make another valid tool invisible, but malformed
 program-level structure quarantines the whole descriptor version.
 

@@ -243,9 +243,10 @@ them without exposing reserves or assuming every registered tool is honest.
 - [ ] Bind dispatch mode, executable identity, descriptor hash, and account rules.
 - [x] Implement bounded allocation-free JSON parsing with Unicode validation,
   decoded duplicate-key rejection, exact integer readers and collision-work limits.
-- [ ] Normalize descriptor fields into owned typed records; enforce `p`/`a`
-  consistency, supported `args`/`ret`, argument encodings, account roles and fee/payee
-  policy before admission.
+- [x] Normalize fixed-type descriptor fields into owned records; reconcile `p`/`a`
+  and `args`, bound `ret`, preserve fee/payee presence and reject ambiguous identities.
+- [ ] Bind verified argument encodings, resolved account authority and fee/payee
+  policy before admission; support bounded bytes only through proven adapters.
 - [ ] Implement typed argument encoding; add adapters only with ABI fixtures.
 - [ ] Implement probation, quarantine, version invalidation, and bounded re-probing.
 - [ ] Implement PrepareAction and ExecuteAction with minimum CPI privileges,

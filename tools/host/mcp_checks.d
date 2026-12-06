@@ -13,7 +13,8 @@ import std.file : read;
 import std.json : JSONValue, parseJSON;
 import std.string : format, indexOf, endsWith;
 
-private string parameterType(string name)
+/// Shared independent ABI expectation for MCP publication and consumption tests.
+string parameterType(string name)
 {
     if (name.endsWith("_w", "_r", "_s", "_sw"))
         return "pubkey";
@@ -44,7 +45,7 @@ private JSONValue document(const(ubyte)[] bytes)
     return result;
 }
 
-private string[] parameterNames(size_t i)
+string[] parameterNames(size_t i)
 {
     string[] policy = [
         "reserve_floor", "action_cap", "window_cap", "window_slots",

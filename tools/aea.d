@@ -15,6 +15,7 @@ import host.discovery_checks;
 import host.description_checks;
 import host.mcp_checks;
 import host.json_checks;
+import host.descriptor_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -158,7 +159,7 @@ void buildSbf(Tools t)
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json"
+        "json", "descriptor"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -236,6 +237,12 @@ void buildSbf(Tools t)
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/slonad.d", "source/aea/json.d", "source/aea/json_unicode.d"
         ];
+        if (name == "descriptor")
+            sources = [
+            "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
+            "source/aea/slonad.d", "source/aea/json.d", "source/aea/json_unicode.d",
+            "source/aea/descriptor.d"
+        ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
         ];
@@ -280,7 +287,7 @@ void nativeTests(Tools t)
     foreach (name; [
         "style", "bytes", "account_layout", "cpi", "state", "slonad", "persistence", "creation",
         "snapshot",
-        "registry", "discovery", "probe", "mcp", "json"
+        "registry", "discovery", "probe", "mcp", "json", "descriptor"
     ])
     {
         auto binary = "build/native/" ~ name ~ "-tests";
@@ -400,6 +407,19 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/json-execution.json", json);
     writeln(toJSON(json, true));
+
+    auto descriptor = descriptorChecks();
+    descriptor["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    descriptor["artifactSha256"] = fileDigest("build/sbf/descriptor_entry.so");
+    descriptor["harnessArtifactSha256"] = fileDigest("build/sbf/harness.so");
+    descriptor["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/descriptor_checks.d",
+        "tools/host/descriptor_fixtures.d", "tools/host/mcp_fixtures.d", "tests/descriptor_test.d",
+        "probes/descriptor_entry.d", "source/aea/mcp.d", "tools/host/mcp_checks.d",
+        "tools/host/creation_checks.d"
+    ]);
+    save("build/sbf/descriptor-execution.json", descriptor);
+    writeln(toJSON(descriptor, true));
 }
 
 JSONValue runCorpus(string name)

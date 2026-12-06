@@ -129,5 +129,6 @@ The largest observed execution uses 156,646 D-VM instructions under the unchange
 [Build](research/json-build.json) and [execution](research/json-execution.json)
 receipts bind the parser to source hashes and the compiled artifact. The probe
 exposes test queries; it is not a public harness instruction or descriptor
-admission endpoint. Typed schemas, conflicting `p`/`a` claims, executable identity,
-durable probe outcomes and policy/economic admission remain required.
+admission endpoint. The [descriptor normalizer](DESCRIPTORS.md) consumes this
+boundary to produce owned typed claims and reject conflicting `p`/`a` layouts.
+Executable identity, durable probe outcomes and policy/economic admission remain required.
