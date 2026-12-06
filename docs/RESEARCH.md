@@ -219,6 +219,24 @@ colluding operators, or correlated models. Those remain explicit adversarial
 cases. Its economic model treats sponsorship as one funding source; our success
 metrics separate sponsorship from earned operating income.
 
+### R-13: deployed ProgramData accounts differ from two harness assumptions
+
+A read-only survey on 6 December 2026 found 32 upgradeable programs on Slonana.
+Their layout matches the harness: a 36-byte Program account with tag `2` and a
+loader-owned ProgramData account with tag `3` and a 45-byte header. Two
+assumptions do not match the [recorded accounts](research/slonana-loader-accounts.json):
+
+- RPC reports 31 of 32 ProgramData accounts as executable. The
+  [executable identity boundary](EXECUTABLES.md) and the worker adapter both
+  require a nonexecutable ProgramData account.
+- All 32 have an upgrade authority. The worker adapter trusts only a kernel
+  with none, and no deployed program shows that this state is reachable.
+
+This is an RPC observation. It does not establish what flag the runtime passes
+to a program, and nothing here has executed on a Slonana bank. If the runtime
+agrees with RPC, readonly tool calls and paid work would both be rejected on the
+target network. Neither rule changes until that is measured.
+
 ## 6. Recorded defaults and their status
 
 | Item | Documented reference | Use in this proposal |

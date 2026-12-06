@@ -91,6 +91,13 @@ runtime cannot meet its stated properties.
   both inactive and active; local refresh tests do not prove runtime sync behavior.
 - [ ] Verify actual Slonana loader execution, account/CPI semantics and measured
   worst-case resources; offline SBF execution does not satisfy this gate.
+- [ ] Measure the executable flag a Slonana program receives for a ProgramData
+  account. RPC reports it set on 31 of 32 deployed programs
+  ([R-13](RESEARCH.md#r-13-deployed-programdata-accounts-differ-from-two-harness-assumptions));
+  the harness rejects it.
+- [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
+  byte becomes zero. No deployed program is immutable, and the worker adapter
+  requires an immutable kernel.
 - [x] Read pinned network identity and validate required feature-account owners
   and activation slots; preserve timestamped evidence and rent quotes.
 - [ ] Bind an actual deployment manifest and recheck it before activation.

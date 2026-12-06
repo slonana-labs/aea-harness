@@ -1,0 +1,48 @@
+{
+  "observedOn": "2026-12-06",
+  "network": "slonana",
+  "endpoint": "https://rpc.slonana.com",
+  "observationSlot": 118769733,
+  "method": "Read-only RPC. getProgramAccounts on the upgradeable loader with dataSize 36, then getMultipleAccounts on each referenced ProgramData address with a 13-byte data slice.",
+  "loader": "BPFLoaderUpgradeab1e11111111111111111111111",
+  "programAccounts": {
+    "count": 32,
+    "executable": 32,
+    "dataBytes": 36,
+    "tagLe32": 2
+  },
+  "programDataAccounts": {
+    "count": 32,
+    "ownedByLoader": 32,
+    "tagLe32Equals3": 32,
+    "reportedExecutableTrue": 31,
+    "reportedExecutableFalse": 1,
+    "upgradeAuthorityPresent": 32,
+    "upgradeAuthorityAbsent": 0,
+    "deploySlotRange": [898795, 94684556]
+  },
+  "outlier": {
+    "program": "uB9Q6gkZHTxHS9nNBN26rTesZR1eqgLqNZPN5Z4Acmo",
+    "programDataReportedExecutable": false,
+    "deploySlot": 84483856
+  },
+  "sample": {
+    "program": "AEAiB9bRrKYU5PtqEHbMHHVNC21tmbVJ5DfoS2pu8jZX",
+    "programData": "2JeKN2XMMZWXP7TaR6TC4jkZzzr3TET6wY4F2pzR5ziH",
+    "programDataBytes": 87853,
+    "headerHex": "03000000ebb60d000000000001d572cb3e9ea146d37f9d50b3feb1bc077d2c0cf2fcee30af944a99601f0cadac"
+  },
+  "matchesHarnessAssumptions": [
+    "Program account is 36 bytes: LE32 tag 2, then the ProgramData key",
+    "ProgramData is loader-owned with LE32 tag 3, LE64 slot, option byte, 32-byte authority area"
+  ],
+  "contradictsHarnessAssumptions": [
+    "The harness requires a nonexecutable ProgramData account; RPC reports 31 of 32 as executable",
+    "The worker adapter requires a kernel with no upgrade authority; no deployed program has that"
+  ],
+  "notEstablished": [
+    "Whether the runtime passes the same executable flag to a program as RPC reports",
+    "Whether an upgrade authority can be removed on this network",
+    "Any execution of this repository's programs on a Slonana bank"
+  ]
+}

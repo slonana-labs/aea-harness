@@ -24,7 +24,7 @@ There are two programs:
 | Oracle inference: prepare, issue, consume, clean up | Works in tests. Not yet verified on the target bank |
 | Kernel escrow: offer, accept, submit, pay, refund | Works. Signed transactions on a local validator |
 | Agent earns from a kernel job into its treasury | Works. Signed transactions on a local validator |
-| Deployment on Slonana, AEA registry listing | Not done |
+| Deployment on Slonana, AEA registry listing | Not done. Two loader assumptions disagree with the live chain, see [R-13](docs/RESEARCH.md#r-13-deployed-programdata-accounts-differ-from-two-harness-assumptions) |
 | Agent picks its own jobs and providers | Not done |
 | A paying customer | Not done |
 
@@ -142,7 +142,7 @@ private ulong load(ubyte[] bytes, ref WorkerContext context) @system nothrow @no
 
 The combinators live in [source/aea/slonad.d](source/aea/slonad.d) (`Result`,
 `pipeline`, `require`, `allOf`, `match`) and
-[source/aea/steps.d](source/aea/steps.d) (`inOrder`, `check`, `allIndices`).
+[source/aea/steps.d](source/aea/steps.d) (`inOrder`, `check`, `allIndices`, `whenOk`).
 The full rules are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ```mermaid
@@ -164,7 +164,7 @@ Things that will stop you, and why:
 
 | Rule | Reason |
 |---|---|
-| No guard chains, loops or threaded mutable state in handlers | House style. Use predicates, `pipeline`, `inOrder` and a `switch` to match variants |
+| No new `if` or loop statements in on-chain code | Lint enforces it through [statement-ratchet.txt](statement-ratchet.txt). A new module must have none; an old one may only lose them. Use predicates, `pipeline`, `inOrder` and a `switch` to match variants |
 | A function takes at most five argument registers; a slice uses two | SBF backend limit. The error is `stack arguments are not supported`. Close over locals with a nested function instead |
 | No struct return values | SBF backend limit. Results go to a `ref` destination |
 | Stack frame at most 4,096 bytes | SBF limit. Large locals go in their own `pragma(inline, false)` function |
