@@ -38,6 +38,13 @@ struct OracleExpectation
     ulong createdSlot, observedSlot, deadline;
 }
 
+/// A role within an authenticated initial or post-CPI refreshed frame.
+struct OracleResponseRole
+{
+    OracleExpectation expected;
+    ubyte index;
+}
+
 /// body borrows the input and is exposed only for ready. Consume without CPI or
 /// backing-buffer mutation. Other outcomes retain evidence but no planning input.
 struct OracleObservation
@@ -216,7 +223,8 @@ private OracleStatus disposition(ref const Record record, ref const OracleExpect
     return OracleStatus.ok;
 }
 
-private bool address(ref const OracleExpectation expected, ref ubyte[32] output) @system nothrow @nogc
+package(aea) bool oracleAddress(ref const OracleExpectation expected, ref ubyte[32] output)
+@system nothrow @nogc
 {
     ubyte["slonana-http-oracle-v1".length] domain;
     static foreach (i, ch; "slonana-http-oracle-v1")
@@ -241,12 +249,11 @@ private OracleStatus expectationStatus(ref const OracleExpectation expected) @sa
     return OracleStatus.ok;
 }
 
-private OracleStatus boundRecord(const(ubyte)[] bytes, ubyte index, ref const OracleExpectation expected,
+private OracleStatus boundRecord(const(ubyte)[] bytes, ref const Frame frame, ref const OracleResponseRole role,
         ref Record record) @system nothrow @nogc
 {
-    Frame frame;
-    if (decodeFrame(bytes, EnvelopeProfile.standard, frame) != DecodeStatus.ok)
-        return OracleStatus.shape;
+    const index = role.index;
+    ref const OracleExpectation expected = role.expected;
     if (index >= frame.count)
         return OracleStatus.binding;
     ref const AccountView account = frame.accounts[index];
@@ -255,7 +262,7 @@ private OracleStatus boundRecord(const(ubyte)[] bytes, ubyte index, ref const Or
     if (!oracleOwner(bytes[account.ownerOffset .. account.ownerOffset + 32]))
         return OracleStatus.binding;
     ubyte[32] key;
-    if (!address(expected, key))
+    if (!oracleAddress(expected, key))
         return OracleStatus.hash;
     if (!equalBytes(key[], bytes[account.keyOffset .. account.keyOffset + 32]))
         return OracleStatus.binding;
@@ -267,14 +274,15 @@ private OracleStatus boundRecord(const(ubyte)[] bytes, ubyte index, ref const Or
     return OracleStatus.ok;
 }
 
-private OracleStatus inspect(const(ubyte)[] bytes, ubyte index, ref const OracleExpectation expected,
+private OracleStatus inspect(const(ubyte)[] bytes, ref const Frame frame, ref const OracleResponseRole role,
         ref OracleObservation output) @system nothrow @nogc
 {
+    ref const OracleExpectation expected = role.expected;
     const admitted = expectationStatus(expected);
     if (admitted != OracleStatus.ok)
         return admitted;
     Record record;
-    const bound = boundRecord(bytes, index, expected, record);
+    const bound = boundRecord(bytes, frame, role, record);
     if (bound != OracleStatus.ok)
         return bound;
     const status = disposition(record, expected, output);
@@ -293,8 +301,23 @@ private OracleStatus inspect(const(ubyte)[] bytes, ubyte index, ref const Oracle
 void observeOracle(const(ubyte)[] bytes, ubyte index, ref const OracleExpectation expected,
         ref Result!OracleObservation output) @system nothrow @nogc
 {
+    Frame frame;
+    if (decodeFrame(bytes, EnvelopeProfile.standard, frame) != DecodeStatus.ok)
+    {
+        fail(ErrKind.badState, OracleStatus.shape, output);
+        return;
+    }
+    const role = OracleResponseRole(expected, index);
+    observeOracleFrame(bytes, frame, role, output);
+}
+
+/// The enclosing interpreter owns frame capture/refresh. Never re-decode a
+/// resized loader envelope or accept a serialized caller-constructed frame.
+package(aea) void observeOracleFrame(const(ubyte)[] bytes, ref const Frame frame,
+        ref const OracleResponseRole role, ref Result!OracleObservation output) @system nothrow @nogc
+{
     OracleObservation observation;
-    const status = inspect(bytes, index, expected, observation);
+    const status = inspect(bytes, frame, role, observation);
     if (status != OracleStatus.ok)
         fail(ErrKind.badState, status, output);
     else

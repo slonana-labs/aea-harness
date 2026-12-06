@@ -179,7 +179,9 @@ Close is the single opcode byte `4`. Payer/response identity and settlement stat
 are separate account checks. Expire (`3`) is not a supported CPI operation and
 has no codec here. The [response reader](ORACLE.md) implements exact record parsing,
 owner/address/request binding, complete-body hash verification and observation
-classification. Durable request/consume/close integration, expiry cleanup and
+classification. The [native Request adapter](ORACLE.md#native-request-transport)
+implements capped funding and exact post-CPI verification from an internal
+permission. Durable request/consume/close integration, expiry cleanup and
 fee/refund accounting remain unimplemented.
 
 ## Memory and failure contracts

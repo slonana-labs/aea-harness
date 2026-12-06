@@ -21,6 +21,7 @@ import host.probe_lifecycle_checks;
 import host.tool_checks;
 import host.read_action_checks;
 import host.oracle_checks;
+import host.oracle_request_checks;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
@@ -159,12 +160,37 @@ JSONValue inspection(ref ElfImage image)
     return j;
 }
 
+private string[] artifactImports(string name)
+{
+    switch (name)
+    {
+    case "cpi":
+        return ["sol_set_return_data", "sol_invoke_signed_c", "sol_create_program_address"];
+    case "harness":
+        return harnessImports.dup;
+    case "snapshot":
+        return snapshotImports.dup;
+    case "description":
+        return descriptionImports.dup;
+    case "executable":
+        return executableImports.dup;
+    case "tool":
+        return toolImports.dup;
+    case "oracle":
+        return oracleImports.dup;
+    case "oracle_request":
+        return oracleRequestImports.dup;
+    default:
+        return ["sol_set_return_data"];
+    }
+}
+
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
     foreach (name; [
         "aggregate", "protocol", "cpi", "state", "harness", "snapshot", "registry", "description",
-        "json", "descriptor", "executable", "tool", "oracle"
+        "json", "descriptor", "executable", "tool", "oracle", "oracle_request"
     ])
     {
         const stem = name == "harness" ? "harness" : name ~ "_entry";
@@ -187,22 +213,7 @@ void buildSbf(Tools t)
             t.linker, "-z", "notext", "-T", "vendor/slonana/sbf.ld", "--shared", "--Bsymbolic",
             "--entry=entrypoint", obj, "-o", artifact
         ]);
-        auto imports = name == "cpi" ? [
-            "sol_set_return_data", "sol_invoke_signed_c", "sol_create_program_address"
-        ] : ["sol_set_return_data"];
-        if (name == "harness")
-            imports = harnessImports.dup;
-        if (name == "snapshot")
-            imports = snapshotImports.dup;
-        if (name == "description")
-            imports = descriptionImports.dup;
-        if (name == "executable")
-            imports = executableImports.dup;
-        if (name == "tool")
-            imports = toolImports.dup;
-        if (name == "oracle")
-            imports = oracleImports.dup;
-        auto image = inspectElf(cast(ubyte[]) read(artifact), imports);
+        auto image = inspectElf(cast(ubyte[]) read(artifact), artifactImports(name));
         string[] sources = name == "aggregate" ? ["source/aea/aggregate.d"] : [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/protocol.d"
@@ -280,11 +291,16 @@ void buildSbf(Tools t)
             "source/aea/account_layout.d", "source/aea/cpi_abi.d", "source/aea/probe.d",
             "source/aea/tool_call.d", "source/aea/tool_invoke.d"
         ];
-        if (name == "oracle")
+        if (name == "oracle" || name == "oracle_request")
             sources = [
             "source/aea/bytes.d", "source/aea/loader.d", "source/aea/runtime_input.d",
             "source/aea/protocol.d", "source/aea/slonad.d", "source/aea/state.d",
             "source/aea/hashing.d", "source/aea/oracle_response.d"
+        ];
+        if (name == "oracle_request")
+            sources ~= [
+            "source/aea/oracle_request.d", "source/aea/account_layout.d",
+            "source/aea/cpi.d", "source/aea/cpi_abi.d"
         ];
         sources ~= [
             source, "vendor/slonana/sbf.ld", "tools/aea.d", "tools/host/elf.d"
@@ -304,6 +320,9 @@ void buildSbf(Tools t)
         if (name == "oracle")
             report["profile"] = "Polled oracle response authentication; " ~
                 "synthetic expected intent, no request CPI or public admission";
+        if (name == "oracle_request")
+            report["profile"] = "Capped native Request CPI with exact funding postconditions; " ~
+                "synthetic permission, no public admission or durable intent";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
         report["sourceDigests"] = digests(sources);
@@ -535,6 +554,17 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/oracle-execution.json", oracle);
     writeln(toJSON(oracle, true));
+
+    auto request = oracleRequestChecks();
+    request["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
+    request["artifactSha256"] = fileDigest("build/sbf/oracle_request_entry.so");
+    request["sourceDigests"] = digests([
+        "tools/aea.d", "tools/host/vm.d", "tools/host/elf.d", "tools/host/oracle_request_checks.d",
+        "tools/host/oracle_request_fixtures.d", "tools/host/oracle_fixtures.d",
+        "tools/host/executable_fixtures.d"
+    ]);
+    save("build/sbf/oracle_request-execution.json", request);
+    writeln(toJSON(request, true));
 }
 
 JSONValue runCorpus(string name)

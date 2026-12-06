@@ -312,6 +312,9 @@ results influence future choices without corrupting authority or accounting.
   address, exact expected-request matching, canonical record bounds, complete
   body hash and explicit pending/expiry/failure/stale dispositions; include a
   captured chain response in native and compiled D regression fixtures.
+- [x] Implement bounded native Request CPI transport with exact purse/registry/
+  response funding, protected-account postconditions and refreshed response parsing.
+  Its caller still must authenticate durable intent and reserve the Core budget.
 - [ ] Supply oracle expectations from authenticated durable pending intent and
   actual Clock; consume exactly once under the committed policy epoch, then
   reconcile Close/refund without treating returned capital as earned revenue.

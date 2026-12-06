@@ -1,4 +1,4 @@
-# Oracle response authentication
+# Oracle transport and response authentication
 
 The [D response reader](../source/aea/oracle_response.d) authenticates a polled
 HTTP-oracle account against an expected request and separates usable transport
@@ -7,6 +7,11 @@ requests, buy inference, authenticate a provider's model, parse a decision or
 authorize an action. The expected request must eventually come from the harness's
 authenticated pending-intent account, with the observation slot read from Clock.
 That durable integration remains required.
+
+The separate [Request CPI adapter](../source/aea/oracle_request.d) implements
+capped funding and exact postconditions around the native oracle. It accepts an
+internal permission supplied by its enclosing interpreter; it is not a public
+spending instruction and does not yet persist a question or reserve Core budget.
 
 The wire layout and native state transitions are pinned to the oracle header and
 program in the [protocol source manifest](research/m0-protocol-sources.json).
@@ -147,9 +152,108 @@ hash syscall uses staged output so a failed syscall cannot leak partial hashes.
 
 ## Evidence and integration work
 
+### Native Request transport
+
+`requestOracle` accepts an authenticated `AccountLayout` and an internal
+`OracleRequestPermit`: exact request bytes, purse PDA signer seeds, registry and
+response roles, current slot, supported rent rate, maximum debit and minimum purse
+balance. Public instruction bytes cannot supply that permission without the
+enclosing policy, budget, durable-intent and Clock checks.
+
+```mermaid
+flowchart TD
+    Intent["Pending integration: committed question and reserved budget"] --> Permit
+    Permit["Internal Request permission"] --> Quote
+    Quote["Bind purse, registry and fresh response; compute exact funding"] --> Cap
+    Cap{"Debit and remaining balance within permission?"}
+    Cap -->|No| Refuse["Reject before CPI"]
+    Cap -->|Yes| Capture["Commit request, old registry entries and protected accounts"]
+    Capture --> CPI["Native Request: purse signer; registry and response writable"]
+    CPI --> Refresh["Refresh account views at original allocation offsets"]
+    Refresh --> Verify["Exact balances, registry append and fresh pending response"]
+    Verify -->|Mismatch or hash failure| Abort["Propagate transaction error"]
+    Verify -->|Match| Receipt["Funding receipt for durable pending-state commit"]
+```
+
+The purse must be an empty System-owned PDA of the calling program. The bounded
+CPI bridge verifies its supplied seeds through the address syscall before signing.
+The native target and registry identities are pinned. All three roles must be
+distinct canonical writable nonsigner/nonexecutable accounts. Only the purse
+receives signer privilege in the inner instruction. The adapter passes no
+additional account metas to the oracle.
+
+The response address is derived from the purse and request nonce and must be an
+empty, zero-balance System account. Prefunding that predictable address blocks
+this request; the native oracle does not accept a prefunded response. Durable
+nonce abandonment and bounded retry remain necessary. The registry may be a
+fresh zero-balance System account or an oracle-owned canonical `u32 count +
+count*32 keys` record. It must have fewer than 1,024 entries and cannot already
+contain the proposed response key.
+
+Funding is computed before CPI:
+
+```text
+response funding = response rent + oracle fee
+registry top-up  = max(0, rent for appended registry - current registry balance)
+total debit      = response funding + registry top-up
+remaining purse  = current purse balance - total debit
+```
+
+All additions and subtractions are checked. Total debit cannot exceed the
+permission's cap. Remaining purse balance must cover both the explicit floor
+and System-account rent. The supported rent profile has threshold 2.0 and a
+positive yearly rate whose multiplication is exactly representable by the native
+calculation. The interpreter must bind the rate to the supported runtime profile;
+an incorrect quote cannot succeed merely because it is under the cap, since exact
+post-CPI balances are checked too.
+
+Response allocation is additionally limited to the fresh account's 10,240-byte
+CPI growth reserve. The larger 16,384-byte response format remains readable, but
+requests that would require greater growth reject before CPI. The registry grows
+by 32 bytes, retaining all old entries in their original order and appending only
+the bound response key. The adapter hashes the old prefix before and after CPI,
+checks the new count and exact owner/balance/length, and verifies that every
+nonparticipating account's metadata and data stayed unchanged. The generic bridge
+includes their AccountInfos, so these postconditions remain explicit even though
+they are absent from the oracle's requested metas.
+
+After successful invocation, the adapter uses the original captured allocation
+layout to refresh views. Re-decoding the initial loader serialization after an
+account grows would use incorrect offsets. The response reader accepts this
+authenticated refreshed frame, verifies the exact expected request, and requires
+a fresh pending response with no received bytes. Request bytes are also rehashed
+after CPI before any borrowed fields are used as expectations.
+
+The returned receipt distinguishes the fee, response rent, registry top-up, total
+debit and remaining purse balance. Funding an escrowed fee is not proof that the
+fee was earned by a validator. Response rent is locked capital; shared-registry
+rent does not return through response Close. Neither refunds nor purse donations
+are service revenue. The enclosing lifecycle must persist this receipt atomically
+and later reconcile fulfillment, expiry and Close.
+
+Any error after CPI must propagate from the enclosing transaction. The adapter
+does not attempt local rollback or let a caller report success after failed
+postconditions. Actual bank rollback remains a deployment gate.
+
+| Code | Request transport failure |
+|---:|---|
+| `980` | Malformed envelope, request, registry length or overflowing expiry |
+| `981` | Wrong account identity, ownership, privilege or occupied response |
+| `982` | Full registry or response beyond the fresh CPI growth reserve |
+| `983` | Unsupported rent quote |
+| `984` | Arithmetic overflow, exceeded debit cap or insufficient remaining purse |
+| `985` | Pre-CPI commitment syscall failure |
+| `986` | Post-CPI account, request, funding or response mismatch, including failed verification syscalls |
+
+The bounded bridge also propagates its own PDA derivation, invocation and refresh
+errors. Every failure clears the successful receipt alternative. A postcondition
+failure is a transaction failure, not an observed successful purchase.
+
+### Tests and pending integration
+
 [Native tests](../tests/oracle_test.d) perform 21,581 checks. The
 [compiled test receipt](research/oracle-execution.json) records 682 executions
-under both stack fills, with a maximum of 52,635 VM instructions against the
+under both stack fills, with a maximum of 53,425 VM instructions against the
 300,000 ceiling. Together they exercise independent layouts, all state bytes,
 exact boundaries, every truncation
 of the maximum record, role and request substitution, partial replies, HTTP 402,
@@ -173,9 +277,20 @@ they do not prove live bank behavior, validator stake verification or chain CU.
 The runtime owner supplies the provenance trust boundary. The application does
 not independently verify the fulfiller's signature, stake or HTTP transcript.
 
+The [Request build](research/oracle_request-build.json) and
+[Request execution receipt](research/oracle_request-execution.json) cover the
+separate transport artifact. Its synthetic permission and purse-address hook test
+exact C ABI, requested metas, signer seeds, complete postimages, shared registry
+funding, failure propagation and refreshed response parsing. They do not prove
+canonical harness purse derivation, public admission or durable question storage.
+The 124 executions cover both stack fills, exact-cap admission, a registry with
+1,023 existing entries, the full 10,240-byte fresh response allocation, a valid
+partial response substituted for a fresh one, and each commitment syscall failure.
+The maximum is 272,606 VM instructions against a 500,000 test ceiling.
+
 Next integration requires a policy-bound request intent and monotone nonce,
 bounded account-backed question construction, capped oracle-purse funding,
-Request CPI with exact postconditions, durable consumption exactly once, typed
+integration of the Request CPI adapter, durable consumption exactly once, typed
 decision parsing and Close/refund reconciliation. Pending expiry cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be

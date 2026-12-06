@@ -1,0 +1,26 @@
+{
+    "actualBankRollbackProven": false,
+    "artifactSha256": "9ae9701e56aeca6058a9f01d47fd8374e271d3ac64f45a6aacd0d8a8c07b9f85",
+    "capturedAt": "2026-12-06T10:56:17.2778454Z",
+    "exactNativeOracleRolesChecked": true,
+    "fullPostimagesChecked": true,
+    "instructionCeiling": 500000,
+    "liveSlonanaExecution": false,
+    "maximumRegistryEntriesBeforeRequest": 1023,
+    "maximum_vm_instructions": 272606,
+    "publicAdmissionImplemented": false,
+    "runs": 124,
+    "sourceDigests": {
+        "tools\/aea.d": "b47ee43bf2a7e199ab243761351915863c14e6383a60ad78a1c1ee52c753d6a3",
+        "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
+        "tools\/host\/executable_fixtures.d": "19ebfe4957a8db9b722c94fafdf16c17434ccb22a48736c4ad48e62deb46d047",
+        "tools\/host\/oracle_fixtures.d": "ef663dc96b78215a572b13c3259981c8b787595224c4b51282f4a0c537366cb9",
+        "tools\/host\/oracle_request_checks.d": "4bf4cbf7ec3e0bfd1e855b3b478819dc14272b54c37dfff1e8949d47e2fe4360",
+        "tools\/host\/oracle_request_fixtures.d": "beaa6c771f9196bdeabf38d820aad609d61c5d278b9081dd2d7edc6b6bc35231",
+        "tools\/host\/vm.d": "b8f15dc3ded3abe061492306044a5607e621b04685fe8fca71201551cb505cdc"
+    },
+    "stackFill": [
+        0,
+        165
+    ]
+}

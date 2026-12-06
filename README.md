@@ -63,8 +63,10 @@ The [oracle response boundary](docs/ORACLE.md) binds the response owner and
 payer/nonce-derived address to an expected request, verifies complete body hashes,
 and separates pending, failed, expired and stale replies from usable planning
 input. Native and compiled D tests include captured chain data. Durable request
-submission, intent authentication, decision parsing and refund accounting remain
-required before this becomes an autonomous planning loop.
+admission remains pending. The [native Request adapter](docs/ORACLE.md#native-request-transport)
+caps purse funding, verifies the registry append and authenticates the fresh response
+after CPI. It still needs committed question storage, Core budget reservation,
+decision parsing and refund accounting before it can power an autonomous planning loop.
 
 The [executable identity boundary](docs/EXECUTABLES.md) checks canonical loader
 accounts and commits their complete contents, including same-slot code changes.
