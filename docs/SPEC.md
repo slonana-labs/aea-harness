@@ -263,6 +263,7 @@ opcodes below remain target requirements.
 | `1e` | GuardianPause | Configured optional guardian; pause discretionary spending only, never stop kernel remedies or grant resume/withdraw rights |
 | `30` | CreateControllerAgent | Implemented MCP form of CreateAgent requiring seven distinct roles and a separate payer |
 | `3d` | IssueInference | Public; fund exact quoted purse shortfall, submit the admitted request and persist Pending after verified native CPI |
+| `3e` | CleanupInference | Public; close failed, native-expired or stale requests, verify full purse return to treasury and settle expense; usable advice and pending responses are retained |
 | `31` | ConfigureDiscovery | Implemented MCP form of ScanRegistry's admin configuration subcommand; rejects scan |
 
 The implementation may split jobs/messages/agreements into separate programs to
@@ -395,7 +396,7 @@ derivations that cannot be reproduced deterministically. Strings are length-boun
 money and u64 arguments use integer-safe parsing, never JavaScript-number semantics.
 
 The implemented [JSON boundary](JSON.md) accepts at most 1,024 input bytes,
-136 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
+160 tokens, eight open containers and 256 exact key-scalar comparisons. It rejects
 duplicate decoded keys and malformed Unicode, and never rounds integer claims.
 The [descriptor normalizer](DESCRIPTORS.md) produces owned fixed-type claims,
 reconciles `p`/`a`/`args` layouts and preserves explicit fee/opcode presence.

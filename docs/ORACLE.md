@@ -287,7 +287,7 @@ flowchart TD
     Pin --> Close["Native Close: purse signer and response writable"]
     Close --> Check["Exact purse credit; response balance and length zero; protected bytes unchanged"]
     Check --> Receipt["Owned evidence and capital refund receipt"]
-    Receipt --> Ledger["Pending lifecycle integration: reconcile net cost, release reservation once"]
+    Receipt --> Ledger["Authenticated lifecycle: drain purse, reconcile cost and release reservation once"]
 ```
 
 Ready, failed, stale and expired responses may be closed. A late response may be
@@ -385,9 +385,11 @@ storage, commitment authentication, pure lifecycle transitions and expense
 classification across reloads. Public preparation binds controller authority,
 snapshot, canonical question provisioning and monotone nonce consumption.
 Public submission funds the exact canonical purse shortfall and verifies Request
-CPI before publishing Pending. Next integration requires autonomous admission,
-durable consumption exactly once, typed decision retention and verified
-Close/refund reconciliation. Pending expiry cannot be sent
+CPI before publishing Pending. Public cleanup closes failed, native-expired or
+stale responses, verifies the entire purse transfer to the fixed treasury and
+settles costs without crediting returned capital as revenue. Usable advice is
+preserved. Autonomous admission, durable consumption exactly once and typed
+decision retention remain required. Pending expiry cannot be sent
 through the oracle's current CPI interface: cleanup needs an explicitly tracked
 external Expire transaction before Close. Refunds and retained rent must be
 accounted separately from earned revenue. Model advice can only propose actions

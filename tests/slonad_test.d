@@ -185,7 +185,7 @@ private size_t lifecycleChecks()
 {
     size_t checks;
     const original = initial();
-    foreach (tag; cast(uint) Op.reconcileExpired + 1 .. 256)
+    foreach (tag; cast(uint) Op.settleExpense + 1 .. 256)
     {
         Instruction unknown;
         unknown.op = cast(Op) tag;
@@ -231,6 +231,7 @@ private size_t lifecycleChecks()
         prepared = plan.state;
     });
     assert(before == active, "preparation must preserve input");
+    checks += expenseCleanupChecks(prepared);
     Instruction expired;
     expired.op = Op.expire;
     expired.slot = 111;
@@ -263,6 +264,87 @@ private size_t lifecycleChecks()
     });
     checks += 7;
     return checks;
+}
+
+private size_t expenseCleanupChecks(ref const AgentState prepared)
+{
+    Instruction instruction;
+    instruction.op = Op.settleExpense;
+    instruction.slot = 105;
+    instruction.recoveryVerified = instruction.settlementVerified = true;
+    instruction.settlement.resourcesReleased = true;
+    instruction.settlement.commitment[] = 13;
+    instruction.settlement.spent = 25;
+    Result!(Plan!AgentState) result;
+    size_t checks;
+    foreach (tag; 0 .. 256)
+    {
+        AgentState state = prepared;
+        state.core.mode = cast(Mode) tag;
+        const before = state;
+        agentHandler(state, instruction, result);
+        const success = result.match!((SlonError _) => false, (ref const Plan!AgentState plan) {
+            assert(plan.effectCount == 2 && plan.state.core.reserved == 0);
+            assert(plan.state.core.mode == state.core.mode);
+            assert(plan.state.core.totalSpent == 25 && plan.state.core.totalEarned == 0);
+            assert(plan.state.journal.spent == 25 && plan.state.journal.received == 0);
+            return true;
+        });
+        assert(success == (tag <= cast(uint) Mode.windDown));
+        assert(state == before);
+        ++checks;
+    }
+    AgentState paused = prepared;
+    paused.core.mode = Mode.paused;
+    const before = paused;
+    foreach (flags; 0 .. 4)
+    {
+        Instruction candidate = instruction;
+        candidate.recoveryVerified = (flags & 1) != 0;
+        candidate.settlementVerified = (flags & 2) != 0;
+        agentHandler(paused, candidate, result);
+        assert(result.match!((SlonError e) => e.kind == ErrKind.unauthorized && flags != 3,
+                (ref const Plan!AgentState _) => flags == 3));
+        assert(paused == before);
+        ++checks;
+    }
+    foreach (fault; 0 .. 6)
+    {
+        Instruction candidate = instruction;
+        switch (fault)
+        {
+        case 0:
+            candidate.settlement.received = 1;
+            break;
+        case 1:
+            candidate.settlement.resourcesReleased = false;
+            break;
+        case 2:
+            candidate.settlement.spent = 31;
+            break;
+        case 3:
+            candidate.settlement.commitment[] = 0;
+            break;
+        case 4:
+            candidate.slot = 0;
+            break;
+        case 5:
+            candidate.slot = 111;
+            break;
+        default:
+            assert(false);
+        }
+        agentHandler(paused, candidate, result);
+        assert(result.match!((SlonError _) => true, (ref const Plan!AgentState _) => false));
+        assert(paused == before);
+        ++checks;
+    }
+    instruction.op = Op.complete;
+    agentHandler(paused, instruction, result);
+    assert(result.match!((SlonError e) => e.detail == StateStatus.paused,
+            (ref const Plan!AgentState _) => false), "expense cleanup must not enable ordinary completion");
+    assert(paused == before);
+    return checks + 1;
 }
 
 private size_t paidRecoveryChecks(ref const AgentState terminal)

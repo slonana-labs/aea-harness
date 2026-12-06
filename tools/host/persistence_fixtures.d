@@ -240,6 +240,7 @@ private bool hasPublicHandler(uint opcode)
     case 0x0b:
     case 0x0e:
     case 0x3d:
+    case 0x3e:
     case 0x0f:
     case 0x30:
     case 0x31:

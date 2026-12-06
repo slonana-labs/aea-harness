@@ -206,6 +206,10 @@ private size_t lifecycleChecks()
     settlement.settlementVerified = true;
     settlement.settlement.resourcesReleased = true;
     agentHandler(active, settlement, finished);
+    assert(finished.match!((SlonError e) => e.kind == ErrKind.unauthorized,
+            (ref const Plan!AgentState _) => false));
+    settlement.recoveryVerified = true;
+    agentHandler(active, settlement, finished);
     finished.match!((SlonError _) { assert(false); }, (ref const Plan!AgentState value) {
         assert(value.state.core.totalSpent == 115_000 && value.state.core.totalEarned == 0);
         assert(value.state.core.reserved == 0);
@@ -225,7 +229,7 @@ private size_t lifecycleChecks()
         assert(value.op == Op.reconcileExpired && value.settlement.spent == 10_000 && value
             .settlement.received == 0);
     });
-    return 13;
+    return 14;
 }
 
 private size_t rejectionChecks()

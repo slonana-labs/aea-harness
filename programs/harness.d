@@ -14,6 +14,7 @@ import aea.read_action_input;
 import aea.oracle_prepare_input;
 import aea.oracle_abandon_input;
 import aea.oracle_issue_input;
+import aea.oracle_cleanup_input;
 
 extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
 {
@@ -52,6 +53,8 @@ extern (C) ulong entrypoint(ubyte* input) @system nothrow @nogc
         return runOracleAbandonInstruction(bytes);
     case 0x3d:
         return runOracleIssueInstruction(bytes);
+    case 0x3e:
+        return runOracleCleanupInstruction(bytes);
     default:
         return runPersistedInstruction(bytes);
     }

@@ -1,5 +1,5 @@
 {
-    "artifactSha256": "471505a992a0caf9724a7563fc645d0f1283d3ea956f77ed4b0e8688f4efd3cb",
+    "artifactSha256": "0eb727965503374590a3646fb34c72a165cd4582b3e29623273773f544ace856",
     "flags": [
         "-betterC",
         "-Oz",
@@ -13,14 +13,14 @@
         "probes\/oracle_entry.d"
     ],
     "inspection": {
-        "bytes": 255368,
+        "bytes": 273816,
         "imports": [
             "sol_set_return_data",
             "sol_sha256"
         ],
         "indirectCalls": false,
         "mutableGlobals": false,
-        "textBytes": 233680
+        "textBytes": 251280
     },
     "profile": "Polled oracle response authentication; synthetic expected intent, no request CPI or public admission",
     "sourceDigests": {
@@ -28,12 +28,12 @@
         "source\/aea\/bytes.d": "b93060f435cdd8dd8c2fd0cce2f17f84bb61e4d8a10a793cf40f3eb2df05ae43",
         "source\/aea\/hashing.d": "2bdb2c69f79cdf74a61762812a413fedfcb9f2f65cc2f8638223abc1e3a265c9",
         "source\/aea\/loader.d": "c9e766c6a6a6971fa077d8718a4288a2d6ee56d83ec233b577b2c27451b551e7",
-        "source\/aea\/oracle_response.d": "51aa0d27e4d85e28853079659f59f23f0cceeb2a4c2ee37d2d581ee48a266ecd",
+        "source\/aea\/oracle_response.d": "5fea21089ddb7e389b01ae74d6462b3dd4ff67fd5f39503751ce5efb29510502",
         "source\/aea\/protocol.d": "f40457dd066a9863508cf328c333e034e7733277a323bc2afe38a44beb4e8c4a",
         "source\/aea\/runtime_input.d": "56e75ddaca3e908cfe1048dcb0ea26d381199ccf19ad0343eeb2f8872221bd6b",
         "source\/aea\/slonad.d": "acfc24e8e8b340537830fdaf449146ad0a9835cf5403e511a528b4d4fcca6c93",
-        "source\/aea\/state.d": "fd31bf89323133677bed188219a45a34414005449242f170d9335749ef6a7576",
-        "tools\/aea.d": "b54c56ca052ec77eda146de72743cafdd396db9ab7ba17f07cd2ffbe2b3aa400",
+        "source\/aea\/state.d": "00500b34fad4d7934fe4b0e972c876bc77acf889c42ffb61a08b78572c899318",
+        "tools\/aea.d": "db87ff0fd5f293eb1cd108fe38661090f625d3499d0d5a34ebd17e161667e704",
         "tools\/host\/elf.d": "452fdd6f5bdb3fd9ac16ed820898abea291ca60e684fdd4ea5d603a3979f7208",
         "vendor\/slonana\/sbf.ld": "a7feb3b4a201045e44c3cce9f3c1087a2bf2fb6d1974aa84f55ed4a65b6f1380"
     },

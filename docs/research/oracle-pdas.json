@@ -45,6 +45,20 @@
             ],
             "hex": "952dc53e239448748eb26c269f4b3df95f1ff63806c3ba4c2a3d8a32e2c284e4",
             "role": "question2"
+        },
+        {
+            "address": "4jAM4KSdusrdBFTKc2D1Z7UqBhmxxy253FZGFLaWUqaJ",
+            "bump": 253,
+            "command": [
+                "slonana",
+                "find-program-derived-address",
+                "3qbR1eZRqXUWroWKKYhbDmR3FfqTHfqSU8zZSxtANzYh",
+                "aea-h2-question",
+                "pubkey:HJfLbESMVojA3kkxdQQ9zZjYEiUnewSMRTqXjJ9gn3as",
+                "hex:0600000000000000"
+            ],
+            "hex": "376005a8b7b727c5e6154366fac11229657482675ece5eff11d8ca29189ae5b3",
+            "role": "question6"
         }
     ],
     "walletUsed": false

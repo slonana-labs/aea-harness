@@ -14,7 +14,7 @@ not a promised delivery date. External dependencies can dominate elapsed time.
 | 2 | M0: prove D/SBF/runtime and immutable custody feasibility, account budgets, payable inference, and first product value | Tests whether the security boundary and business mechanism are implementable | 6–10 engineering days | Repository implementation authorized; actual runtime access required | In progress; see IMPLEMENTATION |
 | 3 | M1: build deterministic core, treasury, journals, priority maintenance, codecs, recovery | Makes external actions bounded and obligations restartable | 5–9 days | M0 for custody integration | Pure transitions, funded creation and maintenance persistence tested offline; execution/custody integration pending |
 | 4 | M2: implement registry discovery and safe typed CPI execution | Adds autonomous capability growth | 5–8 days | M1, executable identity proof | Durable scans, typed inventory and controller-authorized readonly actions implemented; autonomous economic selection pending |
-| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Retained questions, controller-authorized preparation, public Request and never-issued recovery implemented; Close orchestration, autonomous admission, planning and accounting pending |
+| 5 | M3: oracle planning, memory retrieval, economic admission | Adds bounded deliberation and experience-based decisions | 5–8 days | M1/M2, proven inference entitlement | Retained questions, controller preparation, public Request and both cleanup paths implemented; autonomous admission, decision retention and economic planning pending |
 | 6 | M4: implement immutable obligation kernel, settle paid work, fund the next cycle from earnings | Tests protected custody and the survival mechanism | 8–15 days plus demand validation | M3, M0 custody/value proof, customer, acceptance verifier | Not started |
 | 7 | M5: integrate or build enforceable AEA disputes | Makes covered misconduct recoverable | 5–15 days, scope depends on existing resolver | M2/M4, verified dispute contract | Not started; ABI unverified |
 | 8 | M6: native messages and bounded swarm agreements; optional agichan mirror | Enables profitable cooperation without off-chain custody | 7–15 days | M4/M5, agreement settlement | Not started |
@@ -320,7 +320,7 @@ results influence future choices without corrupting authority or accounting.
   metadata without borrowing deallocated response bytes.
 - [x] Implement verified late-expense reconciliation in the pure Core handler,
   preserving the deadline failure and excluding all refunds from earnings.
-  Public account-bound invocation remains part of durable oracle integration.
+  Public account-bound invocation is integrated with issued-request cleanup.
 - [ ] Supply oracle expectations from authenticated durable pending intent and
   actual Clock; consume exactly once under the committed policy epoch, then
   reconcile Close/refund without treating returned capital as earned revenue.
@@ -338,9 +338,14 @@ results influence future choices without corrupting authority or accounting.
 - [x] Submit the exact admitted request through public `issue_infer`: quote actual
   native rent, fund only the canonical purse deficit within reserved caps and
   publish Pending after verified Request CPI; reject replay and paused spending.
+- [x] Implement public `cleanup_infer` for failed, native-expired and stale issued
+  requests: authenticate native evidence, Close, verify entire purse transfer to
+  treasury, settle costs with zero earnings and permit cleanup while paused.
+  Check complete receipt history, CPI failures, erased storage and fresh-revision
+  replay; keep bank rollback and external native Expire as live verification gates.
 - [ ] Authenticate autonomous provider/candidate policy admission,
-  retain a typed decision and verify
-  treasury cleanup before applying settlement. Expose only completed operations
+  retain a typed decision before Close and bind its subsequent admission to the
+  current policy. Expose only completed operations
   through MCP and retain actual-bank evidence.
 - [ ] Implement strict typed decision decoding and policy-epoch invalidation.
 - [ ] Add provider circuit breakers, bounded failover, timeout, and stranded-capital

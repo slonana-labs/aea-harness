@@ -7,7 +7,7 @@ import aea.slonad;
 @safe pure nothrow @nogc:
 
 enum size_t jsonBytes = 1024;
-enum size_t jsonNodes = 136;
+enum size_t jsonNodes = 160;
 enum size_t jsonDepth = 8;
 enum size_t jsonKeyComparisons = 256;
 
@@ -49,6 +49,48 @@ align(1):
 static assert(jsonNodes < ubyte.max);
 static assert(JsonNode.sizeof == 7);
 
+/// Internal tape packs bounded offsets and kind into one word. Public node
+/// values keep their ordinary fields; no caller-controlled bitfields enter it.
+private struct PackedNode
+{
+align(1):
+    uint coordinates;
+    ubyte next;
+    ubyte parent = 255;
+
+@safe pure nothrow @nogc:
+
+    this(ref const JsonNode value)
+    {
+        coordinates = value.start | (cast(uint) value.end << 11) | (cast(uint) value.kind << 22);
+        next = value.next;
+        parent = value.parent;
+    }
+
+    @property ushort start() const
+    {
+        return cast(ushort)(coordinates & 2047);
+    }
+
+    @property ushort end() const
+    {
+        return cast(ushort)((coordinates >> 11) & 2047);
+    }
+
+    @property void end(ushort value)
+    {
+        coordinates = (coordinates & ~(2047U << 11)) | (cast(uint) value << 11);
+    }
+
+    @property JsonKind kind() const
+    {
+        return cast(JsonKind)(coordinates >> 22);
+    }
+}
+
+static assert(jsonBytes <= 2047);
+static assert(PackedNode.sizeof == 6);
+
 /// Opaque token tape borrowing immutable-for-the-duration caller bytes. A caller
 /// must reparse after any backing-buffer mutation or external CPI. No authority
 /// may be persisted from a view; admission must construct its own bounded values.
@@ -56,7 +98,7 @@ struct JsonView
 {
 private:
     const(ubyte)[] input;
-    JsonNode[jsonNodes] nodes;
+    PackedNode[jsonNodes] nodes;
     ushort used;
 
 public:
@@ -71,7 +113,8 @@ public:
         output = JsonNode.init;
         if (index >= used)
             return false;
-        output = nodes[index];
+        ref const PackedNode node = nodes[index];
+        output = JsonNode(node.start, node.end, node.next, node.kind, node.parent);
         return true;
     }
 }
@@ -154,7 +197,7 @@ private JsonStatus repeatedKey(ref Parser p, size_t start, ubyte parent, uint ha
 {
     foreach (size_t i; 0 .. p.view.used)
     {
-        ref const JsonNode old = p.view.nodes[i];
+        ref const PackedNode old = p.view.nodes[i];
         if (old.parent != parent || old.kind != JsonKind.key)
             continue;
         if (p.keyHashes[i] != hash)
@@ -174,7 +217,8 @@ private JsonStatus scalar(ref Parser p, JsonKind kind, size_t start, ubyte paren
     if (p.view.used >= jsonNodes)
         return JsonStatus.limit;
     const index = p.view.used++;
-    p.view.nodes[index] = JsonNode(cast(ushort) start, cast(ushort) p.at, cast(ubyte) p.view.used, kind, parent);
+    const value = JsonNode(cast(ushort) start, cast(ushort) p.at, cast(ubyte) p.view.used, kind, parent);
+    p.view.nodes[index] = PackedNode(value);
     return JsonStatus.ok;
 }
 
@@ -271,7 +315,8 @@ private JsonStatus container(ref Parser p, JsonKind kind, ubyte parent)
     if (p.depth >= jsonDepth || p.view.used >= jsonNodes)
         return JsonStatus.limit;
     const index = p.view.used++;
-    p.view.nodes[index] = JsonNode(cast(ushort) p.at++, 0, 0, kind, parent);
+    const value = JsonNode(cast(ushort) p.at++, 0, 0, kind, parent);
+    p.view.nodes[index] = PackedNode(value);
     p.levels[p.depth++] = Level(index, kind == JsonKind.object ? Stage.firstKey : Stage.firstValue);
     return JsonStatus.ok;
 }
@@ -302,7 +347,7 @@ private JsonStatus value(ref Parser p, ubyte parent)
 
 private JsonStatus close(ref Parser p)
 {
-    ref JsonNode node = p.view.nodes[p.levels[p.depth - 1].node];
+    ref PackedNode node = p.view.nodes[p.levels[p.depth - 1].node];
     node.end = cast(ushort)++p.at;
     node.next = cast(ubyte) p.view.used;
     --p.depth;

@@ -168,6 +168,14 @@ action; they do not permit new admissions. An owner pause blocks this discretion
 completion path. Expiry, cleanup and archival remain available during pause;
 independent obligation-kernel remedies must remain available as specified elsewhere.
 
+The internal `settleExpense` operation handles verified cost-only cleanup before
+the action deadline. It shares ordinary completion's time, budget, evidence and
+resource-release checks but requires **both** settlement and recovery proofs,
+rejects any earned revenue and permits paused mode. Generic public maintenance
+cannot supply those proofs. Its `successVerified` outcome denotes verified cost
+settlement; the operation-specific terminal commitment retains the actual service
+failure. It does not imply successful inference or goal completion.
+
 An execution abort leaves the earlier prepared intent intact through transaction
 rollback. The metadata transition cannot emulate or prove bank rollback. Once the
 clock is strictly beyond the deadline, `expire` records `DeadlineExceeded`, keeps
@@ -245,7 +253,7 @@ a grid of cash/locked-capital boundaries. Late-cost reconciliation covers all mo
 bytes, zero/exact/excess costs, inclusive cleanup-slot boundaries, window rollover,
 past-mandate recovery, replay, arithmetic overflow and exclusion of returned capital
 from earnings. The [Slonad tests](../tests/slonad_test.d)
-add 70,799 checks for composition, default errors, unknown commands, authority
+add 71,065 checks for composition, default errors, unknown commands, authority
 requirements, ordered effects and input preservation.
 
 The [compiled expected-state checks](../tools/host/state_checks.d) independently
@@ -256,7 +264,7 @@ steps. The late-cost branch verifies paused cleanup, serialized reload and
 archival without losing the expense or changing earnings. They check exact status, full output and
 unchanged input. [Build](research/state-build.json) and
 [execution](research/state-execution.json) receipts identify the artifact and sources.
-The observed maximum is 26,686 instructions in the D test interpreter, not chain CU.
+The observed maximum is 26,685 instructions in the D test interpreter, not chain CU.
 
 The pinned SBF backend rejects aggregate returns and arguments beyond its five
 register calling convention. The state implementation uses output parameters and

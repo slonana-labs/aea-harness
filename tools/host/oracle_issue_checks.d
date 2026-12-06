@@ -266,6 +266,16 @@ private class Machine
     }
 }
 
+/// Feed actual Pending writes into later public oracle lifecycle instructions.
+VmResult executeOracleIssue(ref ElfImage image, OracleIssueFixture fixture, ubyte fill)
+{
+    auto machine = new Machine(fixture, Fault.none, 0, 2);
+    auto result = execute(image, fixture.bytes, true, fill, 500_000, &machine.syscall);
+    enforce(result.status == 0 && result.input == fixture.expected, "issue restart source");
+    enforce(result.calls == 0 && result.output.length == 0, "issue restart has no payload");
+    return result;
+}
+
 JSONValue oracleIssueChecks()
 {
     auto image = inspectElf(cast(ubyte[]) read("build/sbf/harness.so"), harnessImports.dup);

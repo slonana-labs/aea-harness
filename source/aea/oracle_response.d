@@ -143,14 +143,10 @@ private OracleStatus parse(const(ubyte)[] bytes, ref Record result)
         return OracleStatus.shape;
     if (bytes.length - at != next.request.maxResponse)
         return OracleStatus.shape;
-    const
-
-    
-
-    body = bytes[at .. $];
-    if (!allZero(body[next.observation.received .. $]))
+    const payload = bytes[at .. $];
+    if (!allZero(payload[next.observation.received .. $]))
         return OracleStatus.shape;
-    next.body = body[0 .. next.observation.received];
+    next.body = payload[0 .. next.observation.received];
     result = next;
     return OracleStatus.ok;
 }

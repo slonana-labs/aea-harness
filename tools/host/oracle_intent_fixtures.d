@@ -187,7 +187,7 @@ OracleIntentCase oracleIntentCase(ubyte mode, ubyte[] before, ubyte[] after,
         test.output[32 .. 64] = questionTerminalHash(after);
         const ulong expense = after[544] == 4 ? 10_000 : after[545] == 4 ? 15_000 : 115_000;
         writeLE(test.output, 64, expense, 8);
-        test.output[73] = coreExpired ? 8 : 1;
+        test.output[73] = coreExpired ? 8 : 9;
     }
     if (mode == 6)
         test.output[80 .. 88] = after[456 .. 464];

@@ -689,11 +689,28 @@ package(aea) StateStatus prepare(ref Core core, ref Journal journal, ref const I
 /// bless a provider's claimed success in a later unauthenticated transaction.
 package(aea) StateStatus complete(ref Core core, ref Journal journal, ref const Settlement settled, ulong slot)
 {
+    return settleCompleted!false(core, journal, settled, slot);
+}
+
+/// Kernel-only terminal expense settlement. A paused agent may return capital
+/// and release an existing obligation, but this path cannot credit any revenue.
+package(aea) StateStatus settleExpense(ref Core core, ref Journal journal,
+        ref const Settlement settled, ulong slot)
+{
+    if (settled.received != 0)
+        return StateStatus.invalid;
+    return settleCompleted!true(core, journal, settled, slot);
+}
+
+private StateStatus settleCompleted(bool cleanup)(ref Core core, ref Journal journal,
+        ref const Settlement settled, ulong slot)
+{
     if (validatePair(core, journal) != StateStatus.ok)
         return StateStatus.invalid;
     if (core.phase != Phase.prepared)
         return StateStatus.phase;
-    if (!permitsCompletion(core.mode))
+    const pausedCleanup = cleanup && core.mode == Mode.paused;
+    if (!pausedCleanup && !permitsCompletion(core.mode))
         return StateStatus.paused;
     if (slot < journal.earliestSlot || slot > journal.deadlineSlot)
         return StateStatus.deadline;

@@ -14,14 +14,14 @@ module aea.mcp;
 
     enum ubyte[] toolOpcodes = [
         0, 1, 2, 3, 7, 11, 15, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
-        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 5, 6, 8, 0x0e, 0x3d, 0x3e
     ];
     enum string[] toolNames = [
         "create", "configure", "coordinate", "discover", "expire",
         "pause", "archive", "create_control", "discover_config", "probe_prepare", "probe_run",
         "probe_expire", "probe_prep_raw", "probe_run_raw", "detail_prepare", "detail_run",
         "detail_expire", "detail_prep_raw", "detail_run_raw", "cap_admit", "prepare_read",
-        "execute_read", "prepare_infer", "abandon_infer", "issue_infer"
+        "execute_read", "prepare_infer", "abandon_infer", "issue_infer", "cleanup_infer"
     ];
 
     ulong nameSelector(string name)
@@ -125,6 +125,10 @@ private template fields(ubyte opcode)
     enum fields = (() {
             switch (opcode)
             {
+            case 0x3e:
+                return `"core_w":"pubkey","action_w":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
+                    `"oracle_purse_w":"pubkey","receipts_r":"pubkey","response_w":"pubkey",` ~
+                    revisions ~ `,"question_revision":"u64"`;
             case 0x3d:
                 return `"core_r":"pubkey","action_r":"pubkey","question_w":"pubkey","treasury_w":"pubkey",` ~
                     `"oracle_purse_w":"pubkey","receipts_r":"pubkey",` ~
@@ -207,6 +211,9 @@ private template description(ubyte opcode)
     enum description = (() {
             switch (opcode)
             {
+            case 0x3e:
+                return "Close failed, expired or stale oracle responses, return the entire purse to treasury " ~
+                    "and settle expenses, including while paused. Rejects usable advice; pending needs native Expire.";
             case 0x3d:
                 return "Public submission of the exact retained question. " ~
                     "Active mode and Clock must allow Request. " ~

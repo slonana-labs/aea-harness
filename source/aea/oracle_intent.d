@@ -515,7 +515,7 @@ void oracleIntentSettlement(ref const Core core, ref const Journal journal, ref 
     Instruction next;
     next.slot = view.state.closedSlot;
     if (core.phase == Phase.prepared && next.slot <= journal.deadlineSlot)
-        next.op = Op.complete;
+        next.op = Op.settleExpense;
     else if (core.phase == Phase.terminal && journal.outcome == Outcome.deadlineExceeded)
         next.op = Op.reconcileExpired;
     else

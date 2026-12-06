@@ -182,8 +182,10 @@ owner/address/request binding, complete-body hash verification and observation
 classification. The [native Request adapter](ORACLE.md#native-request-transport)
 implements capped funding and exact post-CPI verification from an internal
 permission. The [Close adapter](ORACLE.md#native-close-transport) authenticates
-terminal response evidence and verifies exact refund and deallocation. Durable request/consume/close integration, expiry cleanup and
-fee/refund accounting remain unimplemented.
+terminal response evidence and verifies exact refund and deallocation.
+[Public oracle lifecycle instructions](ORACLE_INTENTS.md) integrate admitted
+requests, cleanup of failed, expired or stale responses, and fee/refund accounting.
+Usable-decision retention remains unimplemented.
 
 ## Memory and failure contracts
 

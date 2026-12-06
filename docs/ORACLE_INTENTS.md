@@ -14,9 +14,10 @@ native rent, funds the canonical purse shortfall and submits the committed
 Request, publishing Pending only after exact CPI postconditions pass.
 Permissionless `abandon_infer`
 settles a never-issued question after its deadline and makes its action eligible
-for archival. **Close orchestration, issued-question cleanup,
-provider-policy admission and decision retention remain unimplemented.**
-Preparation, submission and never-issued recovery resume from saved account
+for archival. Permissionless `cleanup_infer` closes failed, native-expired or
+stale requests, drains their purse to the fixed treasury and settles costs.
+**Provider-policy admission and decision retention remain unimplemented.**
+Preparation, submission and both recovery paths resume from saved account
 bytes; live-bank execution remains unverified.
 
 ## Lifecycle and authority
@@ -417,6 +418,91 @@ action, stores its complete snapshot and terminal commitment in the receipt
 chain, then makes the journal reusable. Replaying abandonment with fresh revision
 arguments still fails because the question and action have already transitioned.
 
+## Issued-request cleanup
+
+`cleanup_infer` uses opcode `3e` or its agent-name selector. Its wallet wire is
+28 bytes: opcode, version `1`, LE16 payload length `24`, and expected Core,
+Journal and question revisions as LE64 values. It accepts exactly seven distinct,
+nonexecutable, nonsigner accounts in this order:
+
+| Index | Role | Permission | Required state |
+|---:|---|---|---|
+| 0 | Core | Writable | Harness-owned, matching action and revision |
+| 1 | Action | Writable | Authenticated native-oracle snapshot |
+| 2 | Question | Writable | Canonical harness-owned Pending question, revision 2 |
+| 3 | Treasury | Writable | Empty System-owned canonical vault named by Core |
+| 4 | Purse | Writable | Empty System-owned canonical purse committed by the question |
+| 5 | Receipts | Readonly | Authenticated chain reconciled with Core totals |
+| 6 | Response | Writable | Committed native address, native-owned authenticated record |
+
+The caller cannot choose the destination, refund amount, expense, earned revenue
+or outcome. Actual Clock, retained request bytes and native terminal evidence
+determine them. A usable fulfilled response returns `1148` without CPI: its advice
+must be retained before the storage can be released. Pending responses return
+`1147`; after native expiry they still require a separate top-level native Expire
+transaction. Failed transport/HTTP responses, native-expired records and complete
+responses stale after the action deadline are eligible for cleanup.
+
+```mermaid
+flowchart TD
+    Start["cleanup_infer: revisions and seven accounts"] --> Bind["Authenticate receipts, action, question, native response and PDAs"]
+    Bind --> Kind{"Observed disposition"}
+    Kind -->|Pending or needs expiry| Wait["Reject without CPI; external native Expire if due"]
+    Kind -->|Usable advice| Keep["Reject without CPI; retain advice first"]
+    Kind -->|Failed, expired or stale| Plan["Pure close plan and checked refund arithmetic"]
+    Plan --> Close["Native Close; purse PDA signs"]
+    Close --> Verify["Verify zero response balance/length, exact purse credit and protected bytes"]
+    Verify --> Drain["System transfer: entire purse to fixed treasury"]
+    Drain --> Proof["Verify purse zero, treasury credit and protected bytes again"]
+    Proof --> Settle["Pure expense settlement; zero earned revenue"]
+    Settle --> Save["Publish Closed question and terminal Core/action"]
+    Save --> Archive["Separate public archive preserves full action and terminal hash"]
+```
+
+Close returns an owned receipt with no body slice. Cleanup remains correct when
+native Close erases the old body or leaves inaccessible bytes behind. The response
+must retain its native owner while its balance and data length become zero. The
+entire purse balance, including unrelated donations, goes to the fixed treasury;
+the purse may become a reclaimable zero-balance System account. Treasury credit
+and purse funding are not revenue.
+
+Both CPIs use exactly two writable metas and only the canonical purse PDA signer.
+Core, action, question, receipt page, instruction bytes and every rent epoch are
+protected across external effects. Each CPI checks refreshed lengths, owners,
+identities, permissions and balances. Only verified release of resources enables
+the internal settlement and recovery proof flags. Final Core/action encodings are
+staged before the question header changes; no fallible operation follows the
+first publication write.
+
+Active, conserve, hibernate, wind-down and paused modes permit cleanup. Before the
+deadline, cost settlement advances Core/action once; after it, an unexpired Core
+first applies a pure expiry plan and then reconciliation, advancing twice. An
+already expired action advances only once. The mode is preserved. A successful
+pre-deadline Journal outcome means verified **expense settlement**, not successful
+inference or achievement of a goal; exact HTTP/transport failure remains in the
+question and its terminal commitment.
+
+A failure after either CPI requires bank transaction rollback. The local test
+machine deliberately exposes those intermediate external effects on failure and
+checks that no terminal question/Core/action is published. It does not claim to
+prove bank rollback. Usable-decision consumption and retention remain separate
+work; this cleanup instruction cannot silently discard usable advice before its
+deadline.
+
+| Status | Meaning |
+|---:|---|
+| 1140–1144 | Invalid shape, account binding, privilege, revision or canonical address |
+| 1145 | Invalid observed Clock or time regression |
+| 1146 | Refund or treasury-credit arithmetic overflow |
+| 1147 | Native request is unfinished; expiry may require an external transaction |
+| 1148 | Usable advice must be retained before Close |
+| 1149 | Protected-state or terminal commitment hashing failed |
+| 1150 | CPI postcondition or state-publication plan mismatch |
+
+Authentication, native adapters and pure handlers can also return their own
+documented statuses. Replaying cleanup with fresh revision arguments still fails
+because a Closed question cannot be closed again.
+
 ## Timing and money
 
 Prepared slot is strictly before earliest execution. Native request expiry must
@@ -451,11 +537,13 @@ become revenue. Close must return at least the original response rent; the purse
 must contain the unspent opening balance, Close refund and, for an expired
 request, its refunded fee. Extra donations remain for treasury reconciliation.
 
-Before the deadline, a closed question proposes `Op.complete`. After Core records
+Before the deadline, a closed question proposes `Op.settleExpense`. After Core records
 deadline expiry, terminal cleanup proposes `Op.reconcileExpired`. All proof flags
 remain false: the pure candidate cannot release reserved capital. The agent
 handler rejects it until the interpreter establishes resource release and the
-appropriate proofs. Pause and wind-down permit cleanup; new Request requires
+appropriate proofs. Expense settlement requires both settlement and recovery
+proofs, permits no revenue, and allows paused mode without enabling ordinary
+completion while paused. Pause and wind-down permit cleanup; new Request requires
 active mode. Pending native expiry requires an external top-level Expire
 transaction because the current oracle does not expose Expire through CPI.
 
@@ -472,7 +560,7 @@ bytes actually written by one invocation into the next. The
 Unexpected CPI or address-derivation syscalls fail. This is local VM evidence,
 not actual-bank execution or public account authorization.
 
-The native suite records 49,607 checks. Compiled coverage records 284 executions,
+The native suite records 49,608 checks. Compiled coverage records 284 executions,
 including 32 restart steps under both stack fills, with a maximum of 216,699 VM
 instructions against a 500,000 ceiling. These are interpreter instruction counts,
 not measured chain CU or fee quotes.
@@ -482,7 +570,7 @@ covers the compiled harness entrypoint with independent System/PDA/Clock/rent/SH
 hooks. Its 664 executions include 64 reload/replay checks, both selector forms,
 wallet and multisig controllers, maximum requests, prefunding, all observed hash
 failure positions, admission failures and corrupted CPI postimages. The maximum
-is 472,004 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
+is 472,003 VM instructions and 21 hash calls under a 500,000-instruction ceiling.
 Successful runs compare every serialized account byte with independent expected
 records; failures compare with the exact prepublication CPI effects. These hooks
 do not establish actual bank rollback or native Request execution.
@@ -496,7 +584,7 @@ includes maximum requests, prefunded storage, later donations, cleanup after the
 mandate ends, revision exhaustion, all seven observed hash-failure positions,
 PDA substitution, recomputed hostile question hashes and a canonical Pending
 question. Every failure preserves the complete input; every success matches an
-independently constructed postimage. The maximum is 342,669 VM instructions
+independently constructed postimage. The maximum is 342,676 VM instructions
 under a 500,000 ceiling, with no recovery CPI. Actual bank execution remains
 unverified.
 
@@ -511,19 +599,34 @@ success compares the complete input with an independent Pending postimage.
 The maximum is 499,041 VM instructions under the unchanged 500,000 ceiling.
 System and native-oracle behavior are syscall hooks, not actual-bank execution.
 
+The [issued-request cleanup receipt](research/oracle-cleanup-execution.json)
+records 3,792 compiled executions, with eight actual preparation outputs feeding
+eight actual public submissions. It checks 408 archives, 400 fresh-revision replay
+rejections, all five nonclosed modes, both selectors and stack fills, maximum-size
+requests, donated balances, erased response storage, separate public expiry and
+every observed hash-failure position. Eight cases use independently constructed
+five-receipt history with a sequence-six question and verify archival into the
+last slot; these are not six consecutive public prepare/issue cycles. Terminal
+native fulfillment and expiry are fixture states, not executed native handlers.
+The test machine checks exact Close/System ABI, corrupts account state after
+either CPI, and verifies complete intermediate effects on failure, including
+revision exhaustion after resource release. The maximum is 650,398 VM instructions
+and 48 hash calls under a separate 750,000 cleanup ceiling. Preparation and
+submission retain their 500,000 ceilings. Actual syscall CU, bank rollback,
+transaction delivery limits and external native Expire remain live release gates.
+
 The remaining production boundaries must:
 
 1. Extend controller-authorized preparation with policy admission that validates
    referenced provider profiles and candidate records. Authenticate committed
    action/question accounts and canonical PDAs on every resumed operation.
-2. Preserve the implemented never-issued abandonment path while adding issued
-   request cleanup. A pending request must prove real native settlement and purse
-   reconciliation before releasing its reservation.
+2. Verify both implemented recovery paths against actual-bank native settlement,
+   including external Expire and exact purse reconciliation before release.
 3. Verify the implemented purse funding and Request transaction against the
    actual bank, including rollback when post-CPI checks fail.
 4. Parse and retain an owned typed decision. Advice must independently pass
    capability, policy, solvency and semantic admission.
-5. Close or externally expire then close, reconcile transfer to the fixed
-   treasury, apply verified Core settlement and archive before journal reuse.
+5. Extend Close orchestration to retain usable advice before releasing response
+   storage; preserve verified treasury settlement and archival before journal reuse.
 6. Expose implemented operations through the harness MCP descriptors and verify
    actual-bank execution before publishing AEA registry membership.
