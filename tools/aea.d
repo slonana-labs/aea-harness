@@ -3,6 +3,8 @@ module aea_tool;
 import host.elf;
 import host.vm;
 import host.network;
+import host.loader_survey : brokenAssumptions;
+import std.array : join;
 import host.corpus;
 import host.docs;
 import host.cpi_checks;
@@ -436,7 +438,8 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "style", "statement_style", "bytes", "account_layout", "cpi", "state", "slonad",
+        "style", "statement_style", "loader_survey", "bytes", "account_layout", "cpi", "state",
+        "slonad",
         "persistence", "creation", "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
         "capability", "tool_call", "executable_rejection", "oracle", "oracle_intent", "decision",
@@ -906,6 +909,11 @@ int main(string[] args)
             auto report = inspectNetwork(environment.get("SLON_RPC", "https://rpc.slonana.com"));
             save("build/network-observation.json", report);
             writeln(toJSON(report, true));
+            const broken = brokenAssumptions(report["upgradeableLoader"]);
+            enforce(broken.length == 0,
+                    "the harness assumes what this network does not do (docs/RESEARCH.md R-13): " ~ broken
+                    .join(
+                        "; "));
             return 0;
         }
         auto t = toolchain();

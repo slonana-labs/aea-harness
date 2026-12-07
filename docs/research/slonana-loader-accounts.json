@@ -37,12 +37,27 @@
     "ProgramData is loader-owned with LE32 tag 3, LE64 slot, option byte, 32-byte authority area"
   ],
   "contradictsHarnessAssumptions": [
-    "The harness requires a nonexecutable ProgramData account; RPC reports 31 of 32 as executable",
-    "The worker adapter requires a kernel with no upgrade authority; no deployed program has that"
+    "The harness requires a nonexecutable ProgramData account; RPC reports 31 of 32 as executable"
   ],
+  "sourceReading": {
+    "observedOn": "2026-12-07",
+    "repository": "https://github.com/slonana-labs/slonana.cpp",
+    "nodeReportedCommit": "a9fa0ffaa",
+    "nodeReportedVersion": "v0.1.9321-slon",
+    "reviewedCheckout": "cb0e034b2f6f57b1533287d41a588f09e171e1d2",
+    "citedFilesIdenticalBetweenCommits": true,
+    "findings": [
+      "src/svm/bpf_loader.cpp: the input serializer writes the stored executable flag unchanged",
+      "src/svm/bpf_loader.cpp: deploy creates ProgramData with the flag clear",
+      "src/validator/core/init.cpp: the ProgramData preload stores the flag clear",
+      "src/validator/core/helpers.cpp: ch_row_to_account sets the flag on every BPF-loader-owned account rebuilt from a stored row",
+      "src/svm/lt_hash.cpp: the flag is part of the account hash",
+      "src/svm/bpf_loader.cpp: SetAuthority without a new authority clears the option byte"
+    ]
+  },
   "notEstablished": [
-    "Whether the runtime passes the same executable flag to a program as RPC reports",
-    "Whether an upgrade authority can be removed on this network",
+    "Which path produced the 31 stored executable flags",
+    "A removed upgrade authority on a deployed Slonana program",
     "Any execution of this repository's programs on a Slonana bank"
   ]
 }

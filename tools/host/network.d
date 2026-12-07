@@ -1,6 +1,10 @@
 /// Read-only RPC inspection. No key access, signatures or transaction methods.
 module host.network;
 import host.elf : readLE;
+import host.loader_survey : loaderSurvey, programDataAddress, upgradeableLoader;
+import std.algorithm : map;
+import std.array : array, join;
+import std.range : chunks;
 import std.net.curl : HTTP, post;
 import std.json : JSONValue, JSONType, parseJSON, toJSON;
 import std.exception : enforce;
@@ -99,7 +103,21 @@ JSONValue inspectNetwork(string endpoint)
         r["lamports"] = rpc("getMinimumBalanceForRentExemption", [JSONValue(size), commitment]);
         rents ~= r;
     }
+    auto programs = rpc("getProgramAccounts", [
+        JSONValue(upgradeableLoader),
+        parseJSON(`{"commitment":"finalized","encoding":"base64","filters":[{"dataSize":36}]}`)
+    ]).array;
+    const headerSlice = parseJSON(
+            `{"commitment":"finalized","encoding":"base64","dataSlice":{"offset":0,"length":45}}`);
+    // Each chunk is one RPC call, so the calls are made once, eagerly, before joining.
+    auto headers = programs.map!(program => JSONValue(programDataAddress(program)))
+        .array
+        .chunks(100)
+        .map!(keys => rpc("getMultipleAccounts", [JSONValue(keys), headerSlice])["value"].array)
+        .array
+        .join;
     auto report = parseJSON("{}");
+    report["upgradeableLoader"] = loaderSurvey(programs, headers);
     report["capturedAt"] = Clock.currTime.toUTC.toISOExtString();
     report["endpoint"] = endpoint;
     report["genesis"] = genesis;

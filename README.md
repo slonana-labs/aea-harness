@@ -24,7 +24,7 @@ There are two programs:
 | Oracle inference: prepare, issue, consume, clean up | Works in tests. Not yet verified on the target bank |
 | Kernel escrow: offer, accept, submit, pay, refund | Works. Signed transactions on a local validator |
 | Agent earns from a kernel job into its treasury | Works. Signed transactions on a local validator |
-| Deployment on Slonana, AEA registry listing | Not done. Two loader assumptions disagree with the live chain, see [R-13](docs/RESEARCH.md#r-13-deployed-programdata-accounts-differ-from-two-harness-assumptions) |
+| Deployment on Slonana, AEA registry listing | Not done. One loader rule disagrees with the live chain, see [R-13](docs/RESEARCH.md#r-13-the-programdata-executable-flag-is-not-stable-on-slonana) |
 | Agent picks its own jobs and providers | Not done |
 | A paying customer | Not done |
 
@@ -186,7 +186,7 @@ Things that will stop you, and why:
 | `make test-kernel-bank` | Escrow on a local validator |
 | `make test-harness-bank` | Agent creation on a local validator |
 | `make test-worker-bank` | Agent earning from the kernel on a local validator |
-| `make inspect-network` | Read-only checks against Slonana RPC. `SLON_RPC` overrides the endpoint |
+| `make inspect-network` | Read-only checks against Slonana RPC, including whether deployed programs match what the harness requires. Fails today, see R-13. `SLON_RPC` overrides the endpoint |
 
 All output goes under the ignored `build/` directory.
 

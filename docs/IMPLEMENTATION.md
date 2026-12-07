@@ -58,7 +58,7 @@ disputes, Slonana deployment and registry readback remain open.
 | [D command runner](../tools/aea.d) | Pinned compiler/linker build, native tests, fixtures and receipts | Host tooling may allocate; on-chain code uses betterC |
 | [ELF checks](../tools/host/elf.d) | Architecture, entrypoint, imports, sections and supported relocations | A restricted artifact profile, not Slonana's verifier |
 | [D interpreter](../tools/host/vm.d) | Execute supported SBF v0 instructions with bounded memory, instruction count and explicit ABI test hooks | Test interpreter; no JIT, chain account rules or real CPI |
-| [RPC inspector](../tools/host/network.d) | Genesis, feature-account owners/activation and rent | Read-only observations, not execution evidence |
+| [RPC inspector](../tools/host/network.d) | Genesis, feature-account owners/activation, rent and the [loader survey](../tools/host/loader_survey.d) | Read-only observations, not execution evidence |
 
 ```mermaid
 flowchart TB
@@ -90,7 +90,7 @@ make test-sbf         # D VM controls, byte corpora, CPI and state checks
 make test-protocol    # complete current check suite
 make fixtures         # expand pinned reference data and generate new D cases
 make check-docs       # Markdown fences, local file links and JSON
-make inspect-network  # read-only genesis, feature and rent checks
+make inspect-network  # read-only genesis, feature, rent and loader checks
 ```
 
 Make compiles [tools/aea.d](../tools/aea.d) into `build/aea-tool`. `LDC` selects the

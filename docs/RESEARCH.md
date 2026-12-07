@@ -219,23 +219,41 @@ colluding operators, or correlated models. Those remain explicit adversarial
 cases. Its economic model treats sponsorship as one funding source; our success
 metrics separate sponsorship from earned operating income.
 
-### R-13: deployed ProgramData accounts differ from two harness assumptions
+### R-13: the ProgramData executable flag is not stable on Slonana
 
 A read-only survey on 6 December 2026 found 32 upgradeable programs on Slonana.
 Their layout matches the harness: a 36-byte Program account with tag `2` and a
-loader-owned ProgramData account with tag `3` and a 45-byte header. Two
-assumptions do not match the [recorded accounts](research/slonana-loader-accounts.json):
+loader-owned ProgramData account with tag `3` and a 45-byte header. One rule
+does not match the [recorded accounts](research/slonana-loader-accounts.json):
+RPC reports 31 of 32 ProgramData accounts as executable, and the
+[executable identity boundary](EXECUTABLES.md) and the worker adapter both
+require a nonexecutable ProgramData account.
 
-- RPC reports 31 of 32 ProgramData accounts as executable. The
-  [executable identity boundary](EXECUTABLES.md) and the worker adapter both
-  require a nonexecutable ProgramData account.
-- All 32 have an upgrade authority. The worker adapter trusts only a kernel
-  with none, and no deployed program shows that this state is reachable.
+The validator source explains the split. These files are identical at
+`a9fa0ffaa`, the commit the RPC node reported, and in the reviewed checkout of
+[slonana.cpp](https://github.com/slonana-labs/slonana.cpp):
 
-This is an RPC observation. It does not establish what flag the runtime passes
-to a program, and nothing here has executed on a Slonana bank. If the runtime
-agrees with RPC, readonly tool calls and paid work would both be rejected on the
-target network. Neither rule changes until that is measured.
+| Where | What it does |
+| --- | --- |
+| `src/svm/bpf_loader.cpp`, input serializer | Writes the stored flag into the program input unchanged |
+| `src/svm/bpf_loader.cpp`, deploy | Creates ProgramData with the flag clear |
+| `src/validator/core/init.cpp`, ProgramData preload | Stores ProgramData with the flag clear |
+| `src/validator/core/helpers.cpp`, `ch_row_to_account` | Sets the flag on every account a BPF loader owns when it rebuilds one from a stored row |
+| `src/svm/lt_hash.cpp` | Includes the flag in the account hash |
+| `src/svm/bpf_loader.cpp`, `SetAuthority` | Clears the option byte when no new authority is given |
+
+So a program receives whatever flag is stored, and the stored flag depends on
+which path last wrote the account. A harness rule that requires either value is
+wrong for this network. Loader ownership, the tag and the Program account's
+pointer already bind ProgramData; the flag adds nothing to that binding.
+
+All 32 programs have an upgrade authority. The worker adapter trusts only a
+kernel with none. The source implements removal, but no deployed program shows it.
+
+This is a source reading plus an RPC observation. Nothing here has executed on a
+Slonana bank, and it does not show which path produced the 31 stored flags. The
+rule is unchanged. `make inspect-network` now repeats the survey and fails while
+the rule and the network disagree.
 
 ## 6. Recorded defaults and their status
 
