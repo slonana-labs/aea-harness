@@ -13,6 +13,8 @@ template inOrder(arrows...)
             return 0;
         else
         {
+            static assert(!is(typeof(arrows[0](args)) == bool),
+                    "inOrder takes status steps; lift a predicate with check");
             const ulong status = arrows[0](args);
             return status != 0 ? status : aea.steps.inOrder!(arrows[1 .. $])(args);
         }
@@ -25,6 +27,7 @@ template check(alias predicate, ulong detail)
     pragma(inline, true)
     ulong check(Args...)(auto ref Args args)
     {
+        static assert(is(typeof(predicate(args)) == bool), "check takes a predicate");
         return predicate(args) ? 0 : detail;
     }
 }
@@ -49,6 +52,7 @@ template allIndices(alias step)
     bool allIndices(Args...)(size_t count, auto ref Args args)
     {
         size_t index;
+        static assert(is(typeof(step(index, args)) == bool), "allIndices takes a predicate");
         while (index < count && step(index, args))
             ++index;
         return index == count;
@@ -62,6 +66,7 @@ template whenTrue(alias publish)
     pragma(inline, true)
     bool whenTrue(Args...)(bool accepted, auto ref Args args)
     {
+        static assert(is(typeof(publish(args)) == void), "a publisher returns nothing");
         if (accepted)
             publish(args);
         return accepted;
@@ -72,8 +77,9 @@ template whenTrue(alias publish)
 template whenOk(alias publish)
 {
     pragma(inline, true)
-    ulong whenOk(Args...)(ulong status, auto ref Args args)
+    ulong whenOk(Status, Args...)(Status status, auto ref Args args) if (!is(Status == bool))
     {
+        static assert(is(typeof(publish(args)) == void), "a publisher returns nothing");
         if (status == 0)
             publish(args);
         return status;
