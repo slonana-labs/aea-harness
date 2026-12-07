@@ -21,9 +21,10 @@ private bool programRole(ref const AccountView account)
     return account.canonicalIndex == 3 && account.executable && !account.signer && !account.writable;
 }
 
+/// The executable flag is not checked: Slonana sets it on every loader-owned account.
 private bool dataRole(ref const AccountView account)
 {
-    return account.canonicalIndex == 4 && !account.executable && !account.signer && !account.writable;
+    return account.canonicalIndex == 4 && !account.signer && !account.writable;
 }
 
 private bool supportedLoader(ref const Deployment value)

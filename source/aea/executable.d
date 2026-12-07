@@ -103,14 +103,17 @@ private:
             bytes[at + i] = cast(ubyte)(value >> (8 * i));
     }
 
-    private bool role(ref const Frame frame, ubyte index, bool executable)
+    /// Slonana sets the executable flag on every loader-owned account it loads,
+    /// ProgramData included, so the flag is not part of the ProgramData role.
+    private bool readonlyRole(ref const Frame frame, ubyte index)
     {
-        if (index >= frame.count)
-            return false;
-        ref const AccountView account = frame.accounts[index];
-        if (account.canonicalIndex != index || account.executable != executable)
-            return false;
-        return !account.signer && !account.writable;
+        return index < frame.count && frame.accounts[index].canonicalIndex == index
+            && !frame.accounts[index].signer && !frame.accounts[index].writable;
+    }
+
+    private bool programRole(ref const Frame frame, ubyte index)
+    {
+        return readonlyRole(frame, index) && frame.accounts[index].executable;
     }
 
     /// This only separates an ELF-shaped payload from loader headers/empty storage.
@@ -125,7 +128,7 @@ private:
     private ExecutableStatus programData(const(ubyte)[] bytes, ref const Frame frame,
             ubyte index, ref ExecutableView view)
     {
-        if (!role(frame, index, false))
+        if (!readonlyRole(frame, index))
             return ExecutableStatus.binding;
         ref const AccountView account = frame.accounts[index];
         const key = bytes[account.keyOffset .. account.keyOffset + 32];
@@ -157,7 +160,7 @@ private:
         Frame frame;
         if (decodeFrame(bytes, EnvelopeProfile.standard, frame) != DecodeStatus.ok)
             return ExecutableStatus.shape;
-        if (!role(frame, target, true))
+        if (!programRole(frame, target))
             return ExecutableStatus.binding;
         ref const AccountView account = frame.accounts[target];
         copyBytes(bytes[account.keyOffset .. account.keyOffset + 32], view.identity.program[]);

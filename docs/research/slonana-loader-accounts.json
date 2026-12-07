@@ -36,9 +36,21 @@
     "Program account is 36 bytes: LE32 tag 2, then the ProgramData key",
     "ProgramData is loader-owned with LE32 tag 3, LE64 slot, option byte, 32-byte authority area"
   ],
-  "contradictsHarnessAssumptions": [
-    "The harness requires a nonexecutable ProgramData account; RPC reports 31 of 32 as executable"
+  "rulesRemovedAfterThisSurvey": [
+    "ProgramData must be nonexecutable: RPC reports 31 of 32 as executable, and the bank sets the flag on every loader-owned account it loads",
+    "The System program account must be executable and owned by the native loader: the network stores no such account"
   ],
+  "builtinAccounts": {
+    "observedOn": "2026-12-07",
+    "observationSlot": 119733867,
+    "commitment": "finalized",
+    "absent": [
+      "11111111111111111111111111111111",
+      "BPFLoaderUpgradeab1e11111111111111111111111",
+      "NativeLoader1111111111111111111111111111111",
+      "Vote111111111111111111111111111111111111111"
+    ]
+  },
   "sourceReading": {
     "observedOn": "2026-12-07",
     "repository": "https://github.com/slonana-labs/slonana.cpp",
@@ -52,11 +64,13 @@
       "src/validator/core/init.cpp: the ProgramData preload stores the flag clear",
       "src/validator/core/helpers.cpp: ch_row_to_account sets the flag on every BPF-loader-owned account rebuilt from a stored row",
       "src/svm/lt_hash.cpp: the flag is part of the account hash",
-      "src/svm/bpf_loader.cpp: SetAuthority without a new authority clears the option byte"
+      "src/svm/bpf_loader.cpp: SetAuthority without a new authority clears the option byte",
+      "src/svm/bank.cpp: Bank::process_transaction sets the flag on every loaded BPF-loader-owned account",
+      "src/svm/bank.cpp: an account missing from the bank is presented with a zero owner, no lamports and the flag clear"
     ]
   },
   "notEstablished": [
-    "Which path produced the 31 stored executable flags",
+    "The exact System program account a program receives",
     "A removed upgrade authority on a deployed Slonana program",
     "Any execution of this repository's programs on a Slonana bank"
   ]

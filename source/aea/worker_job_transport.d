@@ -1,6 +1,6 @@
 /// Narrow atomic kernel transport: accept signs only a readonly worker PDA;
 /// submit has no signer; pay exposes a writable nonsigner treasury. No Core,
-/// action, receipt, ProgramData, System executable or controller reaches a CPI.
+/// action, receipt, ProgramData, System program or controller reaches a CPI.
 module aea.worker_job_transport;
 
 import aea.account_layout;

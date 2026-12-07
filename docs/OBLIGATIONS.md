@@ -28,7 +28,7 @@ offer even after settlement.
 
 | Operation | Opcode | Required accounts in order |
 |---|---|---|
-| `job_offer` | 0 | Writable job PDA, customer signer, writable funding signer, kernel executable, linked ProgramData, System executable |
+| `job_offer` | 0 | Writable job PDA, customer signer, writable funding signer, kernel executable, linked ProgramData, System program by its all-zero key |
 | `job_accept` | 1 | Writable job, worker signer |
 | `job_submit` | 2 | Writable job |
 | `job_pay` | 3 | Writable job, writable beneficiary |

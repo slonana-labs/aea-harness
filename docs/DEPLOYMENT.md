@@ -1,7 +1,14 @@
 # Deployment
 
 How the two programs go onto Slonana and into the AEA registry. These steps
-have not been run yet. The deploying wallet has no SLON, and SLON has no faucet.
+have not been run yet, for two reasons:
+
+- The deploying wallet has no SLON, and SLON has no faucet.
+- The programs have only ever run on a local Agave validator. Three
+  differences between Agave and Slonana were found by reading
+  ([R-13 to R-15](RESEARCH.md#r-13-the-programdata-executable-flag-is-not-stable-on-slonana)).
+  Run the full lifecycle on a Slonana bank before the step below that cannot be
+  undone.
 
 ## What it costs
 
@@ -18,8 +25,8 @@ On 7 December 2026 it asked for about 1.21 SLON:
 
 | Program | Size | Capacity | Lamports |
 |---|---|---|---|
-| Kernel | 1.19 MB | Exact | 167,288,570 |
-| Harness | 4.98 MB | Double, to leave room for upgrades | 1,046,631,260 |
+| Kernel | 1.19 MB | Exact | 167,154,120 |
+| Harness | 4.98 MB | Double, to leave room for upgrades | 1,046,661,550 |
 
 About 432 million of that is rent for the two upload buffers. The preflight
 counts it because the wallet must hold it during the upload.
@@ -49,7 +56,7 @@ Kernel:
 ```sh
 slonana program deploy build/sbf/kernel.so \
     --program-keypair <kernel keypair> \
-    --max-len 1194000 \
+    --max-len 1193040 \
     --aea-kind escrow --aea-name aea-job-kernel
 ```
 
@@ -69,7 +76,7 @@ slonana program show <kernel program id>
 ```
 
 `Upgrade Authority` must read `none: immutable`, and the ProgramData account must be
-1,194,045 bytes. The SHA-256 of its bytes after the first 45 must equal the pin
+1,193,085 bytes. The SHA-256 of its bytes after the first 45 must equal the pin
 in [worker_kernel_id.d](../source/aea/worker_kernel_id.d).
 
 Harness:

@@ -178,7 +178,8 @@ private ExecutableCase[] bindings()
     {
         auto f = codeFixture();
         f.flags[1] = cast(ubyte) flags;
-        cases ~= item("ProgramData privilege " ~ to!string(flags), f, 801);
+        // The executable flag alone is accepted: Slonana sets it on every loader-owned account.
+        cases ~= item("ProgramData privilege " ~ to!string(flags), f, flags == 4 ? 0 : 801);
     }
     auto owner = codeFixture();
     owner.owners[1] = v2[].dup;

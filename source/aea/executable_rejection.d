@@ -129,7 +129,7 @@ private RejectionReason classify(const(ubyte)[] bytes, ref const Frame frame,
             return RejectionReason.programState;
         ref const AccountView data = frame.accounts[roles.data];
         const owner = bytes[data.ownerOffset .. data.ownerOffset + 32];
-        if (view.dataExecutable || loaderKind(owner) != LoaderKind.upgradeable)
+        if (loaderKind(owner) != LoaderKind.upgradeable)
             return RejectionReason.programDataState;
         if (view.data.length < 109)
             return RejectionReason.programDataState;

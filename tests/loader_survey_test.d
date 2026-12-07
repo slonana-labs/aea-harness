@@ -5,12 +5,15 @@ import std.base64 : Base64;
 import std.json : JSONValue, parseJSON;
 import std.stdio : writeln;
 
-private JSONValue program(string pubkey, const(ubyte)[] key)
+private JSONValue program(string pubkey, const(ubyte)[] key, bool executable = true)
 {
     const(ubyte)[] tag = [2, 0, 0, 0];
     return JSONValue([
         "pubkey": JSONValue(pubkey),
-        "account": JSONValue(["data": JSONValue([Base64.encode(tag ~ key), "base64"])])
+        "account": JSONValue([
+            "executable": JSONValue(executable),
+            "data": JSONValue([Base64.encode(tag ~ key), "base64"])
+        ])
     ]);
 }
 
@@ -42,26 +45,29 @@ void main()
 
     ubyte[32] a = 1, b = 2, c = 3, d = 4;
     auto programs = [program("A", a[]), program("B", b[]), program("C", c[]), program("D", d[])];
-    const agave = loaderSurvey(programs, [
-        header(false, 1), header(false, 0), header(false, 1), header(false, 1)
+    // The ProgramData flag differs between networks and is reported, never required.
+    const flagged = loaderSurvey(programs, [
+        header(true, 1), header(false, 0), header(true, 1), header(false, 1)
     ]);
-    assert(brokenAssumptions(agave).length == 0);
-    assert(agave["immutablePrograms"].array.length == 1 && agave["immutablePrograms"][0].str == "B");
-    assert(agave["deploySlotRange"][0].get!ulong == 7 && agave["deploySlotRange"][1].get!ulong == 7);
+    assert(brokenAssumptions(flagged).length == 0);
+    assert(flagged["executableProgramData"].array.length == 2);
+    assert(flagged["immutablePrograms"].array.length == 1 && flagged["immutablePrograms"][0].str == "B");
+    assert(flagged["deploySlotRange"][0].get!ulong == 7 && flagged["deploySlotRange"][1].get!ulong == 7);
 
-    // One executable ProgramData breaks the rule; foreign and missing accounts are set aside.
-    const mixed = loaderSurvey(programs, [
-        header(true, 1), header(false, 1), header(true, 1, "11111111111111111111111111111111"),
-        JSONValue(null)
+    // A foreign owner, a wrong tag and a missing account each break the ProgramData binding.
+    const unbound = loaderSurvey(programs, [
+        header(false, 1), header(false, 1, "11111111111111111111111111111111"),
+        header(false, 1, upgradeableLoader, 1), JSONValue(null)
     ]);
-    assert(mixed["validProgramDataCount"].get!ulong == 2);
-    assert(mixed["missingOrMalformed"].array.length == 2);
-    assert(mixed["executableProgramData"].array.length == 1 && mixed["executableProgramData"][0].str == "A");
-    const broken = brokenAssumptions(mixed);
-    assert(broken.length == 1);
-    assert(broken[0] == "ProgramData is nonexecutable (1 of 2 deployed programs disagree)");
+    assert(unbound["validProgramDataCount"].get!ulong == 1);
+    assert(unbound["missingOrMalformed"].array.length == 3);
+    assert(brokenAssumptions(unbound) == [
+        "ProgramData is loader-owned with tag 3 (3 of 4 deployed programs disagree)"
+    ]);
 
-    const untagged = loaderSurvey(programs[0 .. 1], [header(true, 1, upgradeableLoader, 1)]);
-    assert(untagged["validProgramDataCount"].get!ulong == 0 && brokenAssumptions(untagged).length == 0);
-    writeln("PASS loader survey: base58, ProgramData binding and the nonexecutable assumption can fail");
+    auto idle = [program("A", a[], false), program("B", b[])];
+    assert(brokenAssumptions(loaderSurvey(idle, [header(true, 1), header(true, 1)])) == [
+        "Program accounts are executable (1 of 2 deployed programs disagree)"
+    ]);
+    writeln("PASS loader survey: base58, ProgramData binding and both network assumptions can fail");
 }

@@ -28,6 +28,7 @@ struct ProgramData
 {
     string program;
     string address;
+    bool programExecutable;
     bool found;
     bool loaderOwned;
     bool tagged;
@@ -45,19 +46,22 @@ string programDataAddress(JSONValue program)
     return base58(data[4 .. 36]);
 }
 
-private ProgramData observed(string program, string address, JSONValue account)
+private ProgramData observed(string program, string address, bool programExecutable, JSONValue account)
 {
     const header = Base64.decode(account["data"][0].str);
     const complete = header.length >= 13;
-    return ProgramData(program, address, true, account["owner"].str == upgradeableLoader,
+    return ProgramData(program, address, programExecutable, true,
+            account["owner"].str == upgradeableLoader,
             complete && readLE(header, 0, 4) == 3, account["executable"].boolean,
             complete && header[12] == 0, complete ? readLE(header, 4, 8) : 0);
 }
 
-ProgramData programData(string program, string address, JSONValue account)
+ProgramData programData(JSONValue program, JSONValue account)
 {
-    return account.type == JSONType.object ? observed(program, address,
-            account) : ProgramData(program, address);
+    const key = program["pubkey"].str, address = programDataAddress(program);
+    const flagged = program["account"]["executable"].boolean;
+    return account.type == JSONType.object ? observed(key, address, flagged,
+            account) : ProgramData(key, address, flagged);
 }
 
 private JSONValue programs(const ProgramData[] facts)
@@ -76,29 +80,33 @@ private JSONValue assumption(string name, string[] requiredBy, size_t counterexa
     ]);
 }
 
-/// Compares deployed ProgramData accounts with what the harness requires of them.
+/// Compares deployed programs with what the harness still requires of them.
 JSONValue loaderSurvey(JSONValue[] programAccounts, JSONValue[] headers)
 {
     enforce(programAccounts.length == headers.length, "one ProgramData header per program");
-    const every = zip(programAccounts, headers).map!(pair => programData(pair[0]["pubkey"].str,
-            programDataAddress(pair[0]), pair[1])).array;
+    const every = zip(programAccounts, headers).map!(pair => programData(pair[0], pair[1])).array;
     const valid = every.filter!(fact => fact.found && fact.loaderOwned && fact.tagged).array;
     const executable = valid.filter!(fact => fact.executable).array;
+    const unbound = every.filter!(fact => !(fact.found && fact.loaderOwned && fact.tagged)).array;
+    const inert = every.filter!(fact => !fact.programExecutable).array;
     const slots = valid.map!(fact => fact.deploySlot).array;
     return JSONValue([
         "loader": JSONValue(upgradeableLoader),
         "programCount": JSONValue(every.length),
         "validProgramDataCount": JSONValue(valid.length),
-        "missingOrMalformed": programs(every.filter!(fact => !(fact.found
-                && fact.loaderOwned && fact.tagged)).array),
+        "missingOrMalformed": programs(unbound),
         "executableProgramData": programs(executable),
         "nonexecutableProgramData": programs(valid.filter!(fact => !fact.executable).array),
         "immutablePrograms": programs(valid.filter!(fact => fact.immutableCode).array),
         "deploySlotRange": JSONValue([slots.fold!min(ulong.max), slots.fold!max(0UL)]),
         "assumptions": JSONValue([
-            assumption("ProgramData is nonexecutable", [
-                "source/aea/executable.d", "source/aea/worker_job_accounts.d"
-            ], executable.length, valid.length)
+            assumption("Program accounts are executable", [
+                "source/aea/executable.d", "source/aea/job_deployment.d"
+            ], inert.length, every.length),
+            assumption("ProgramData is loader-owned with tag 3", [
+                "source/aea/executable.d", "source/aea/job_deployment.d",
+                "source/aea/worker_job_trust.d"
+            ], unbound.length, every.length)
         ])
     ]);
 }

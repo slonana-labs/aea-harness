@@ -153,9 +153,6 @@ ProbeCase[] rejectionCases()
         tag.bytes[tag.offsets[5] + at] = 4;
         cases ~= retained("malformed ProgramData state", tag, 904);
     }
-    auto dataExecutable = probeFixture();
-    dataExecutable.bytes[dataExecutable.offsets[5] - 85] = 1;
-    cases ~= retained("canonical ProgramData executable", dataExecutable, 904);
     foreach (kind; [cast(ubyte) 1, cast(ubyte) 2, cast(ubyte) 3])
     {
         auto code = probeFixture(0, kind);

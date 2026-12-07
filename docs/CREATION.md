@@ -14,7 +14,7 @@ bank and multisig controller invocation still require verification.
 ## Authority and addresses
 
 Clients supply five distinct PDAs, the administrative signer, an independent
-funding signer when needed, and the readonly System executable as the last
+funding signer when needed, and the readonly System program as the last
 account. The runtime authenticates the signer privileges.
 
 | Position | Role | Required initial state |
@@ -26,7 +26,7 @@ account. The runtime authenticates the signer privileges.
 | 4 | Discovery | Canonical PDA; writable, System-owned, empty data |
 | 5 | Origin/admin | Signer, writable System-owned empty-data payer when it funds creation |
 | 6 | Optional separate payer | Signer, writable, System-owned, empty data |
-| Last (6 or 7) | System program | Fixed all-zero public key, executable, readonly, nonsigner |
+| Last (6 or 7) | System program | Fixed all-zero public key, readonly, nonsigner. Its owner and executable flag are not read |
 
 With a separate payer, the origin may be a program-owned controller PDA, including
 one with its own state. A multisig controller can sign through CPI while a

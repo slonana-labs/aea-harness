@@ -78,8 +78,8 @@ is exactly 32 bytes, not an additional account. The caller must encode each
 
 | Name | Opcode | Roles, in order | Required version / payload length |
 |---|---|---|---|
-| `create` | `00` | Five writable PDAs (Core, action, receipts, treasury, discovery), admin signer/writable and payer, readonly System executable | `2 / 112` |
-| `create_control` | `30` | Same five writable PDAs, admin signer, distinct payer signer/writable, readonly System executable | `2 / 112` |
+| `create` | `00` | Five writable PDAs (Core, action, receipts, treasury, discovery), admin signer/writable and payer, readonly System program | `2 / 112` |
+| `create_control` | `30` | Same five writable PDAs, admin signer, distinct payer signer/writable, readonly System program | `2 / 112` |
 | `configure` | `01` | Core, action, receipts writable; treasury readonly; admin signer | `1 / 96` |
 | `coordinate` | `02` | Core, action, receipts writable; treasury readonly | `1 / 16` |
 | `discover` | `03` | Core readonly; discovery writable; registry index readonly | `1 / 17`, operation `0` |

@@ -19,8 +19,9 @@ to spend the agent's money.
 | Upgradeable loader | Exactly 36 bytes: LE32 tag `2`, ProgramData key | Exact referenced, loader-owned ProgramData | LE32 tag `3`, LE64 slot, option byte, 32-byte authority area; ELF begins at offset 45 |
 
 Program accounts must be executable, readonly, nonsigner and canonical account
-roles. ProgramData must be nonexecutable, readonly, nonsigner and a different
-canonical role. Both keys must be nonzero and the ProgramData key must match the
+roles. ProgramData must be readonly, nonsigner and a different
+canonical role; its executable flag is not read, because Slonana sets it on every
+loader-owned account. Both keys must be nonzero and the ProgramData key must match the
 program's pointer exactly. Owners are compared against the three fixed loader IDs.
 Native programs, unknown loaders, buffers and uninitialized accounts are rejected.
 

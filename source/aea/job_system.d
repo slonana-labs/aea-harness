@@ -8,20 +8,13 @@ import aea.cpi;
 import aea.job_state : zeroBytes;
 import aea.loader;
 
-private enum ubyte[32] nativeLoader = [
-    5, 135, 132, 191, 20, 139, 164, 40, 47, 176, 18, 87, 72, 136, 169, 241,
-    83, 160, 125, 173, 247, 101, 192, 69, 92, 154, 151, 3, 128, 0, 0, 0
-];
-
+/// The all-zero key is the System program's identity. Slonana stores no account
+/// for it, so owner and executable flag are whatever the bank presents.
 package(aea) bool systemRole(const(ubyte)[] bytes, ref const AccountView account)
 @safe pure nothrow @nogc
 {
-    uint difference;
-    static foreach (i; 0 .. 32)
-        difference |= bytes[account.ownerOffset + i] ^ nativeLoader[i];
-    return account.canonicalIndex == 5 && account.executable && !account.signer && !account
-        .writable
-        && zeroBytes(bytes[account.keyOffset .. account.keyOffset + 32]) && difference == 0;
+    return account.canonicalIndex == 5 && !account.signer && !account.writable
+        && zeroBytes(bytes[account.keyOffset .. account.keyOffset + 32]);
 }
 
 private void info(ubyte[] bytes, ref const AccountView account, ref SolAccountInfo output)

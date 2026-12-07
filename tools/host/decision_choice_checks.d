@@ -80,7 +80,8 @@ private void failures(ref Runner runner, ref ReadFixture base, ubyte fill, size_
     {
         if (role == 6 && base.offsets[6] == base.offsets[5])
             continue;
-        foreach (distance; [80, 87, 86, 85])
+        // Role 6 is ProgramData. Its executable flag (distance 85) is not part of its role.
+        foreach (distance; role == 6 ? [80, 87, 86] : [80, 87, 86, 85])
         {
             auto bad = base;
             bad.bytes = base.bytes.dup;

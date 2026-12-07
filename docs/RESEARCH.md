@@ -224,10 +224,10 @@ metrics separate sponsorship from earned operating income.
 A read-only survey on 6 December 2026 found 32 upgradeable programs on Slonana.
 Their layout matches the harness: a 36-byte Program account with tag `2` and a
 loader-owned ProgramData account with tag `3` and a 45-byte header. One rule
-does not match the [recorded accounts](research/slonana-loader-accounts.json):
+did not match the [recorded accounts](research/slonana-loader-accounts.json):
 RPC reports 31 of 32 ProgramData accounts as executable, and the
-[executable identity boundary](EXECUTABLES.md) and the worker adapter both
-require a nonexecutable ProgramData account.
+[executable identity boundary](EXECUTABLES.md), the kernel and the worker adapter all
+required a nonexecutable ProgramData account.
 
 The validator source explains the split. These files are identical at
 `a9fa0ffaa`, the commit the RPC node reported, and in the reviewed checkout of
@@ -241,19 +241,49 @@ The validator source explains the split. These files are identical at
 | `src/validator/core/helpers.cpp`, `ch_row_to_account` | Sets the flag on every account a BPF loader owns when it rebuilds one from a stored row |
 | `src/svm/lt_hash.cpp` | Includes the flag in the account hash |
 | `src/svm/bpf_loader.cpp`, `SetAuthority` | Clears the option byte when no new authority is given |
+| `src/svm/bank.cpp`, `Bank::process_transaction` | Sets the flag on every loaded account a BPF loader owns, for every transaction |
 
-So a program receives whatever flag is stored, and the stored flag depends on
-which path last wrote the account. A harness rule that requires either value is
-wrong for this network. Loader ownership, the tag and the Program account's
-pointer already bind ProgramData; the flag adds nothing to that binding.
+So during execution a program on Slonana always sees ProgramData flagged
+executable, whatever is stored. Loader ownership, the tag and the Program
+account's pointer already bind ProgramData; the flag adds nothing to that binding.
+
+The rule is removed. The identity boundary, the kernel's own deployment check
+and the worker adapter no longer read the ProgramData flag. Changing the kernel
+changed its image, so the pin in
+[worker_kernel_id.d](../source/aea/worker_kernel_id.d) changed with it.
 
 All 32 programs have an upgrade authority. The worker adapter trusts only a
 kernel with none. The source implements removal, but no deployed program shows it.
 
 This is a source reading plus an RPC observation. Nothing here has executed on a
-Slonana bank, and it does not show which path produced the 31 stored flags. The
-rule is unchanged. `make inspect-network` now repeats the survey and fails while
-the rule and the network disagree.
+Slonana bank.
+
+### R-14: Slonana stores no account for the System program
+
+RPC returns no account for the System program, the loaders or the Vote program
+at finalized commitment. The bank presents a missing account as owned by the
+all-zero key, with no lamports, no data and the executable flag clear. No code
+path in the validator creates an account owned by the native loader.
+
+The kernel required the System account it forwards to be executable and owned
+by the native loader, and agent creation required it executable. Neither can be
+true on this network, so every job offer and every agent creation would have
+failed. Both now identify the System program by its all-zero key alone, which is
+its identity.
+
+Not established: the exact account the bank hands a program for that key. The
+[recorded observation](research/slonana-loader-accounts.json) is RPC plus source.
+
+### R-15: account ownership needs a run on a Slonana bank
+
+Both programs treat "this account is owned by me" as proof that they wrote its
+contents, and treat a System-owned wallet as controlled by its key. Those are
+runtime guarantees. They have only been exercised on Agave. The validator's
+account-change rules differ from Agave's for accounts that hold no lamports and
+no data, and that difference has been reported to the validator maintainers.
+
+Until both programs have run their full lifecycle on a Slonana bank, the kernel
+must not have its upgrade authority removed. Removal is permanent.
 
 ## 6. Recorded defaults and their status
 

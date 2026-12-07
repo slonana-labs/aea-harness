@@ -59,7 +59,7 @@ private bool owner(const(ubyte)[] bytes, ref const WorkerContext context, size_t
         const admin = context.preparing && index == 8;
         const writable = index < 2 || (!context.preparing
                 && (index == context.treasuryIndex || index == context.jobIndex));
-        return account.canonicalIndex == index && account.executable == (index == 3)
+        return account.canonicalIndex == index && (index == 4 || account.executable == (index == 3))
             && account.signer == admin && (admin || account.writable == writable);
     }
 

@@ -105,7 +105,7 @@ private bool systemTail(ref const AccountLayout layout) @safe pure nothrow @nogc
 {
     const last = layout.original.count - 1;
     ref const AccountView account = layout.original.accounts[last];
-    return account.executable && account.canonicalIndex == last && !account.signer
+    return account.canonicalIndex == last && !account.signer
         && !account.writable && allZero(layout.keys[last][]);
 }
 

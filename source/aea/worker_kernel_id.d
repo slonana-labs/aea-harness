@@ -1,8 +1,8 @@
 /// Exact reviewed kernel artifact shared by runtime trust and the D build gate.
 module aea.worker_kernel_id;
 
-enum size_t workerKernelBytes = 1_194_000;
-enum string workerKernelSha256 = "f5a9f4eaa936f3bc37e7ffc764d1a9676abbf67a0ca978a9e622a42510f8b8cc";
+enum size_t workerKernelBytes = 1_193_040;
+enum string workerKernelSha256 = "db0e398d4f03cdaf775010fa6c0ee42cc6512518e7f7968e36933e02afa94342";
 
 private ubyte hex(char ch) @safe pure nothrow @nogc
 {

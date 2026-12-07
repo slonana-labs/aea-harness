@@ -48,6 +48,8 @@ private struct Fixture
     size_t instruction;
     JobOffer offer;
     bool sharedPayer;
+    /// Accounts as Slonana presents them: ProgramData flagged executable, System absent from the store.
+    bool slonana;
     ulong opening;
 }
 
@@ -79,10 +81,11 @@ private void appendAccount(ref Fixture fixture, size_t index, ubyte id,
     fixture.bytes ~= record;
 }
 
-private Fixture fixture(bool sharedPayer = false, bool fnv = false, ulong opening = 100)
+private Fixture fixture(bool sharedPayer = false, bool fnv = false, ulong opening = 100, bool slonana = false)
 {
     Fixture value;
     value.sharedPayer = sharedPayer;
+    value.slonana = slonana;
     value.opening = opening;
     value.bytes = little(6);
     appendAccount(value, 0, 1, key(0), 2, null, opening);
@@ -100,8 +103,8 @@ private Fixture fixture(bool sharedPayer = false, bool fnv = false, ulong openin
     writeLE(code, 0, 3, 4);
     writeLE(code, 4, 90, 8);
     code[45 .. 49] = [127, 'E', 'L', 'F'];
-    appendAccount(value, 4, 7, upgradeable[], 0, code, 1000);
-    appendAccount(value, 5, 0, nativeLoader[], 4, null, 1);
+    appendAccount(value, 4, 7, upgradeable[], slonana ? 4 : 0, code, 1000);
+    appendAccount(value, 5, 0, slonana ? key(0) : nativeLoader[], slonana ? 0 : 4, null, slonana ? 0 : 1);
     const input = jobInput();
     value.offer = JobOffer(7, 50, 120, 150, 2816, 2866);
     value.offer.worker[] = 3;
@@ -270,7 +273,7 @@ nothrow @nogc
     const opcode = instruction.data[0];
     assert(count == (opcode == 2 ? 3 : 2));
     assert(instruction.count + 1 == count);
-    assert(infos[count - 1].executable == 1 && infos[count - 1].writable == 0);
+    assert(infos[count - 1].executable == (active.slonana ? 0 : 1) && infos[count - 1].writable == 0);
     foreach (b; infos[count - 1].key[0 .. 32])
         assert(b == 0);
     const jobIndex = opcode == 2 ? 1 : 0;
@@ -323,29 +326,30 @@ private void reset(Fixture value, Fault selected = Fault.none, size_t at = 1)
 
 private void successfulOffers()
 {
-    foreach (sharedPayer; [false, true])
-        foreach (fnv; [false, true])
-            foreach (opening; [0UL, 100UL, 2866UL, 5000UL])
-            {
-                reset(fixture(sharedPayer, fnv, opening));
-                auto expected = active.bytes.dup;
-                auto record = jobRecord(1);
-                record[320 .. 352] = sharedPayer ? 2 : 9;
-                writeLE(record, 416, 2816, 8);
-                writeLE(record, 424, opening, 8);
-                const debit = opening < 2866 ? 2866 - opening : 0;
-                writeLE(record, 432, debit, 8);
-                bindJobTerms(record);
-                const job = active.offsets[0], payer = active.offsets[2];
-                expected[job - 48 .. job - 16] = 6;
-                writeLE(expected, job - 16, opening + debit, 8);
-                writeLE(expected, job - 8, 1280, 8);
-                expected[job .. job + 1280] = record;
-                writeLE(expected, payer - 16, 50_000 - debit, 8);
-                assert(offerJob(active.bytes, active.offer) == 0);
-                assert(calls == (debit == 0 ? 2 : 3));
-                assert(active.bytes == expected, "entire serialized account/instruction postimage");
-            }
+    foreach (slonana; [false, true])
+        foreach (sharedPayer; [false, true])
+            foreach (fnv; [false, true])
+                foreach (opening; [0UL, 100UL, 2866UL, 5000UL])
+                {
+                    reset(fixture(sharedPayer, fnv, opening, slonana));
+                    auto expected = active.bytes.dup;
+                    auto record = jobRecord(1);
+                    record[320 .. 352] = sharedPayer ? 2 : 9;
+                    writeLE(record, 416, 2816, 8);
+                    writeLE(record, 424, opening, 8);
+                    const debit = opening < 2866 ? 2866 - opening : 0;
+                    writeLE(record, 432, debit, 8);
+                    bindJobTerms(record);
+                    const job = active.offsets[0], payer = active.offsets[2];
+                    expected[job - 48 .. job - 16] = 6;
+                    writeLE(expected, job - 16, opening + debit, 8);
+                    writeLE(expected, job - 8, 1280, 8);
+                    expected[job .. job + 1280] = record;
+                    writeLE(expected, payer - 16, 50_000 - debit, 8);
+                    assert(offerJob(active.bytes, active.offer) == 0);
+                    assert(calls == (debit == 0 ? 2 : 3));
+                    assert(active.bytes == expected, "entire serialized account/instruction postimage");
+                }
 }
 
 private void deniedOffers()

@@ -21,7 +21,7 @@
 24 source/aea/detail_state.d
 53 source/aea/discovery.d
 28 source/aea/discovery_input.d
-28 source/aea/executable.d
+26 source/aea/executable.d
 25 source/aea/executable_rejection.d
 1 source/aea/hashing.d
 3 source/aea/job_deployment.d

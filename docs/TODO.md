@@ -91,11 +91,14 @@ runtime cannot meet its stated properties.
   both inactive and active; local refresh tests do not prove runtime sync behavior.
 - [ ] Verify actual Slonana loader execution, account/CPI semantics and measured
   worst-case resources; offline SBF execution does not satisfy this gate.
-- [ ] Stop requiring a nonexecutable ProgramData account in the executable
-  identity boundary and the worker adapter. Slonana stores the flag set on 31 of
-  32 deployed programs and passes the stored flag to programs
+- [x] Stop reading the ProgramData executable flag in the identity boundary, the
+  kernel and the worker adapter
   ([R-13](RESEARCH.md#r-13-the-programdata-executable-flag-is-not-stable-on-slonana)).
-  `make inspect-network` fails until this is done.
+- [x] Identify the System program by its key alone in the kernel and in creation
+  ([R-14](RESEARCH.md#r-14-slonana-stores-no-account-for-the-system-program)).
+- [ ] Run the full kernel and worker lifecycle on a Slonana bank before removing
+  the kernel's upgrade authority
+  ([R-15](RESEARCH.md#r-15-account-ownership-needs-a-run-on-a-slonana-bank)).
 - [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
   byte becomes zero. The loader source implements it, no deployed program is
   immutable, and the worker adapter requires an immutable kernel.
