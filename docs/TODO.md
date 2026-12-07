@@ -96,6 +96,9 @@ runtime cannot meet its stated properties.
   ([R-13](RESEARCH.md#r-13-the-programdata-executable-flag-is-not-stable-on-slonana)).
 - [x] Identify the System program by its key alone in the kernel and in creation
   ([R-14](RESEARCH.md#r-14-slonana-stores-no-account-for-the-system-program)).
+- [x] Give the worker adapter compiled rejection cases with an exact status each, run
+  its kernel calls against the built kernel, and prove the cases can fail
+  ([how](DEVELOPMENT.md#checks-for-the-worker-adapter)).
 - [ ] Run the full kernel and worker lifecycle on a Slonana bank before removing
   the kernel's upgrade authority
   ([R-15](RESEARCH.md#r-15-account-ownership-needs-a-run-on-a-slonana-bank)).

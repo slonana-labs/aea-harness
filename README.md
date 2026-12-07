@@ -98,6 +98,7 @@ compiler limits you are likely to hit.
 | `make test` | Unit tests only |
 | `make build-sbf` | Build the programs into `build/sbf/` |
 | `make check-docs` | Check links and code fences in the docs |
+| `make test-worker-mutants` | Break the paid-work rules one by one and require a failing test |
 | `make test-worker-bank` | Agent earns from a job on a local validator |
 | `make test-kernel-bank` | Escrow only, on a local validator |
 | `make test-harness-bank` | Agent creation only, on a local validator |

@@ -282,6 +282,29 @@ an oversized handler; split phases or reduce owned data.
 | Any change to code the kernel compiles changes its hash | Update the pin in [worker_kernel_id.d](../source/aea/worker_kernel_id.d); the build fails until it matches |
 | Test oracles in `tools/host/` do not import production modules | They are a second, independent implementation of the byte layouts |
 
+## Checks for the worker adapter
+
+The worker adapter is the code that earns money, so it has two extra checks.
+
+`make check` runs [over a hundred cases](../tools/host/worker_fixtures.d) against the built
+harness. Each case is one preparation or one execution. A rejected case names
+the exact status it must return and must leave every account byte unchanged.
+When the harness calls the kernel, the [check](../tools/host/worker_checks.d)
+runs the built kernel, so accept, submit and pay run for real. It can also change
+an account after a kernel call returns, the way a misbehaving callee would, and
+the harness must refuse.
+
+`make test-worker-mutants` proves those cases can fail. It copies the source
+into `build/mutants/`, breaks one rule in the copy, builds the harness from it
+and requires the case written for that rule to fail. The
+[list of breaks](../tools/host/worker_mutations.d) is plain text replacement.
+It takes about twelve minutes, so it is not part of `make check`. Run it after
+changing the adapter or its cases. When you add a rule, add a case and a break.
+
+Neither check runs on a validator. Address derivation is a lookup table, and
+nothing enforces account privileges or rolls back a failed transaction. Those
+need `make test-worker-bank`.
+
 ## Formatting and lint
 
 Install the pinned D tools once:

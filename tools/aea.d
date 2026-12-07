@@ -36,11 +36,13 @@ import host.decision_checks;
 import host.decision_choice_checks;
 import host.job_checks;
 import host.kernel_checks;
+import host.worker_checks;
+import host.worker_mutations;
 import aea.worker_kernel_id : workerKernelBytes, workerKernelSha256;
 import host.style;
 import std.stdio : writeln, stderr;
 import std.file : read, readText, write, mkdirRecurse, exists, dirEntries, SpanMode;
-import std.path : buildPath, baseName;
+import std.path : buildPath, baseName, dirName;
 import std.process : execute, environment;
 import std.json : JSONValue, parseJSON, toJSON;
 import std.digest.sha : sha256Of;
@@ -280,6 +282,33 @@ private void verifyWorkerPin(string name, scope const(ubyte)[] elf)
                 "The harness worker pin must match the independently linked kernel ELF.");
 }
 
+enum string[] sbfLinkerFlags = [
+    "-z", "notext", "-T", "vendor/slonana/sbf.ld", "--shared", "--Bsymbolic",
+    "--entry=entrypoint", "--version-script=toolchain/entrypoint.exports", "--gc-sections"
+];
+
+string[] sbfFlags(string include, string source)
+{
+    return [
+        "-betterC", "-Oz", "-boundscheck=off", "-mtriple=bpfel-none-none",
+        "--bpf-stack-size=4096", "-I" ~ include, "-i", "--singleobj", "-c", source
+    ];
+}
+
+/// LDC emits a generic BPF object; the machine field is patched to SBF before linking.
+void linkSbf(Tools t, const(string)[] flags, string obj, string artifact)
+{
+    run([t.ldc] ~ flags ~ ["-of=" ~ obj]);
+    auto bytes = cast(ubyte[]) read(obj);
+    enforce(bytes.length >= 64, "truncated compiler object");
+    enforce(bytes[0 .. 6] == [127, 69, 76, 70, 2, 1], "ELF64 little-endian object required");
+    enforce(readLE(bytes, 16, 2) == 1, "relocatable compiler object required");
+    enforce(readLE(bytes, 18, 2) == 247, "unpatched BPF object required");
+    writeLE(bytes, 18, 263, 2);
+    write(obj, bytes);
+    run([t.linker] ~ sbfLinkerFlags ~ [obj, "-o", artifact]);
+}
+
 void buildSbf(Tools t)
 {
     mkdirRecurse("build/sbf");
@@ -293,25 +322,8 @@ void buildSbf(Tools t)
         const stem = production ? name : name ~ "_entry";
         const source = (production ? "programs/" : "probes/") ~ stem ~ ".d";
         const obj = "build/sbf/" ~ stem ~ ".o", artifact = "build/sbf/" ~ stem ~ ".so";
-        string[] flags = [
-            "-betterC", "-Oz", "-boundscheck=off", "-mtriple=bpfel-none-none",
-            "--bpf-stack-size=4096",
-            "-Isource", "-i", "--singleobj", "-c", source
-        ];
-        flags ~= dependencyFlags(name);
-        run([t.ldc] ~ flags ~ ["-of=" ~ obj]);
-        auto bytes = cast(ubyte[]) read(obj);
-        enforce(bytes.length >= 64, "truncated compiler object");
-        enforce(bytes[0 .. 6] == [127, 69, 76, 70, 2, 1], "ELF64 little-endian object required");
-        enforce(readLE(bytes, 16, 2) == 1, "relocatable compiler object required");
-        enforce(readLE(bytes, 18, 2) == 247, "unpatched BPF object required");
-        writeLE(bytes, 18, 263, 2);
-        write(obj, bytes);
-        const string[] linkerFlags = [
-            "-z", "notext", "-T", "vendor/slonana/sbf.ld", "--shared", "--Bsymbolic",
-            "--entry=entrypoint", "--version-script=toolchain/entrypoint.exports", "--gc-sections"
-        ];
-        run([t.linker] ~ linkerFlags ~ [obj, "-o", artifact]);
+        auto flags = sbfFlags("source", source) ~ dependencyFlags(name);
+        linkSbf(t, flags, obj, artifact);
         auto image = inspectElf(cast(ubyte[]) read(artifact), artifactImports(name));
         verifyWorkerPin(name, image.bytes);
         string[] sources = initialSources(name);
@@ -410,7 +422,7 @@ void buildSbf(Tools t)
                 "synthetic account context, no public admission or funding";
         report["toolchain"] = t.lock;
         report["flags"] = JSONValue(flags);
-        report["linkerFlags"] = JSONValue(linkerFlags);
+        report["linkerFlags"] = JSONValue(sbfLinkerFlags);
         report["sourceDigests"] = digests(sources);
         report["artifactSha256"] = digest(image.bytes);
         report["inspection"] = inspection(image);
@@ -800,6 +812,16 @@ void vmChecks(Tools t)
     ]);
     save("build/sbf/kernel-execution.json", kernel);
     writeln(toJSON(kernel, true));
+    auto worker = workerChecks();
+    worker["harnessSha256"] = fileDigest("build/sbf/harness.so");
+    worker["kernelSha256"] = fileDigest("build/sbf/kernel.so");
+    worker["sourceDigests"] = digests([
+        "tools/host/worker_checks.d", "tools/host/worker_fixtures.d",
+        "tools/host/job_fixtures.d", "tools/host/snapshot_fixtures.d",
+        "tools/host/vm.d", "tools/host/elf.d"
+    ]);
+    save("build/sbf/worker-execution.json", worker);
+    writeln(toJSON(worker, true));
 }
 
 JSONValue runCorpus(string name)
@@ -912,12 +934,55 @@ void deployPreflightCommand()
     writeln("PASS deploy preflight: rules match the network and the deployer covers rent and fees");
 }
 
+/// Breaks one adapter rule at a time in a copy of the source and requires red checks.
+void workerMutants(Tools t)
+{
+    enforce(exists("build/sbf/kernel.so") && exists("build/sbf/harness.so"), "run make build-sbf first");
+    enforce(workerFailures("build/sbf/harness.so").length == 0, "the unmodified harness must pass");
+    JSONValue[] rows;
+    string[] missed;
+    foreach (index, ref mutation; workerMutations)
+    {
+        const root = "build/mutants/" ~ index.to!string;
+        foreach (tree; ["source", "programs"])
+            foreach (entry; dirEntries(tree, "*.d", SpanMode.depth))
+            {
+                const target = buildPath(root, entry.name);
+                mkdirRecurse(dirName(target));
+                const text = readText(entry.name);
+                write(target, entry.name == mutation.file ? mutated(text, mutation) : text);
+            }
+        const artifact = root ~ "/harness.so";
+        linkSbf(t, sbfFlags(root ~ "/source", root ~ "/programs/harness.d"), root ~ "/harness.o", artifact);
+        const failures = workerFailures(artifact);
+        const alive = survivors(mutation, failures);
+        foreach (name; alive)
+            missed ~= mutation.rule ~ ": no failing case mentions \"" ~ name ~ "\"";
+        rows ~= JSONValue([
+            "rule": JSONValue(mutation.rule),
+            "file": JSONValue(mutation.file),
+            "failingCases": JSONValue(failures.length),
+            "caughtWhereIntended": JSONValue(alive.length == 0)
+        ]);
+        writeln(alive.length == 0 ? "caught  " : "MISSED  ", mutation.rule, " (", failures.length, " failing cases)");
+    }
+    auto report = parseJSON("{}");
+    report["mutations"] = JSONValue(rows);
+    report["harnessSha256"] = fileDigest("build/sbf/harness.so");
+    report["sourceDigests"] = digests([
+        "tools/host/worker_mutations.d", "tools/host/worker_fixtures.d", "tools/host/worker_checks.d"
+    ]);
+    save("build/sbf/worker-mutants.json", report);
+    enforce(missed.length == 0, missed.join("\n"));
+    writeln("PASS ", rows.length, " deliberate worker adapter defects, each caught by the case written for it");
+}
+
 int main(string[] args)
 {
     try
     {
         enforce(args.length == 2, "usage: aea-tool fixtures|test|build-sbf|test-sbf|check|check-docs"
-                ~ "|inspect-network|deploy-preflight|format|lint");
+                ~ "|inspect-network|deploy-preflight|test-worker-mutants|format|lint");
         const command = args[1];
         if (command == "format" || command == "lint")
         {
@@ -967,6 +1032,9 @@ int main(string[] args)
             vmChecks(t);
             runCorpus("aggregate");
             runCorpus("protocol");
+            break;
+        case "test-worker-mutants":
+            workerMutants(t);
             break;
         case "check":
             checkStyle(false);
