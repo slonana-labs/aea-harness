@@ -4,6 +4,7 @@ import host.elf;
 import host.vm;
 import host.network;
 import host.loader_survey : brokenAssumptions;
+import host.deploy : Artifact;
 import std.array : join;
 import host.corpus;
 import host.docs;
@@ -438,7 +439,8 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "style", "statement_style", "loader_survey", "bytes", "account_layout", "cpi", "state",
+        "style", "statement_style", "loader_survey", "deploy", "bytes", "account_layout", "cpi",
+        "state",
         "slonad",
         "persistence", "creation", "snapshot",
         "registry", "discovery", "probe", "mcp", "json", "descriptor", "executable", "probe_lifecycle",
@@ -881,12 +883,41 @@ JSONValue runCorpus(string name)
     return report;
 }
 
+private Artifact builtArtifact(string name, ulong capacityFactor)
+{
+    const path = "build/sbf/" ~ name ~ ".so";
+    enforce(exists(path), "missing " ~ path ~ "; run make build-sbf first");
+    const elf = cast(const(ubyte)[]) read(path);
+    verifyWorkerPin(name, elf);
+    return Artifact(name, digest(elf), elf.length, elf.length * capacityFactor);
+}
+
+/// Read-only. Takes the deployer's address, never its key.
+void deployPreflightCommand()
+{
+    const deployer = environment.get("SLON_DEPLOYER", "");
+    enforce(deployer.length != 0, "set SLON_DEPLOYER to the deploying wallet's address");
+    // The worker adapter accepts the kernel only at exact capacity; the harness keeps room to grow.
+    auto report = deployPreflight(environment.get("SLON_RPC", "https://rpc.slonana.com"), deployer,
+            [builtArtifact("kernel", 1), builtArtifact("harness", 2)]);
+    mkdirRecurse("build");
+    save("build/deploy-preflight.json", report);
+    writeln(toJSON(report["funding"], true));
+    const broken = brokenAssumptions(report["upgradeableLoader"]);
+    enforce(broken.length == 0,
+            "the harness assumes what this network does not do (docs/RESEARCH.md R-13): " ~ broken.join(
+            "; "));
+    enforce(report["funding"]["funded"].boolean, "the deployer is short by "
+            ~ report["funding"]["shortfallLamports"].toString ~ " lamports");
+    writeln("PASS deploy preflight: rules match the network and the deployer covers rent and fees");
+}
+
 int main(string[] args)
 {
     try
     {
-        enforce(args.length == 2,
-                "usage: aea-tool fixtures|test|build-sbf|test-sbf|check|check-docs|inspect-network|format|lint");
+        enforce(args.length == 2, "usage: aea-tool fixtures|test|build-sbf|test-sbf|check|check-docs"
+                ~ "|inspect-network|deploy-preflight|format|lint");
         const command = args[1];
         if (command == "format" || command == "lint")
         {
@@ -901,6 +932,11 @@ int main(string[] args)
         if (command == "check-docs")
         {
             checkDocs();
+            return 0;
+        }
+        if (command == "deploy-preflight")
+        {
+            deployPreflightCommand();
             return 0;
         }
         if (command == "inspect-network")

@@ -270,6 +270,18 @@ constraint of this implementation/toolchain, not a claim that every use of
 `std.sumtype` is impossible. Do not increase the 4,096-byte frame limit to conceal
 an oversized handler; split phases or reduce owned data.
 
+## Limits you will hit
+
+| Limit | What to do |
+|---|---|
+| No new `if` or loop statements in on-chain code | Compose predicates and steps. Lint enforces it through [statement-ratchet.txt](../statement-ratchet.txt) |
+| At most five argument registers per function; a slice uses two | The error is `stack arguments are not supported`. Use a nested function that closes over locals |
+| No struct return values | Write the result to a `ref` destination |
+| Stack frame at most 4,096 bytes | Put large locals in their own `pragma(inline, false)` function |
+| Complexity at most 30 per function | Split the function |
+| Any change to code the kernel compiles changes its hash | Update the pin in [worker_kernel_id.d](../source/aea/worker_kernel_id.d); the build fails until it matches |
+| Test oracles in `tools/host/` do not import production modules | They are a second, independent implementation of the byte layouts |
+
 ## Formatting and lint
 
 Install the pinned D tools once:

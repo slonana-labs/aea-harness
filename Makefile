@@ -1,6 +1,6 @@
 .NOTPARALLEL:
 .DEFAULT_GOAL := build/aea-tool
-.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network check-docs format lint
+.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint
 LDC ?= ldc2
 
 .PHONY: test-kernel-bank test-harness-bank test-worker-bank
@@ -45,6 +45,9 @@ check: build/aea-tool
 
 inspect-network: build/aea-tool
 	build/aea-tool inspect-network
+
+deploy-preflight: build/aea-tool
+	build/aea-tool deploy-preflight
 
 check-docs: build/aea-tool
 	build/aea-tool check-docs
