@@ -441,8 +441,8 @@ private void rebound(ref WorkerWorld world, size_t from, size_t to, ubyte value)
     bindJobTerms(world.job);
 }
 
-private enum state = 1180UL, policy = 1181UL, identity = 1182UL, phase = 1183UL,
-    deadline = 1184UL, margin = 1185UL, funding = 1186UL, settlement = 1188UL;
+private enum state = 1200UL, policy = 1201UL, identity = 1202UL, phase = 1203UL,
+    deadline = 1204UL, margin = 1205UL, funding = 1206UL, settlement = 1208UL;
 
 private void accountCases(ref Builder b)
 {

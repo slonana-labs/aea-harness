@@ -15,7 +15,7 @@ public import aea.snapshot : workerJobVerifier;
 enum WorkerStatus : ulong
 {
     ok,
-    state = 1180,
+    state = 1200,
     policy,
     identity,
     phase,

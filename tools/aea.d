@@ -451,7 +451,8 @@ void nativeTests(Tools t)
             writeln(run([binary, "build/fixtures/aggregate-generated.tsv"]).strip);
     }
     foreach (name; [
-        "style", "statement_style", "loader_survey", "deploy", "bytes", "account_layout", "cpi",
+        "style", "statement_style", "loader_survey", "deploy", "status_ranges", "bytes",
+        "account_layout", "cpi",
         "state",
         "slonad",
         "persistence", "creation", "snapshot",
