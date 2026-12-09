@@ -33,7 +33,11 @@ import aea.snapshot : SnapshotStatus;
 import aea.state : StateStatus;
 import aea.tool_call : ToolStatus;
 import aea.worker_job : WorkerStatus;
+import std.algorithm : maxElement, minElement;
 import std.conv : to;
+import std.array : join;
+import std.file : readText;
+import std.string : indexOf;
 import std.stdio : writeln;
 import std.meta : AliasSeq;
 import std.traits : EnumMembers;
@@ -83,6 +87,16 @@ int main()
                     if (code == other && !known(first.name, second.name))
                         clashes ~= first.name ~ " and " ~ second.name ~ " both return " ~ code.to!string;
     assert(clashes.length == 0, clashes[0]);
+    auto table = readText("docs/STATUS_CODES.md");
+    string[] missing;
+    foreach (o; owners)
+    {
+        auto row = "| " ~ o.name ~ " | " ~ o.codes.minElement.to!string ~ " | " ~ o.codes.maxElement
+            .to!string ~ " |";
+        if (table.indexOf(row) < 0)
+            missing ~= row;
+    }
+    assert(missing.length == 0, "docs/STATUS_CODES.md lacks:\n" ~ missing.join("\n"));
     writeln("PASS ", owners.length, " status enums return disjoint codes");
     return 0;
 }
