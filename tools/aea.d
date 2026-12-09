@@ -53,6 +53,7 @@ import std.exception : enforce;
 import std.algorithm : max, canFind;
 import std.zip : ZipArchive;
 import std.datetime.systime : Clock;
+import core.time : MonoTime;
 
 string digest(const(ubyte)[] data)
 {
@@ -79,6 +80,13 @@ string run(string[] args)
     const result = execute(args, maxOutput: 8 * 1024 * 1024);
     enforce(result.status == 0, args[0] ~ " failed:\n" ~ result.output);
     return result.output;
+}
+
+void timed(string label, void delegate() work)
+{
+    const start = MonoTime.currTime;
+    work();
+    stderr.writeln("TIME ", label, " ", (MonoTime.currTime - start).total!"msecs", " ms");
 }
 
 string resolve(string name)
@@ -1038,12 +1046,12 @@ int main(string[] args)
             workerMutants(t);
             break;
         case "check":
-            checkStyle(false);
-            nativeTests(t);
-            buildSbf(t);
-            vmChecks(t);
-            runCorpus("aggregate");
-            runCorpus("protocol");
+            timed("style", () => checkStyle(false));
+            timed("native tests", () => nativeTests(t));
+            timed("build sbf", () => buildSbf(t));
+            timed("vm checks", () => vmChecks(t));
+            timed("aggregate corpus", () { runCorpus("aggregate"); });
+            timed("protocol corpus", () { runCorpus("protocol"); });
             break;
         default:
             throw new Exception("unknown command: " ~ command);
