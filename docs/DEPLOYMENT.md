@@ -1,10 +1,11 @@
 # Deployment
 
-How the two programs go onto Slonana and into the AEA registry. These steps
-have not been run yet, for two reasons:
+How the two programs go onto Slonana and into the AEA registry. The kernel is
+deployed (see [Record](#record)). The steps after it have not been run, for two
+reasons:
 
-- The deploying wallet has no SLON, and SLON has no faucet.
-- The programs have only ever run on a local Agave validator. Three
+- The harness needs about 1.05 SLON and the wallet holds about 1.08 SLON.
+- The programs have only run on a local Agave validator. Three
   differences between Agave and Slonana were found by reading
   ([R-13 to R-15](RESEARCH.md#r-13-the-programdata-executable-flag-is-not-stable-on-slonana)).
   Run the full lifecycle on a Slonana bank before the step below that cannot be
@@ -101,3 +102,29 @@ Record both program ids, both ProgramData addresses, the deploy slots, the
 transaction signatures and the two code hashes in
 [docs/research](research/), and update the status line in the
 [README](../README.md).
+
+## Record
+
+Kernel, deployed 9 December 2026 on `rpc.slonana.com`, upgrade authority still set:
+
+| Item | Value |
+|---|---|
+| Program | `HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa` |
+| ProgramData | `BQxygRdTGFrNSjayMCKyLLapkqmGkuAL6XsFgMA72UpV` |
+| Authority | `7UxuQ3YDkuPZRTcEZzkZXbDGCnVgNCMtDUZ995QgTt52` |
+| Slot | 125583287 |
+| Deploy tx | `49JT8bpbYZrZb73tm2tFjBLofE2fbCbc38gdAqN2pZQZMbijrihTQie8sqVHYC9S7dxJASU7SgyQwep79i1Kj2un` |
+| Registry tx | `3rkZFkqvHCKtQR3HpMyjyXvFC5xSGfkFpPmHTAei6Q9UapuuXiDDazcfEAyiqk6BNdkCd76NZasCoWsHCErAiKKH` |
+| Registry entry | `GZiGMYp4kwiAgTKWFjVCneGXumr5SR2NGV8wW4Z6ZJkL`, kind Escrow, name `aea-job-kernel` |
+| ProgramData length | 1,193,085 bytes |
+| SHA-256 after byte 45 | `db0e398d4f03cdaf775010fa6c0ee42cc6512518e7f7968e36933e02afa94342`, equal to the pin |
+
+Still to do: run the lifecycle on a Slonana bank, remove the kernel's upgrade
+authority, read it back, then deploy the harness. The harness rejects this kernel
+until the authority is gone.
+
+The first upload attempt was killed by a shell timeout after its buffer was
+created. The buffer `CxJYg5D6b4ke8Up8ASpFpTpH3WoWdCRdf3uitKnD8ffa` was closed with
+`CloseBuffer` (tx `5brgTcFiYFGqfTiVnk84kXu3DTgyuPU9aMeks2TvJcL26cGAxETht8eBY3ToS4gBBntqp1HZzEWepvcGXG9XHyY4`)
+and its rent came back. Run the deploy in the background, never under a timeout:
+the CLI keeps the buffer key in memory and cannot resume.
