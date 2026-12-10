@@ -107,7 +107,8 @@ compiler limits you are likely to hit.
 ## Status
 
 Everything above works locally. The kernel is on Slonana with its upgrade authority
-still set; the harness is not deployed. See [DEPLOYMENT.md](docs/DEPLOYMENT.md#record).
+still set; the harness is not deployed and rejects this kernel until the authority is
+gone. See [DEPLOYMENT.md](docs/DEPLOYMENT.md#record).
 [docs/TODO.md](docs/TODO.md) lists what is left.
 
 ## Documentation

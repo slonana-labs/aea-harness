@@ -102,6 +102,9 @@ runtime cannot meet its stated properties.
 - [ ] Run the full kernel and worker lifecycle on a Slonana bank before removing
   the kernel's upgrade authority
   ([R-15](RESEARCH.md#r-15-account-ownership-needs-a-run-on-a-slonana-bank)).
+  The kernel is deployed with its authority set (see [DEPLOYMENT.md](DEPLOYMENT.md#record)).
+  The existing bank runs start a local Agave validator, so this needs a driver that
+  takes the live RPC and funds throwaway wallets with dust.
 - [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
   byte becomes zero. The loader source implements it, no deployed program is
   immutable, and the worker adapter requires an immutable kernel.
