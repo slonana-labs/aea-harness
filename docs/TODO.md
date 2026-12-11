@@ -106,7 +106,8 @@ runtime cannot meet its stated properties.
   `tools/local_kernel_bank.d` cannot be pointed at it, on purpose, so this is a new driver:
   it only accepts `http://127.0.0.1:PORT`, refuses the production genesis, reads a
   fixture marker, and signs with public fixture seeds. The live driver needs fresh
-  random keys, funding from the deploy wallet in dust, and no genesis fixture.
+  random keys, funding from the deploy wallet in dust, and no genesis fixture. The
+  kernel half needs no harness: `make test-kernel-bank` runs the `run` mode alone.
 - [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
   byte becomes zero. The loader source implements it, no deployed program is
   immutable, and the worker adapter requires an immutable kernel.
