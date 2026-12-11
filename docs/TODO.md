@@ -103,8 +103,10 @@ runtime cannot meet its stated properties.
   the kernel's upgrade authority
   ([R-15](RESEARCH.md#r-15-account-ownership-needs-a-run-on-a-slonana-bank)).
   The kernel is deployed with its authority set (see [DEPLOYMENT.md](DEPLOYMENT.md#record)).
-  The existing bank runs start a local Agave validator, so this needs a driver that
-  takes the live RPC and funds throwaway wallets with dust.
+  `tools/local_kernel_bank.d` cannot be pointed at it, on purpose, so this is a new driver:
+  it only accepts `http://127.0.0.1:PORT`, refuses the production genesis, reads a
+  fixture marker, and signs with public fixture seeds. The live driver needs fresh
+  random keys, funding from the deploy wallet in dust, and no genesis fixture.
 - [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
   byte becomes zero. The loader source implements it, no deployed program is
   immutable, and the worker adapter requires an immutable kernel.
