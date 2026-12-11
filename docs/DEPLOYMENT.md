@@ -119,6 +119,10 @@ Kernel, deployed 9 December 2026 on `rpc.slonana.com`, upgrade authority still s
 | ProgramData length | 1,193,085 bytes |
 | SHA-256 after byte 45 | `db0e398d4f03cdaf775010fa6c0ee42cc6512518e7f7968e36933e02afa94342`, equal to the pin |
 
+A read-only simulation of the kernel's version query ran against it on 11 December:
+it executed and returned the 10-tool descriptor ([record](research/kernel-live-read.json)).
+Simulation commits nothing, so it does not cover ownership or writes.
+
 Still to do: run the lifecycle on a Slonana bank, remove the kernel's upgrade
 authority, read it back, then deploy the harness. The harness rejects this kernel
 until the authority is gone.

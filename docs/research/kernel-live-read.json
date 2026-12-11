@@ -1,0 +1,71 @@
+{
+  "observed": "2026-12-11",
+  "endpoint": "http://rpc.slonana.com:8899",
+  "method": "simulateTransaction, nothing sent",
+  "program": "HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa",
+  "programData": "BQxygRdTGFrNSjayMCKyLLapkqmGkuAL6XsFgMA72UpV",
+  "artifactSha256": "db0e398d4f03cdaf775010fa6c0ee42cc6512518e7f7968e36933e02afa94342",
+  "request": {
+    "instruction": "version query copied from kernel-local-bank.json case 0, program id swapped",
+    "transaction": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgL0C57tmt19SAqIA0ojaI1MtjB5SJsy2sg5D1wj6cpaAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEACBWzojgn6mrz"
+  },
+  "slot": 128140491,
+  "err": null,
+  "unitsConsumed": 3346,
+  "logs": [
+    "Program HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa invoke [1]",
+    "Program HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa consumed 3547 of 200000 compute units",
+    "Program return: HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa eyJ2IjoiMjAyNC0xMS0wNSIsIm5hbWUiOiJhZWFfam9iX3YxIiwiZmVlIjoiMCIsImRldGFpbCI6InRvb2xzL2RldGFpbCIsInRvb2xzIjpbeyJuIjoiam9iX3N0YXR1cyIsImQiOiIwOCJ9LHsibiI6ImpvYl9yZXN1bHQiLCJkIjoiMDkifSx7Im4iOiJqb2Jfb2ZmZXIiLCJkIjoiMDAifSx7Im4iOiJqb2JfYWNjZXB0IiwiZCI6IjAxIn0seyJuIjoiam9iX3N1Ym1pdCIsImQiOiIwMiJ9LHsibiI6ImpvYl9wYXkiLCJkIjoiMDMifSx7Im4iOiJqb2JfZXhwaXJlIiwiZCI6IjA0In0seyJuIjoiam9iX2NhbmNlbCIsImQiOiIwNSJ9LHsibiI6ImpvYl9mYWlsIiwiZCI6IjA2In0seyJuIjoiam9iX3N3ZWVwIiwiZCI6IjA3In1dfQ==",
+    "Program HRekqNnwj9v9kjn2GjGJtpUNNAfgXymaQvYv2HbKUUPa success"
+  ],
+  "returnDataBase64": "eyJ2IjoiMjAyNC0xMS0wNSIsIm5hbWUiOiJhZWFfam9iX3YxIiwiZmVlIjoiMCIsImRldGFpbCI6InRvb2xzL2RldGFpbCIsInRvb2xzIjpbeyJuIjoiam9iX3N0YXR1cyIsImQiOiIwOCJ9LHsibiI6ImpvYl9yZXN1bHQiLCJkIjoiMDkifSx7Im4iOiJqb2Jfb2ZmZXIiLCJkIjoiMDAifSx7Im4iOiJqb2JfYWNjZXB0IiwiZCI6IjAxIn0seyJuIjoiam9iX3N1Ym1pdCIsImQiOiIwMiJ9LHsibiI6ImpvYl9wYXkiLCJkIjoiMDMifSx7Im4iOiJqb2JfZXhwaXJlIiwiZCI6IjA0In0seyJuIjoiam9iX2NhbmNlbCIsImQiOiIwNSJ9LHsibiI6ImpvYl9mYWlsIiwiZCI6IjA2In0seyJuIjoiam9iX3N3ZWVwIiwiZCI6IjA3In1dfQ==",
+  "returnData": {
+    "v": "2024-11-05",
+    "name": "aea_job_v1",
+    "fee": "0",
+    "detail": "tools/detail",
+    "tools": [
+      {
+        "n": "job_status",
+        "d": "08"
+      },
+      {
+        "n": "job_result",
+        "d": "09"
+      },
+      {
+        "n": "job_offer",
+        "d": "00"
+      },
+      {
+        "n": "job_accept",
+        "d": "01"
+      },
+      {
+        "n": "job_submit",
+        "d": "02"
+      },
+      {
+        "n": "job_pay",
+        "d": "03"
+      },
+      {
+        "n": "job_expire",
+        "d": "04"
+      },
+      {
+        "n": "job_cancel",
+        "d": "05"
+      },
+      {
+        "n": "job_fail",
+        "d": "06"
+      },
+      {
+        "n": "job_sweep",
+        "d": "07"
+      }
+    ]
+  },
+  "limits": "A simulation does not commit account changes, so it says nothing about ownership or write behaviour."
+}
