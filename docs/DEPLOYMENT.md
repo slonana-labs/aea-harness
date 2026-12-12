@@ -164,10 +164,19 @@ SLON, not the deploy key. Both finalized. The job account ends up owned by the c
 1,280 bytes and 2,098,560 lamports (98,560 rent plus the 2,000,000 price). An offer used
 175,678 of the default 200,000 compute units.
 
-A transaction that carries a ComputeBudget `SetComputeUnitLimit` instruction never lands on
-Slonana: `sendTransaction` returns a signature, simulation passes, and nothing executes or
-gets a status. Four such transactions were lost this way. The same message without that
-instruction landed. Do not add one to anything sent to Slonana.
+Some signed transactions never land on Slonana: `sendTransaction` returns a signature,
+simulation passes, and nothing executes or gets a status. Four carried a ComputeBudget
+`SetComputeUnitLimit` instruction; two more, without one, were lost the same way, and the
+identical message landed on a later try. The cause is not established. Treat a missing
+status as a dropped transaction, resend with a fresh blockhash, and do not assume the budget
+instruction is to blame.
+
+The whole good path then ran on the copy in one go, each step finalizing with no error:
+offer, accept (customer and worker sign), submit, pay. The job account went to 2,098,560
+lamports on offer and back to its 98,560 rent after pay, so the price left the escrow and the
+payer, who was also the beneficiary, got it back. Signatures are in
+[the record](research/kernel-rehearsal-live.json). Three earlier test offers (nonces 7005,
+7006, 7102) were left open and still hold their escrow.
 
 A second offer for an existing job is refused with 1105 in simulation. The CLI will not send
 it, and a probe send with preflight skipped produced no status and no fee. So the kernel's

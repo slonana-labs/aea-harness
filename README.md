@@ -104,6 +104,7 @@ compiler limits you are likely to hit.
 | `make test-harness-bank` | Agent creation only, on a local validator |
 | `make inspect-network` | Read-only checks against the live Slonana RPC |
 | `make probe-live-offer KERNEL=<id> PAYER=<address>` | Simulates one unsigned offer on a deployed kernel; sends nothing |
+| `build/live-kernel-probe lifecycle RPC KERNEL PAYER_SEED WORKER_SEED NONCE` | Sends offer, accept, submit and pay with throwaway keys (`make build/live-kernel-probe` first) |
 
 ## Status
 

@@ -111,7 +111,7 @@ runtime cannot meet its stated properties.
   The deployed kernel refuses offers until its authority is removed, so the rehearsal
   needs a throwaway copy under another program id (`make probe-live-offer` shows it).
   The copy exists and takes offers (DEPLOYMENT.md#rehearsal-copy). The local driver adds a
-  ComputeBudget instruction that Slonana drops, so a live driver must leave it out.
+  ComputeBudget instruction; the live probe leaves it out, and a missing status means resend.
   Dust budget: a 1,280 byte job record needs 98,560 lamports of rent, a bare wallet
   8,960, a signature costs 50 (5,000 on Agave). A kernel-only run fits in 0.001 SLON.
 - [x] Remove an upgrade authority on Slonana and confirm the ProgramData option

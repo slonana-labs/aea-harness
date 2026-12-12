@@ -63,14 +63,16 @@
     "role": "throwaway key funded with 0.0101 SLON from the deploy wallet; its seed and keypair are in ~/.config/aea-harness"
   },
   "droppedTransactions": {
-    "count": 4,
+    "count": 6,
     "signatures": [
       "58S62HXhGqiYnaLcaXEfL9NiptyBg3iKEZp8pr56PLMwosFmzGXAtjvvNMRLCRoYTWvVyjfkXt3Nhz5V56FcHguS",
       "5oGULru8SmoD6w89hjPnjs2xpMGUVR4UE7CsEui28rinq2u2pc5nFwMNudJoqXZeB4ksbVtqeiFVfoVWHhpdZCkP",
       "5e4nMRFtFoKq6bGUQx35H75yy8uaCyeBiwjs97699RbDp9quKwRVizRM8kZYJAzHDFALdVNgQwr51kT4PVbgrkxv",
-      "MxGHrXRsXRGEWVmqW5AG5trBYUa2bpgVhNK73VYrk8MjWszVPWGmVtTe7BnpN6UtiTeWxhSDPLFFu2LZjCeBc4o"
+      "MxGHrXRsXRGEWVmqW5AG5trBYUa2bpgVhNK73VYrk8MjWszVPWGmVtTe7BnpN6UtiTeWxhSDPLFFu2LZjCeBc4o",
+      "2thxPuGbYUn6Y5oeeUDiCD3qoYeSoEhhSXpNavjL6bNz2GEKr7c3nAeLQ9PuhoCcn4hh4WWBiHHrDXMmouaT33q",
+      "3zEp2MQuHNtCjCBKCCv8f9pR3Uku4mj26dYm4RbfCuJSGUuJjw2WnRwx4kmjZZf6WNSpes9Z557bgwP8VTEGmSmP"
     ],
-    "why": "each carried a ComputeBudget SetComputeUnitLimit instruction; sendTransaction returned a signature, simulation with sigVerify passed, and the transaction never executed and never got a status. The same message without that instruction landed."
+    "why": "six signed transactions never executed and never got a status although sendTransaction returned a signature and simulation passed. Four carried a ComputeBudget SetComputeUnitLimit instruction and two did not; the same message landed on a later try. The cause is not established."
   },
   "ownershipReading": "The bank accepted fund, allocate and assign on a fresh PDA and the job account is owned by the kernel afterwards. That is the normal path; it does not exercise the empty-account exemption in verify_account_changes.",
   "refusals": [
@@ -81,5 +83,43 @@
       "chain": "nothing landed and no fee was charged, so the bank never executed it"
     }
   ],
-  "refusalLimit": "Failing transactions are stopped before execution, so the bank own refusals on commit were not observed, only the kernel refusals in simulation."
+  "refusalLimit": "Failing transactions are stopped before execution, so the bank own refusals on commit were not observed, only the kernel refusals in simulation.",
+  "goodPathLifecycle": {
+    "nonce": 7103,
+    "job": "6JR1Rchp2tWLkGpqBQzrXvyLhFh6FjcjpaqNRBKhRqWF",
+    "payer": "G4dkPLrGT8RtvLesMSkSNoh5Xnm2iqqfMDwzaDVsuQH1",
+    "worker": "8DjYp6wsMTmmr7EwgCyQiRyn9irvFjNHC68xHMUwYVXR",
+    "steps": [
+      {
+        "step": "offer",
+        "signature": "3GPkgkSo34x1FGLEPWRbEgMusi9MZq8uSVaSJrxvJt4v7h4GCdC6hfFiPtpC7hwpkgkUYBTvHXmPETBxDVHRWtkK",
+        "slot": 130493812,
+        "units": 151049
+      },
+      {
+        "step": "accept",
+        "signature": "3sihNEndFzusHryQdXyTCCGofTCNqXKyV9VKsMckgaRybhsxgzKgxBz8M9SqDMzNqomTQ3QEXmCnZdYYxQWdH3f8",
+        "slot": 130493820,
+        "units": 83212
+      },
+      {
+        "step": "submit",
+        "signature": "2BSNHRhbVAChzG8V7VWV59sRKcHrnqeNkbhAHvfMp12pjvW8eHjjZF9VZqtVtNcuo8A57K5wvD9A8BhwZ4ugDD8w",
+        "slot": 130493828
+      },
+      {
+        "step": "pay",
+        "signature": "46YtHtbJEzSmJs13T2vNmFfhVv51RYgbHaXc4y3P6SCfcpybvNQZGAZtphZZ3KVf938kBiopjm2Z7rgxEHyUogEs",
+        "slot": 130493844
+      }
+    ],
+    "jobLamportsAfterOffer": 2098560,
+    "jobLamportsAfterPay": 98560,
+    "finalPhase": 4,
+    "openJobsLeft": [
+      "7005",
+      "7006",
+      "7102"
+    ]
+  }
 }
