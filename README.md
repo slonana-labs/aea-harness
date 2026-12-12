@@ -105,6 +105,7 @@ compiler limits you are likely to hit.
 | `make inspect-network` | Read-only checks against the live Slonana RPC |
 | `make probe-live-offer KERNEL=<id> PAYER=<address>` | Simulates one unsigned offer on a deployed kernel; sends nothing |
 | `build/live-kernel-probe lifecycle RPC KERNEL PAYER_SEED WORKER_SEED NONCE` | Sends offer, accept, submit and pay with throwaway keys (`make build/live-kernel-probe` first) |
+| `REHEARSE_SPEND=yes make rehearse-kernel` | Deploys a copy of the pinned kernel, freezes it and runs the good and cancel paths. About 0.17 SLON |
 
 ## Status
 

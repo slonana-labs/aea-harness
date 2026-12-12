@@ -1,6 +1,6 @@
 .NOTPARALLEL:
 .DEFAULT_GOAL := build/aea-tool
-.PHONY: probe-live-offer test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants
+.PHONY: rehearse-kernel probe-live-offer test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants
 LDC ?= ldc2
 
 .PHONY: test-kernel-bank test-harness-bank test-worker-bank
@@ -17,6 +17,15 @@ test-worker-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
 build/live-kernel-probe: tools/live_kernel_probe.d tools/host/base58.d tools/host/elf.d tools/host/job_fixtures.d
 	mkdir -p build
 	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -L-l:libsodium.so.23 -of=$@
+
+build/rehearse-kernel: tools/rehearse_kernel.d source/aea/worker_kernel_id.d
+	mkdir -p build
+	"$(LDC)" -O2 -boundscheck=on -Isource -Itools -i $< -of=$@
+
+# Deploys a copy of the pinned kernel under a new program id, freezes the copy and runs the
+# good path and cancel on it. Spends about 0.17 SLON; needs REHEARSE_SPEND=yes. Never touches the real kernel.
+rehearse-kernel: build-sbf build/live-kernel-probe build/rehearse-kernel
+	build/rehearse-kernel
 
 # Simulates one unsigned offer against a deployed kernel. Sends nothing and holds no key.
 probe-live-offer: build/live-kernel-probe

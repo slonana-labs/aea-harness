@@ -121,5 +121,31 @@
       "7006",
       "7102"
     ]
+  },
+  "cancelPath": {
+    "freshJob": {
+      "nonce": 7200,
+      "offerSignature": "2wBRojMd5PeYiD2ejrqG6Pf54dzxqvEkUXc2AzVGkPUqP1smof5kzioDSFVFAqcq1AbpunG6pi2h4Nn5Jai2ja2k",
+      "cancelSignature": "51Z97EHJNN9DVQ9QivRsFG24gJqjucrtFKtx6DvQR75v6yR9HE8f5KvfRyk7VmdHV2MdhAxLuT5tfQpjpA5T79zp",
+      "jobLamportsAfterOffer": 2098560,
+      "jobLamportsAfterCancel": 98560,
+      "payerLamportsBefore": 1606750,
+      "payerLamportsAfter": 3606700,
+      "finalPhase": 5,
+      "units": 85160
+    },
+    "strandedJob": {
+      "nonce": 7102,
+      "cancelSignature": "5GQ4kDF9R82aHfBBjNu3b85dpGzairQYZvSWsEjixACkXcp1rMoBbo5AfE1Je7YTc8mP7Hz4tTmMSsU2XmzszbRn",
+      "finalPhase": 5,
+      "note": "cancelled after its accept deadline and still refunded"
+    },
+    "leftOpen": {
+      "nonces": [
+        7005,
+        7006
+      ],
+      "why": "their refund and beneficiary are public no-key addresses, so a cancel would burn the escrow"
+    }
   }
 }

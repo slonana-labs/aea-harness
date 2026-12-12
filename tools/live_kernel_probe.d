@@ -9,6 +9,8 @@ import host.job_fixtures : jobInput, jobOutput;
 import std.base64 : Base64;
 import std.conv : to;
 import std.digest : toHexString;
+import std.digest.sha : sha256Of;
+import std.string : toLower;
 import std.exception : enforce;
 import std.file : read;
 import std.json : JSONOptions, JSONValue, parseJSON;
@@ -317,36 +319,126 @@ private JSONValue snapshot(string endpoint, string label, string job, string pay
     ]);
 }
 
-/// Runs offer, accept, submit and pay on a kernel. The payer is also the beneficiary and refund
-/// address, so the escrow comes back to a key this run owns.
-private int lifecycle(string endpoint, string program, string payerSeed, string workerSeed, ulong nonce)
+/// One kernel, one throwaway customer and worker. The customer is also the beneficiary and refund
+/// address, so every escrow comes back to a key this run owns.
+private struct Session
+{
+    string endpoint, program, programData;
+    Key payer, worker;
+
+    const(Key)[] keys() const
+    {
+        return [payer, worker];
+    }
+
+    string me() const
+    {
+        return payer.address;
+    }
+
+    string job(ulong nonce) const
+    {
+        return derivedAddress(program, me, nonce);
+    }
+}
+
+private Session session(string endpoint, string program, string payerSeed, string workerSeed)
 {
     enforce(sodium_init() >= 0, "sodium_init");
-    const payer = keyFromSeed(payerSeed), worker = keyFromSeed(workerSeed);
-    const keys = [payer, worker];
-    const programData = programDataOf(endpoint, program);
-    const job = derivedAddress(program, payer.address, nonce);
+    return Session(endpoint, program, programDataOf(endpoint, program), keyFromSeed(payerSeed),
+            workerSeed.length ? keyFromSeed(workerSeed) : Key.init);
+}
+
+private JSONValue offerJob(const Session s, ulong nonce, ref JSONValue[] report)
+{
+    auto offer = Step("offer", s.me, offerRoles(s.job(nonce), s.me, s.program, s.programData),
+            offerWire(nonce, currentSlot(s.endpoint), s.worker.publicKey[], s.payer.publicKey[],
+            s.payer.publicKey[]));
+    report ~= send(s.endpoint, s.program, s.keys, offer);
+    report ~= snapshot(s.endpoint, "offer", s.job(nonce), s.me);
+    return JSONValue(jobRecord(s.endpoint, s.job(nonce), 1).length);
+}
+
+private void cancelJob(const Session s, ulong nonce, ref JSONValue[] report)
+{
+    const job = s.job(nonce);
+    const offered = jobRecord(s.endpoint, job, 1);
+    report ~= send(s.endpoint, s.program, s.keys, Step("cancel", s.me,
+            [Role(job, false, true), Role(s.me, false, true), Role(s.me, true)],
+            transitionWire(5, offered)));
+    report ~= snapshot(s.endpoint, "cancel", job, s.me);
+    enforce(jobRecord(s.endpoint, job, 5).length == 1280, "the cancelled job record");
+}
+
+private int goodPath(string endpoint, string program, string payerSeed, string workerSeed, ulong nonce)
+{
+    const s = session(endpoint, program, payerSeed, workerSeed);
+    const job = s.job(nonce);
     JSONValue[] report;
-    const me = payer.address;
-    auto offer = Step("offer", me, offerRoles(job, me, program, programData),
-            offerWire(nonce, currentSlot(endpoint), worker.publicKey[], payer.publicKey[],
-            payer.publicKey[]));
-    report ~= send(endpoint, program, keys, offer);
-    report ~= snapshot(endpoint, "offer", job, me);
+    offerJob(s, nonce, report);
     const offered = jobRecord(endpoint, job, 1);
-    report ~= send(endpoint, program, keys, Step("accept", me,
-            [Role(job, false, true), Role(worker.address, true)], transitionWire(1, offered)));
-    report ~= snapshot(endpoint, "accept", job, me);
+    report ~= send(endpoint, program, s.keys, Step("accept", s.me,
+            [Role(job, false, true), Role(s.worker.address, true)], transitionWire(1, offered)));
+    report ~= snapshot(endpoint, "accept", job, s.me);
     const accepted = jobRecord(endpoint, job, 2);
-    report ~= send(endpoint, program, keys, Step("submit", me, [Role(job, false, true)],
+    report ~= send(endpoint, program, s.keys, Step("submit", s.me, [Role(job, false, true)],
             transitionWire(2, accepted)));
-    report ~= snapshot(endpoint, "submit", job, me);
+    report ~= snapshot(endpoint, "submit", job, s.me);
     const earned = jobRecord(endpoint, job, 3);
-    report ~= send(endpoint, program, keys, Step("pay", me,
-            [Role(job, false, true), Role(me, false, true)], transitionWire(3, earned)));
-    report ~= snapshot(endpoint, "pay", job, me);
+    report ~= send(endpoint, program, s.keys, Step("pay", s.me,
+            [Role(job, false, true), Role(s.me, false, true)], transitionWire(3, earned)));
+    report ~= snapshot(endpoint, "pay", job, s.me);
     enforce(jobRecord(endpoint, job, 4).length == 1280, "the paid job record");
     writeln(JSONValue(report).toPrettyString);
+    return 0;
+}
+
+private int offerThenCancel(string endpoint, string program, string payerSeed, string workerSeed,
+        ulong nonce)
+{
+    const s = session(endpoint, program, payerSeed, workerSeed);
+    JSONValue[] report;
+    offerJob(s, nonce, report);
+    cancelJob(s, nonce, report);
+    writeln(JSONValue(report).toPrettyString);
+    return 0;
+}
+
+private int cancelExisting(string endpoint, string program, string payerSeed, ulong nonce)
+{
+    const s = session(endpoint, program, payerSeed, null);
+    JSONValue[] report;
+    cancelJob(s, nonce, report);
+    writeln(JSONValue(report).toPrettyString);
+    return 0;
+}
+
+/// Reads a kernel's ProgramData back: length, hash of the ELF after the 45-byte header, authority.
+private int verify(string endpoint, string program)
+{
+    const programData = programDataOf(endpoint, program);
+    const bytes = accountBytes(endpoint, programData);
+    enforce(bytes.length > 45 && bytes[0] == 3, "not an upgradeable-loader ProgramData account");
+    const digest = sha256Of(bytes[45 .. $]);
+    const outcome = JSONValue([
+        "program": JSONValue(program),
+        "programData": JSONValue(programData),
+        "length": JSONValue(bytes.length),
+        "sha256AfterHeader": JSONValue(digest.toHexString.idup.toLower),
+        "authorityRemoved": JSONValue(bytes[12] == 0)
+    ]);
+    writeln(outcome.toPrettyString);
+    return 0;
+}
+
+/// Prints the buffer account a deploy created, given the signature the CLI printed for it.
+private int bufferOf(string endpoint, string signature)
+{
+    const transaction = rpc(endpoint, "getTransaction", [
+        JSONValue(signature), parseJSON(`{"encoding":"json","maxSupportedTransactionVersion":0}`)
+    ]);
+    enforce(!transaction.isNull, "no such transaction: " ~ signature);
+    writeln(transaction["transaction"]["message"]["accountKeys"][1].str);
     return 0;
 }
 
@@ -358,20 +450,37 @@ private int printWire(string endpoint, ulong nonce)
     return 0;
 }
 
+private enum usage = "usage: live_kernel_probe simulate-offer RPC KERNEL PAYER_ADDRESS NONCE\n"
+    ~ "       live_kernel_probe offer-wire RPC KERNEL - NONCE\n"
+    ~ "       live_kernel_probe lifecycle RPC KERNEL PAYER_SEED WORKER_SEED NONCE\n"
+    ~ "       live_kernel_probe offer-cancel RPC KERNEL PAYER_SEED WORKER_SEED NONCE\n"
+    ~ "       live_kernel_probe cancel RPC KERNEL PAYER_SEED NONCE\n"
+    ~ "       live_kernel_probe verify RPC KERNEL - 0\n"
+    ~ "       live_kernel_probe buffer-of RPC SIGNATURE - 0";
+
 int main(string[] args)
 {
-    enforce((args.length == 6 && (args[1] == "simulate-offer" || args[1] == "offer-wire"))
-            || (args.length == 7 && args[1] == "lifecycle"),
-            "usage: live_kernel_probe simulate-offer RPC KERNEL PAYER_ADDRESS NONCE\n"
-            ~ "       live_kernel_probe offer-wire RPC KERNEL - NONCE\n"
-            ~ "       live_kernel_probe lifecycle RPC KERNEL PAYER_SEED WORKER_SEED NONCE");
+    enforce(args.length >= 6, usage);
+    const nonce = args[$ - 1].to!ulong;
     switch (args[1])
     {
     case "simulate-offer":
-        return simulate(args[2], args[3], args[4], args[5].to!ulong);
+        return simulate(args[2], args[3], args[4], nonce);
     case "offer-wire":
-        return printWire(args[2], args[5].to!ulong);
+        return printWire(args[2], nonce);
+    case "buffer-of":
+        return bufferOf(args[2], args[3]);
+    case "verify":
+        return verify(args[2], args[3]);
+    case "cancel":
+        return cancelExisting(args[2], args[3], args[4], nonce);
+    case "lifecycle":
+        enforce(args.length == 7, usage);
+        return goodPath(args[2], args[3], args[4], args[5], nonce);
+    case "offer-cancel":
+        enforce(args.length == 7, usage);
+        return offerThenCancel(args[2], args[3], args[4], args[5], nonce);
     default:
-        return lifecycle(args[2], args[3], args[4], args[5], args[6].to!ulong);
+        throw new Exception(usage);
     }
 }
