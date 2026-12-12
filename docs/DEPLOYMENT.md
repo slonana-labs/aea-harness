@@ -139,3 +139,22 @@ created. The buffer `CxJYg5D6b4ke8Up8ASpFpTpH3WoWdCRdf3uitKnD8ffa` was closed wi
 `CloseBuffer` (tx `5brgTcFiYFGqfTiVnk84kXu3DTgyuPU9aMeks2TvJcL26cGAxETht8eBY3ToS4gBBntqp1HZzEWepvcGXG9XHyY4`)
 and its rent came back. Run the deploy in the background, never under a timeout:
 the CLI keeps the buffer key in memory and cannot resume.
+
+## Rehearsal copy
+
+The offer path needs an immutable kernel, so the real kernel cannot be rehearsed first. A
+copy of the same bytes sits under its own program id and was made immutable on 12 December
+2026 ([record](research/kernel-rehearsal-live.json)):
+
+| Item | Value |
+|---|---|
+| Program | `AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG` |
+| ProgramData | `6d5CaNDaq4aG6FPJSf8syDMqRPC4hFYyPMQ6NsYMKk6H` |
+| Registry entry | `BJgPKCx41kcF2A5wkKZ7J87Kh2tSqnEcmPsfMWnGci78`, name `aea-job-kernel-rehearsal` |
+| Length and hash | 1,193,085 bytes, same SHA-256 as the real kernel |
+| Remove-authority tx | `26GPCu5UnUbHeG1Fup5NNf7GAUb2anNVG1hcDTSseGdbgXkmZqjNe8LEgwuHLvg6EmSmQutvWvc1P9bGAFZ2PArr` |
+
+Removing the authority zeroed the ProgramData option byte, as the loader source says. An unsigned
+offer simulated against the copy succeeds (three System calls, 151,049 units); the same offer
+fails on the real kernel with 1105. Simulation commits nothing, so ownership checks on commit
+are still unobserved.

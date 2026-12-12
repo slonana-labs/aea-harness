@@ -112,9 +112,9 @@ runtime cannot meet its stated properties.
   needs a throwaway copy under another program id (`make probe-live-offer` shows it).
   Dust budget: a 1,280 byte job record needs 98,560 lamports of rent, a bare wallet
   8,960, a signature costs 50 (5,000 on Agave). A kernel-only run fits in 0.001 SLON.
-- [ ] Remove an upgrade authority on Slonana and confirm the ProgramData option
-  byte becomes zero. The loader source implements it, no deployed program is
-  immutable, and the worker adapter requires an immutable kernel.
+- [x] Remove an upgrade authority on Slonana and confirm the ProgramData option
+  byte becomes zero. Done on a rehearsal kernel copy (DEPLOYMENT.md#rehearsal-copy);
+  the real kernel is still upgradeable, and the worker adapter requires an immutable one.
 - [x] Read pinned network identity and validate required feature-account owners
   and activation slots; preserve timestamped evidence and rent quotes.
 - [ ] Bind an actual deployment manifest and recheck it before activation.

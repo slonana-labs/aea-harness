@@ -1,0 +1,38 @@
+{
+  "observed": "2026-12-12",
+  "purpose": "Rehearsal copy of the pinned kernel under its own program id, made immutable, to exercise the offer path on a Slonana bank before touching the real kernel",
+  "program": "AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG",
+  "programData": "6d5CaNDaq4aG6FPJSf8syDMqRPC4hFYyPMQ6NsYMKk6H",
+  "registryEntry": "BJgPKCx41kcF2A5wkKZ7J87Kh2tSqnEcmPsfMWnGci78",
+  "registryName": "aea-job-kernel-rehearsal",
+  "authority": "7UxuQ3YDkuPZRTcEZzkZXbDGCnVgNCMtDUZ995QgTt52",
+  "artifactSha256": "db0e398d4f03cdaf775010fa6c0ee42cc6512518e7f7968e36933e02afa94342",
+  "programDataLength": 1193085,
+  "removeAuthorityTx": "26GPCu5UnUbHeG1Fup5NNf7GAUb2anNVG1hcDTSseGdbgXkmZqjNe8LEgwuHLvg6EmSmQutvWvc1P9bGAFZ2PArr",
+  "programDataHeader": "03000000 5c0dba0700000000 00 then 32 zero bytes: option byte 0, so Slonana zeroes the authority",
+  "offerSimulation": {
+    "tool": "make probe-live-offer",
+    "payer": "deploy wallet address, unsigned",
+    "result": {
+      "err": null,
+      "job": "Dov1rYGkYb2DUYkYVvHuYTmLNTcEtcfMXe3VhQWiaNkr",
+      "logs": [
+        "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+        "Program ComputeBudget111111111111111111111111111111 success",
+        "Program AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG invoke [1]",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG consumed 175678 of 1400000 compute units",
+        "Program AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG success"
+      ],
+      "slot": 129634603,
+      "unitsConsumed": 151049
+    }
+  },
+  "reading": "Same bytes as the real kernel. Offer simulation succeeds: three nested System calls, 151049 compute units. The real kernel returns 1105 for the same offer because its authority is still set.",
+  "limits": "Simulation commits nothing, so bank privilege enforcement and ownership checks on commit are still unobserved."
+}
