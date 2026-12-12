@@ -1,6 +1,6 @@
 .NOTPARALLEL:
 .DEFAULT_GOAL := build/aea-tool
-.PHONY: rehearse-kernel probe-live-offer test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants
+.PHONY: rehearse-kernel probe-live-offer test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants test-kernel-mutants
 LDC ?= ldc2
 
 .PHONY: test-kernel-bank test-harness-bank test-worker-bank
@@ -59,6 +59,9 @@ fixtures: build/aea-tool
 
 test-worker-mutants: build-sbf
 	build/aea-tool test-worker-mutants
+
+test-kernel-mutants: build/aea-tool
+	build/aea-tool test-kernel-mutants
 
 check: build/aea-tool
 	build/aea-tool check

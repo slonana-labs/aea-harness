@@ -81,14 +81,15 @@ private void appendAccount(ref Fixture fixture, size_t index, ubyte id,
     fixture.bytes ~= record;
 }
 
-private Fixture fixture(bool sharedPayer = false, bool fnv = false, ulong opening = 100, bool slonana = false)
+private Fixture fixture(bool sharedPayer = false, bool fnv = false, ulong opening = 100,
+        bool slonana = false, const(ubyte)[] jobData = null)
 {
     Fixture value;
     value.sharedPayer = sharedPayer;
     value.slonana = slonana;
     value.opening = opening;
     value.bytes = little(6);
-    appendAccount(value, 0, 1, key(0), 2, null, opening);
+    appendAccount(value, 0, 1, key(0), 2, jobData, opening);
     appendAccount(value, 1, 2, key(sharedPayer ? 0 : 99), 3, sharedPayer ? null : [cast(ubyte) 71], 50_000);
     if (sharedPayer)
     {
@@ -408,6 +409,25 @@ private void deniedOffers()
     assert(offerJob(active.bytes, active.offer) == JobStatus.authority && calls == 0);
 }
 
+private void refusedRoles()
+{
+    // Customer unsigned, with a separate payer that does sign.
+    reset(fixture());
+    active.bytes[active.offsets[1] - 87] = 0;
+    assert(offerJob(active.bytes, active.offer) == JobStatus.authority && calls == 0);
+    // The job account already holds data.
+    reset(fixture(false, false, 100, false, [cast(ubyte) 1]));
+    assert(offerJob(active.bytes, active.offer) == JobStatus.authority && calls == 0);
+    // Zero, the job, the kernel or its ProgramData as any named identity.
+    static foreach (field; ["worker", "beneficiary", "refund"])
+        foreach (unsafe; [0, 1, 6, 7])
+            {
+            reset(fixture());
+            __traits(getMember, active.offer, field)[] = cast(ubyte) unsafe;
+            assert(offerJob(active.bytes, active.offer) == JobStatus.authority && calls == 0);
+        }
+}
+
 private void unallocatedSlack()
 {
     reset(fixture());
@@ -423,6 +443,7 @@ int main()
 {
     successfulOffers();
     deniedOffers();
+    refusedRoles();
     unallocatedSlack();
     writeln("PASS funded offers, wallet/FNV binding, shared payer, System CPI ABI and protected postimages");
     return 0;

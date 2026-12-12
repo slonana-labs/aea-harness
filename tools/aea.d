@@ -38,6 +38,7 @@ import host.job_checks;
 import host.kernel_checks;
 import host.worker_checks;
 import host.worker_mutations;
+import host.kernel_mutations;
 import aea.worker_kernel_id : workerKernelBytes, workerKernelSha256;
 import host.style;
 import std.stdio : writeln, stderr;
@@ -943,6 +944,36 @@ void deployPreflightCommand()
     writeln("PASS deploy preflight: rules match the network and the deployer covers rent and fees");
 }
 
+/// Breaks one kernel rule at a time through an overlay of that single file and requires a red test.
+void kernelMutants(Tools t)
+{
+    string[] missed;
+    foreach (index, ref mutation; kernelMutations)
+    {
+        const overlay = "build/kernel-mutants/" ~ index.to!string ~ "/";
+        const target = buildPath(overlay, mutation.file);
+        mkdirRecurse(dirName(target));
+        write(target, mutated(readText(mutation.file), mutation));
+        bool red;
+        foreach (name; mutation.kills)
+        {
+            const binary = overlay ~ name;
+            run([
+                t.ldc, "-O2", "-boundscheck=on", "-I" ~ overlay ~ "source", "-Isource", "-Itools",
+                "-i",
+                "tests/" ~ name ~ "_test.d", "-of=" ~ binary
+            ]);
+            const result = execute([binary], maxOutput: 8 * 1024 * 1024);
+            red = red || result.status != 0;
+        }
+        writeln(red ? "caught  " : "MISSED  ", mutation.rule);
+        if (!red)
+            missed ~= mutation.rule;
+    }
+    enforce(missed.length == 0, "no native test fails for: " ~ missed.join("; "));
+    writeln("PASS ", kernelMutations.length, " deliberate kernel defects, each caught by a native test");
+}
+
 /// Breaks one adapter rule at a time in a copy of the source and requires red checks.
 void workerMutants(Tools t)
 {
@@ -991,7 +1022,7 @@ int main(string[] args)
     try
     {
         enforce(args.length == 2, "usage: aea-tool fixtures|test|build-sbf|test-sbf|check|check-docs"
-                ~ "|inspect-network|deploy-preflight|test-worker-mutants|format|lint");
+                ~ "|inspect-network|deploy-preflight|test-worker-mutants|test-kernel-mutants|format|lint");
         const command = args[1];
         if (command == "format" || command == "lint")
         {
@@ -1041,6 +1072,9 @@ int main(string[] args)
             vmChecks(t);
             runCorpus("aggregate");
             runCorpus("protocol");
+            break;
+        case "test-kernel-mutants":
+            kernelMutants(t);
             break;
         case "test-worker-mutants":
             workerMutants(t);
