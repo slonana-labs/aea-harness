@@ -67,5 +67,24 @@
       }
     ]
   },
-  "limits": "A simulation does not commit account changes, so it says nothing about ownership or write behaviour."
+  "limits": "A simulation does not commit account changes, so it says nothing about ownership or write behaviour.",
+  "replayedCases": [
+    {
+      "case": 0,
+      "meaning": "version query",
+      "live": "ok, 3346 units"
+    },
+    {
+      "case": 1,
+      "meaning": "job_status on a fixture job account",
+      "live": "error 1105 (authority), 6793 units",
+      "why": "the fixture account does not exist on the live chain, so the kernel refuses it"
+    },
+    {
+      "case": 2,
+      "meaning": "job_result on a fixture job account",
+      "live": "error 1105 (authority), 6794 units",
+      "why": "same"
+    }
+  ]
 }
