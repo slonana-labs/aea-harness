@@ -168,3 +168,8 @@ A transaction that carries a ComputeBudget `SetComputeUnitLimit` instruction nev
 Slonana: `sendTransaction` returns a signature, simulation passes, and nothing executes or
 gets a status. Four such transactions were lost this way. The same message without that
 instruction landed. Do not add one to anything sent to Slonana.
+
+A second offer for an existing job is refused with 1105 in simulation. The CLI will not send
+it, and a probe send with preflight skipped produced no status and no fee. So the kernel's
+refusals are visible on Slonana, but a transaction the bank itself would reject on commit
+cannot be observed this way.

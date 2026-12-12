@@ -72,5 +72,14 @@
     ],
     "why": "each carried a ComputeBudget SetComputeUnitLimit instruction; sendTransaction returned a signature, simulation with sigVerify passed, and the transaction never executed and never got a status. The same message without that instruction landed."
   },
-  "ownershipReading": "The bank accepted fund, allocate and assign on a fresh PDA and the job account is owned by the kernel afterwards. That is the normal path; it does not exercise the empty-account exemption in verify_account_changes."
+  "ownershipReading": "The bank accepted fund, allocate and assign on a fresh PDA and the job account is owned by the kernel afterwards. That is the normal path; it does not exercise the empty-account exemption in verify_account_changes.",
+  "refusals": [
+    {
+      "case": "duplicate offer on an existing job (nonce 7006)",
+      "how": "slonana program invoke preflight and the probe send-offer",
+      "result": "Program returned error: 1105 (authority), 19097 compute units in simulation",
+      "chain": "nothing landed and no fee was charged, so the bank never executed it"
+    }
+  ],
+  "refusalLimit": "Failing transactions are stopped before execution, so the bank own refusals on commit were not observed, only the kernel refusals in simulation."
 }
