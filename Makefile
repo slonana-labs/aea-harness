@@ -16,7 +16,7 @@ test-worker-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
 
 build/live-kernel-probe: tools/live_kernel_probe.d tools/host/base58.d tools/host/elf.d tools/host/job_fixtures.d
 	mkdir -p build
-	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -of=$@
+	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -L-l:libsodium.so.23 -of=$@
 
 # Simulates one unsigned offer against a deployed kernel. Sends nothing and holds no key.
 probe-live-offer: build/live-kernel-probe

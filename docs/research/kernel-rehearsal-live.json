@@ -34,5 +34,43 @@
     }
   },
   "reading": "Same bytes as the real kernel. Offer simulation succeeds: three nested System calls, 151049 compute units. The real kernel returns 1105 for the same offer because its authority is still set.",
-  "limits": "Simulation commits nothing, so bank privilege enforcement and ownership checks on commit are still unobserved."
+  "limits": "Simulation commits nothing, so bank privilege enforcement and ownership checks on commit are still unobserved.",
+  "committedOffers": [
+    {
+      "nonce": 7005,
+      "how": "slonana program invoke, signed by the throwaway payer",
+      "signature": "4aCExR6xc5iXLHEwzYWVgEcJYwYPw3P6qeDmsNU2WpnEets6JmDvoKnTz72Ydnf2e7P9fB77EGz83QTa6GKm86gY",
+      "job": "38fBnhY7QMhWKtqjmTK1iikvEX7xRi46UxDQg6LaQ7dx",
+      "computeUnits": "175678 of the default 200000"
+    },
+    {
+      "nonce": 7006,
+      "how": "tools/live_kernel_probe.d send-offer, signed by the throwaway payer, no ComputeBudget instruction",
+      "signature": "3DBnWK8SW5A85S6FBjbJhepUrMTwgKZ6UdzhcCVBYPdvCwmUs7fpCsKKJbTY95tzzXjA4f9jCoxaTzGPous9xwvL",
+      "job": "3wJaBiknPDkoSvwgUEZMVuzLd9sYU9UK3x3cc5EKKJ8a",
+      "status": "finalized, err null"
+    }
+  ],
+  "jobAccountAfterCommit": {
+    "owner": "AFDnAhk4QVczvZ9jKZvsAkei66gA2MQwYuDUepSzjszG",
+    "lamports": 2098560,
+    "lamportsMeaning": "98560 rent for 1280 bytes plus the 2000000 price",
+    "dataLength": 1280,
+    "executable": false
+  },
+  "payer": {
+    "address": "G4dkPLrGT8RtvLesMSkSNoh5Xnm2iqqfMDwzaDVsuQH1",
+    "role": "throwaway key funded with 0.0101 SLON from the deploy wallet; its seed and keypair are in ~/.config/aea-harness"
+  },
+  "droppedTransactions": {
+    "count": 4,
+    "signatures": [
+      "58S62HXhGqiYnaLcaXEfL9NiptyBg3iKEZp8pr56PLMwosFmzGXAtjvvNMRLCRoYTWvVyjfkXt3Nhz5V56FcHguS",
+      "5oGULru8SmoD6w89hjPnjs2xpMGUVR4UE7CsEui28rinq2u2pc5nFwMNudJoqXZeB4ksbVtqeiFVfoVWHhpdZCkP",
+      "5e4nMRFtFoKq6bGUQx35H75yy8uaCyeBiwjs97699RbDp9quKwRVizRM8kZYJAzHDFALdVNgQwr51kT4PVbgrkxv",
+      "MxGHrXRsXRGEWVmqW5AG5trBYUa2bpgVhNK73VYrk8MjWszVPWGmVtTe7BnpN6UtiTeWxhSDPLFFu2LZjCeBc4o"
+    ],
+    "why": "each carried a ComputeBudget SetComputeUnitLimit instruction; sendTransaction returned a signature, simulation with sigVerify passed, and the transaction never executed and never got a status. The same message without that instruction landed."
+  },
+  "ownershipReading": "The bank accepted fund, allocate and assign on a fresh PDA and the job account is owned by the kernel afterwards. That is the normal path; it does not exercise the empty-account exemption in verify_account_changes."
 }

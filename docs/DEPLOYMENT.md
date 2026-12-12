@@ -158,3 +158,13 @@ Removing the authority zeroed the ProgramData option byte, as the loader source 
 offer simulated against the copy succeeds (three System calls, 151,049 units); the same offer
 fails on the real kernel with 1105. Simulation commits nothing, so ownership checks on commit
 are still unobserved.
+
+Two offers were then committed on the copy, signed by a throwaway payer funded with 0.0101
+SLON, not the deploy key. Both finalized. The job account ends up owned by the copy, with
+1,280 bytes and 2,098,560 lamports (98,560 rent plus the 2,000,000 price). An offer used
+175,678 of the default 200,000 compute units.
+
+A transaction that carries a ComputeBudget `SetComputeUnitLimit` instruction never lands on
+Slonana: `sendTransaction` returns a signature, simulation passes, and nothing executes or
+gets a status. Four such transactions were lost this way. The same message without that
+instruction landed. Do not add one to anything sent to Slonana.
