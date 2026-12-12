@@ -467,12 +467,30 @@ private void accountReceipts()
     rentRate = 1;
 }
 
+/// An earned job whose beneficiary cannot be credited has no other exit: pay fails and every
+/// other operation is refused by phase, so the funds stay locked. Clients must vet the beneficiary.
+private void earnedLock()
+{
+    const earned = jobRecord(3);
+    currentSlot = 160;
+    auto unusable = envelope(earned, JobOp.pay, 2866, 0);
+    const payRequest = command(JobOp.pay, earned);
+    reject(unusable, payRequest, JobStatus.balance);
+    foreach (op; [JobOp.expire, JobOp.cancel, JobOp.declareFailure, JobOp.sweep])
+    {
+        auto value = envelope(earned, op, 2866, 0);
+        const request = command(op, earned);
+        reject(value, request, JobStatus.phase);
+    }
+}
+
 int main()
 {
     lifecycle();
     failures();
     envelopeBoundaries();
     accountReceipts();
+    earnedLock();
     writeln("PASS ", checks, " authenticated job transition and full-envelope atomicity checks");
     return 0;
 }
