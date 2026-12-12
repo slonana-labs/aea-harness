@@ -123,6 +123,13 @@ A read-only simulation of the kernel's version query ran against it on 11 Decemb
 it executed and returned the 10-tool descriptor ([record](research/kernel-live-read.json)).
 Simulation commits nothing, so it does not cover ownership or writes.
 
+The kernel refuses every offer while its upgrade authority is set. `make probe-live-offer`
+simulates an unsigned offer and fails with 1105 (`authority`), because the offer path
+requires an immutable deployment
+([record](research/kernel-live-read.json)). So the lifecycle cannot be rehearsed on this
+program id before the authority is removed. It needs a throwaway copy of the kernel under
+another program id, made immutable, which costs about 0.167 SLON that cannot be recovered.
+
 Still to do: run the lifecycle on a Slonana bank, remove the kernel's upgrade
 authority, read it back, then deploy the harness. The harness rejects this kernel
 until the authority is gone.

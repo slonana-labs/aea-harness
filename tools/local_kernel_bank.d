@@ -5,6 +5,7 @@ module local_kernel_bank;
 
 import core.thread : Thread;
 import core.time : dur;
+import host.base58 : decode58, encode58;
 import host.elf : little, readLE;
 import host.job_fixtures : jobInput, jobOutput, bindJobTerms, jobContentDigest;
 import std.algorithm : startsWith;
@@ -24,7 +25,6 @@ extern (C) int crypto_sign_seed_keypair(ubyte* publicKey, ubyte* secretKey, cons
 extern (C) int crypto_sign_detached(ubyte* signature, ulong* signatureLength,
         const(ubyte)* message, ulong messageLength, const(ubyte)* secretKey);
 
-private enum alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 private enum programKey = "QWmroo4YnnMqYW3cnxWkFdaTxGD3P7vMSzwMHGbUzwF"; // [6;32]
 private enum harnessKey = "YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf"; // [8;32]
 private enum systemKey = "11111111111111111111111111111111";
@@ -32,60 +32,6 @@ private enum loaderKey = "BPFLoaderUpgradeab1e11111111111111111111111";
 private enum budgetKey = "ComputeBudget111111111111111111111111111111";
 private enum markerText = "aea-kernel-local-bank-v1";
 private enum ulong price = 2_000_000;
-
-private string encode58(const(ubyte)[] bytes)
-{
-    uint[] digits = [0];
-    foreach (value; bytes)
-    {
-        uint carry = value;
-        foreach (ref digit; digits)
-        {
-            carry += digit * 256;
-            digit = carry % 58;
-            carry /= 58;
-        }
-        while (carry)
-        {
-            digits ~= carry % 58;
-            carry /= 58;
-        }
-    }
-    string result;
-    size_t zeroes;
-    while (zeroes < bytes.length && bytes[zeroes] == 0)
-    {
-        result ~= '1';
-        ++zeroes;
-    }
-    if (zeroes != bytes.length)
-        foreach_reverse (digit; digits)
-            result ~= alphabet[digit];
-    return result;
-}
-
-private ubyte[] decode58(string text)
-{
-    enforce(text.length >= 32 && text.length <= 44, "invalid public key/base58 hash length");
-    auto bytes = new ubyte[32];
-    foreach (ch; text)
-    {
-        uint carry = 58;
-        foreach (i, candidate; alphabet)
-            if (ch == candidate)
-                carry = cast(uint) i;
-        enforce(carry < 58, "invalid base58 digit");
-        foreach_reverse (ref value; bytes)
-        {
-            carry += cast(uint) value * 58;
-            value = cast(ubyte) carry;
-            carry >>= 8;
-        }
-        enforce(carry == 0, "base58 key overflow");
-    }
-    enforce(encode58(bytes) == text, "noncanonical base58 key");
-    return bytes;
-}
 
 private struct TestKey
 {

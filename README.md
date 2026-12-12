@@ -103,6 +103,7 @@ compiler limits you are likely to hit.
 | `make test-kernel-bank` | Escrow only, on a local validator |
 | `make test-harness-bank` | Agent creation only, on a local validator |
 | `make inspect-network` | Read-only checks against the live Slonana RPC |
+| `make probe-live-offer KERNEL=<id> PAYER=<address>` | Simulates one unsigned offer on a deployed kernel; sends nothing |
 
 ## Status
 

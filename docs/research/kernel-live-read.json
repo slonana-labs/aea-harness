@@ -86,5 +86,13 @@
       "live": "error 1105 (authority), 6794 units",
       "why": "same"
     }
-  ]
+  ],
+  "offerSimulation": {
+    "observed": "2026-12-11",
+    "slot": 129563731,
+    "payer": "7UxuQ3YDkuPZRTcEZzkZXbDGCnVgNCMtDUZ995QgTt52 (address only, unsigned)",
+    "tool": "make probe-live-offer",
+    "result": "error 1105 (JobStatus.authority) after 20733 compute units",
+    "cause": "offerRoles requires immutableJobDeployment, which requires the ProgramData upgrade authority to be none; the deployed kernel still has one"
+  }
 }

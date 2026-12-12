@@ -1,6 +1,6 @@
 .NOTPARALLEL:
 .DEFAULT_GOAL := build/aea-tool
-.PHONY: test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants
+.PHONY: probe-live-offer test build-sbf test-sbf test-protocol fixtures check inspect-network deploy-preflight check-docs format lint test-worker-mutants
 LDC ?= ldc2
 
 .PHONY: test-kernel-bank test-harness-bank test-worker-bank
@@ -14,7 +14,15 @@ test-harness-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
 test-worker-bank: build-sbf build/local-kernel-bank build/kernel-bank-run
 	build/kernel-bank-run build/sbf/kernel.so build/local-kernel-bank $(KERNEL_BANK_PORT) run-worker build/sbf/harness.so
 
-build/local-kernel-bank: tools/local_kernel_bank.d tools/host/elf.d tools/host/job_fixtures.d
+build/live-kernel-probe: tools/live_kernel_probe.d tools/host/base58.d tools/host/elf.d tools/host/job_fixtures.d
+	mkdir -p build
+	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -of=$@
+
+# Simulates one unsigned offer against a deployed kernel. Sends nothing and holds no key.
+probe-live-offer: build/live-kernel-probe
+	build/live-kernel-probe simulate-offer "$${SLON_RPC:-http://rpc.slonana.com:8899}" "$(KERNEL)" "$(PAYER)" "$${NONCE:-7001}"
+
+build/local-kernel-bank: tools/local_kernel_bank.d tools/host/base58.d tools/host/elf.d tools/host/job_fixtures.d
 	mkdir -p build
 	"$(LDC)" -O2 -boundscheck=on -Itools -i $< -L-l:libsodium.so.23 -of=$@
 
