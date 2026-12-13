@@ -22,8 +22,10 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 ## Harness worker transport, checked by reading
 
 - The call target is the kernel account the frame carries. `authenticateWorkerKernel` checks the loader metadata,
-  the exact ELF hash at preparation and a saved deployment commitment at execution. I did not trace the order of
-  that check against the first call.
+  the exact ELF hash at preparation and a saved deployment commitment at execution. It runs inside `load`
+  (`trustedParties`, status `identity`), and `runWorkerJobInstruction` reaches no CPI unless `load` returned 0.
+- The harness refuses a kernel that still has an upgrade authority. `make test-worker-mutants` breaks that rule,
+  the kernel image hash, the deploy slot and the post-call comparisons, and requires a failing case for each.
 - The worker signs only `accept`, and only with a program derived address that is re-derived and compared with the
   worker account before the call.
 - After the calls, the job and treasury balances are compared with a separate prediction from `planJob`, the
