@@ -947,6 +947,27 @@ void deployPreflightCommand()
 /// Breaks one kernel rule at a time through an overlay of that single file and requires a red test.
 void kernelMutants(Tools t)
 {
+    string[] sources;
+    foreach (name; ["job", "job_transition", "job_offer", "job_state"])
+        sources ~= readText("source/aea/" ~ name ~ ".d");
+    const unbroken = unbrokenRules(sources);
+    enforce(unbroken.length == 0, "no mutation breaks these rules and no waiver excuses them: " ~ unbroken
+            .join(", "));
+    bool[string] seen;
+    foreach (ref mutation; kernelMutations)
+        foreach (name; mutation.kills)
+            if (name !in seen)
+            {
+                seen[name] = true;
+                const binary = "build/kernel-mutants/baseline-" ~ name;
+                mkdirRecurse("build/kernel-mutants");
+                run([
+                    t.ldc, "-O2", "-boundscheck=on", "-Isource", "-Itools", "-i",
+                    "tests/" ~ name ~ "_test.d", "-of=" ~ binary
+                ]);
+                const result = execute([binary], maxOutput: 8 * 1024 * 1024);
+                enforce(result.status == 0, "the unmodified " ~ name ~ " test must pass before mutants mean anything");
+            }
     string[] missed;
     foreach (index, ref mutation; kernelMutations)
     {

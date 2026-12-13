@@ -1,5 +1,6 @@
 module job_test;
 
+import aea.aggregate : maxInputBytes;
 import aea.bytes;
 import aea.hashing;
 import aea.job;
@@ -190,6 +191,19 @@ private size_t ownedPlanChecks()
             assert(plan.state.phase == JobPhase.earned && plan.state.settledAmount == 0);
         });
         assert(state.meta == metaBefore && bytes == jobRecord(2, true));
+        auto restored = command;
+        restored.result = jobOutput(true);
+        auto blank = observation;
+        blank.resultHash[] = 0;
+        planJob(state, restored, blank, result);
+        assert(result.match!((ref const SlonError error) => error.detail == JobStatus.hash,
+            (ref const JobPlan _) => false), "a zero result digest is refused");
+        JobMeta sized = state.meta;
+        foreach (length; [cast(ushort) 0, 42, cast(ushort)(maxInputBytes + 1)])
+        {
+            sized.inputLength = cast(ushort) length;
+            assert(validateJob(sized) == JobStatus.shape, "an out of range input length is refused");
+        }
         planJob(state, command, observation, result);
         assert(result.match!((ref const SlonError error) => error.detail == JobStatus.result,
             (ref const JobPlan _) => false), "failed submission replaces previous successful plan");
@@ -202,7 +216,7 @@ private size_t ownedPlanChecks()
     foreach (ch; digest)
         assert(ch == 165, "failed hash cannot expose partial digest");
     failHash = 0;
-    return 6;
+    return 10;
 }
 
 void main()

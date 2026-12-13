@@ -10,7 +10,8 @@ private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_of
 ];
 
 /// Not listed: the payout bound is enforced three times (`principalCovered`, `fundedAmount`, `paymentValid`),
-/// so removing any one of them changes nothing a test can see.
+/// so removing any one of them changes nothing a test can see. The two `knownOperation` checks are also backed by
+/// the switch default, `commandShape` and `writableJob`.
 immutable Mutation[] kernelMutations = [
     Mutation("sweep works outside a terminal phase", job,
             "require!(terminal, JobStatus.phase), sweep", "sweep",
@@ -57,6 +58,8 @@ immutable Mutation[] kernelMutations = [
     Mutation("a payer with no rent floor funds an offer", state, "require!(payerRentPresent, JobStatus.funding),", "",
             funding),
     Mutation("an offer may carry a zero price", state, "require!(pricePresent, JobStatus.funding),", "", funding),
+    Mutation("an offer skips the rent admission rule", state, "require!(rentAdmitted, JobStatus.funding),", "",
+            funding),
     Mutation("an offer may carry a zero rent floor", state, "input.observation.floor != 0 &&", "", funding),
     Mutation("an offer may exceed the rent bound", state, "&& input.observation.floor <= input.observation.maximumRent",
             "", funding),
@@ -71,4 +74,65 @@ immutable Mutation[] kernelMutations = [
     Mutation("a pre-funded job address is charged in full", state,
             "return input.observation.opening < required ? required - input.observation.opening : 0;",
             "return required;", funding),
+    Mutation("acceptance needs no worker signature", job,
+            "require!(actorIs!\"worker\", JobStatus.authority),\n            require!(beforeAcceptance",
+            "require!(beforeAcceptance", lifecycle),
+    Mutation("a result without a digest is accepted", job, "require!(resultHasDigest, JobStatus.hash),", "", lifecycle),
+    Mutation("pay works outside the earned phase", job,
+            "pipeline!(require!(phaseIs!(JobPhase.earned), JobStatus.phase), collect)", "pipeline!(collect)",
+            lifecycle),
+    Mutation("failure needs no worker signature", job,
+            "require!(actorIs!\"worker\", JobStatus.authority),\n                reasonValue",
+            "reasonValue", lifecycle),
+    Mutation("a malformed command passes the shape check", job, "require!(commandShape, JobStatus.shape),", "",
+            lifecycle),
+    Mutation("an unobserved rent rate is accepted", job, "require!(rentObserved, JobStatus.balance),", "", lifecycle),
+    Mutation("a job record with a bad identity is valid", state, "require!(identitiesValid, JobStatus.terms),", "",
+            lifecycle),
+    Mutation("a job record with bad funding is valid", state, "require!(fundingValid, JobStatus.terms),", "",
+            lifecycle),
+    Mutation("a job record with bad deadlines is valid", state, "require!(deadlinesValid, JobStatus.terms),", "",
+            lifecycle),
+    Mutation("a job record of the wrong length is valid", state, "require!(inputLengthValid, JobStatus.shape),", "",
+            lifecycle),
+    Mutation("a job record in an unknown phase is valid", state,
+            "require!(inputLengthValid, JobStatus.shape),\n            require!(phaseValid, JobStatus.state)",
+            "require!(inputLengthValid, JobStatus.shape)", lifecycle),
+    Mutation("a wrong account count is accepted", transition,
+            "require!(accountCountValid, JobStatus.shape),\n            require!(writableJob",
+            "require!(writableJob", lifecycle),
+    Mutation("a read-only job account is accepted", transition,
+            "\n            require!(writableJob, JobStatus.authority))(context, checked)", ")(context, checked)",
+            lifecycle),
 ];
+
+/// Rules left out on purpose, each backed by another layer (see the note above the table).
+immutable string[] waivedRules = ["principalCovered", "fundedAmount", "knownOperation"];
+
+/// Every `require!` rule name in the given sources that no mutation breaks and no waiver excuses.
+string[] unbrokenRules(const(string)[] sources)
+{
+    import std.algorithm : any, canFind, sort, uniq;
+    import std.array : array;
+    import std.ascii : isAlphaNum;
+    import std.string : indexOf;
+
+    string[] names;
+    foreach (string text; sources)
+        for (string rest = text;;)
+        {
+            const at = rest.indexOf("require!(");
+            if (at < 0)
+                break;
+            rest = rest[at + 9 .. $];
+            size_t end;
+            while (end < rest.length && rest[end].isAlphaNum)
+                end++;
+            names ~= rest[0 .. end].idup;
+        }
+    string[] missing;
+    foreach (name; names.sort.uniq)
+        if (!waivedRules.canFind(name) && !kernelMutations.any!(row => row.from.canFind("require!(" ~ name)))
+            missing ~= name;
+    return missing;
+}
