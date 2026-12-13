@@ -99,7 +99,7 @@ compiler limits you are likely to hit.
 | `make build-sbf` | Build the programs into `build/sbf/` |
 | `make check-docs` | Check links and code fences in the docs |
 | `make test-worker-mutants` | Break the paid-work rules one by one and require a failing test |
-| `make test-kernel-mutants` | Break the kernel's money rules one by one and require a native test to fail |
+| `make test-kernel-mutants` | Break the kernel's money rules one by one and require a native test to fail; `make check` runs it |
 | `make test-worker-bank` | Agent earns from a job on a local validator |
 | `make test-kernel-bank` | Escrow only, on a local validator |
 | `make test-harness-bank` | Agent creation only, on a local validator |

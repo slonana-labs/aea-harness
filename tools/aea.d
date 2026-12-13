@@ -1083,6 +1083,7 @@ int main(string[] args)
             timed("style", () => checkStyle(false));
             timed("native tests", () => nativeTests(t));
             timed("build sbf", () => buildSbf(t));
+            timed("kernel mutants", () => kernelMutants(t));
             timed("vm checks", () => vmChecks(t));
             timed("aggregate corpus", () { runCorpus("aggregate"); });
             timed("protocol corpus", () { runCorpus("protocol"); });

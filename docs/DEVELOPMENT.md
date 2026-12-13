@@ -305,8 +305,8 @@ changing the adapter or its cases. When you add a rule, add a case and a break.
 only the one broken file into `build/kernel-mutants/`, puts it first on the
 import path and requires a native test to fail. The
 [list of breaks](../tools/host/kernel_mutations.d) names the rules it does not
-cover, because the payout bound is enforced three times over. It is not part of
-`make check`; run it after changing `job.d`, `job_transition.d`, `job_offer.d` or `job_state.d`.
+cover, because the payout bound is enforced three times over. `make check` runs it,
+about two minutes, so a change to `job.d`, `job_transition.d`, `job_offer.d` or `job_state.d` cannot skip it.
 
 Neither check runs on a validator. Address derivation is a lookup table, and
 nothing enforces account privileges or rolls back a failed transaction. Those
