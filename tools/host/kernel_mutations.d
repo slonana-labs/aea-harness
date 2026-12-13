@@ -4,8 +4,10 @@ module host.kernel_mutations;
 import host.worker_mutations : Mutation;
 
 private enum job = "source/aea/job.d", transition = "source/aea/job_transition.d",
-    offer = "source/aea/job_offer.d";
-private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_offer"];
+    offer = "source/aea/job_offer.d", state = "source/aea/job_state.d";
+private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_offer"], funding = [
+    "job"
+];
 
 /// Not listed: the payout bound is enforced three times (`principalCovered`, `fundedAmount`, `paymentValid`),
 /// so removing any one of them changes nothing a test can see.
@@ -52,4 +54,21 @@ immutable Mutation[] kernelMutations = [
     Mutation("the refund address is not vetted", offer, "&& safeIdentity(offer.refund, layout)", "", offering),
     Mutation("an offer is accepted at or after the kernel's deploy slot", offer,
             "output.slot <= number(bytes, frame.accounts[4].dataOffset + 4)", "false", offering),
+    Mutation("a payer with no rent floor funds an offer", state, "require!(payerRentPresent, JobStatus.funding),", "",
+            funding),
+    Mutation("an offer may carry a zero price", state, "require!(pricePresent, JobStatus.funding),", "", funding),
+    Mutation("an offer may carry a zero rent floor", state, "input.observation.floor != 0 &&", "", funding),
+    Mutation("an offer may exceed the rent bound", state, "&& input.observation.floor <= input.observation.maximumRent",
+            "", funding),
+    Mutation("the offer total may overflow", state, "require!(totalFits, JobStatus.overflow, ErrKind.overflow),", "",
+            funding),
+    Mutation("an offer may exceed the debit cap", state,
+            "require!(debitAdmitted, JobStatus.funding, ErrKind.insufficient),", "", funding),
+    Mutation("an offer may overdraw the payer", state,
+            "require!(debitFunded, JobStatus.funding, ErrKind.insufficient),", "", funding),
+    Mutation("an offer may strand the payer below its rent floor", state,
+            "require!(payerRetained, JobStatus.funding, ErrKind.insufficient),", "", funding),
+    Mutation("a pre-funded job address is charged in full", state,
+            "return input.observation.opening < required ? required - input.observation.opening : 0;",
+            "return required;", funding),
 ];
