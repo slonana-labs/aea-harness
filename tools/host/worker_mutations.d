@@ -10,6 +10,8 @@ struct Mutation
     string rule, file, from, to;
     /// Each entry must be part of at least one failing case name.
     string[] kills;
+    /// Further edits to the same file as from, to pairs, each applied once after the first.
+    string[] more;
 }
 
 private enum accounts = "source/aea/worker_job_accounts.d", trust = "source/aea/worker_job_trust.d",
@@ -84,12 +86,19 @@ immutable Mutation[] workerMutations = [
             ["one slot past the deadline"]),
 ];
 
-/// The source with exactly one occurrence replaced.
+/// The source with exactly one occurrence of each edit replaced.
 string mutated(string source, ref const Mutation mutation)
 {
-    enforce(source.count(mutation.from) == 1, mutation.rule ~ ": the text to break must occur once in "
-            ~ mutation.file);
-    return source.replace(mutation.from, mutation.to);
+    enforce(mutation.more.length % 2 == 0, mutation.rule ~ ": the extra edits come in pairs");
+    string text = source;
+    const edits = [mutation.from, mutation.to] ~ mutation.more;
+    for (size_t i = 0; i < edits.length; i += 2)
+    {
+        enforce(text.count(edits[i]) == 1, mutation.rule ~ ": the text to break must occur once in "
+                ~ mutation.file);
+        text = text.replace(edits[i], edits[i + 1]);
+    }
+    return text;
 }
 
 /// The expected cases no failure mentions. Empty means the defect was caught where intended.

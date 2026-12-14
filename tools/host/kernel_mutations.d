@@ -10,10 +10,9 @@ private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_of
 ],
     workerAdmission = ["worker_job"];
 
-/// Not listed: the payout bound is enforced three times (`principalCovered`, `fundedAmount`, `paymentValid`),
-/// so removing any one of them changes nothing a test can see. The two `knownOperation` checks are also backed by
-/// the switch default, `commandShape` and `writableJob`. `validPaidState` and `paidPhase` back each other, so only
-/// their pair is broken.
+/// Pairs, not singles: `principalCovered` and `fundedAmount` both stop a payout cutting into the storage floor,
+/// `validPaidState` and `paidPhase` both refuse a bad paid state, so each pair is broken together. The two
+/// `knownOperation` checks are also backed by the switch default, `commandShape` and `writableJob`.
 immutable Mutation[] kernelMutations = [
     Mutation("sweep works outside a terminal phase", job,
             "require!(terminal, JobStatus.phase), sweep", "sweep",
@@ -155,11 +154,13 @@ immutable Mutation[] kernelMutations = [
             workerAdmission),
     Mutation("the worker skips validOffer", workerJob,
             "require!(validOffer, WorkerStatus.state),", "", workerAdmission),
+    Mutation("a payout may cut into the storage floor", job, "require!(fundedAmount, JobStatus.balance),", "",
+            lifecycle, ["require!(principalCovered, JobStatus.balance),", ""]),
 ];
 
 /// Rules left out on purpose, each backed by another layer (see the note above the table).
 immutable string[] waivedRules = [
-    "principalCovered", "fundedAmount", "knownOperation"
+    "knownOperation"
 ];
 
 /// Every `require!` rule name in the given sources that no mutation breaks and no waiver excuses.
@@ -185,7 +186,8 @@ string[] unbrokenRules(const(string)[] sources)
         }
     string[] missing;
     foreach (name; names.sort.uniq)
-        if (!waivedRules.canFind(name) && !kernelMutations.any!(row => row.from.canFind("require!(" ~ name)))
+        if (!waivedRules.canFind(name) && !kernelMutations.any!(row => ([row.from] ~ row.more)
+                .any!(text => text.canFind("require!(" ~ name))))
             missing ~= name;
     return missing;
 }
