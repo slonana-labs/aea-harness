@@ -7,6 +7,8 @@ import host.loader_survey : brokenAssumptions;
 import host.deploy : Artifact;
 import std.array : join;
 import std.parallelism : parallel;
+import std.range : iota;
+import std.string : split;
 import host.corpus;
 import host.docs;
 import host.cpi_checks;
@@ -975,26 +977,49 @@ void kernelMutants(Tools t)
         const result = execute([binary], maxOutput: 8 * 1024 * 1024);
         enforce(result.status == 0, "the unmodified " ~ name ~ " test must pass before mutants mean anything");
     }
-    auto caught = new bool[kernelMutations.length];
-    foreach (index, ref mutation; parallel(kernelMutations, 1))
+    string[] controls;
+    foreach (ref mutation; kernelMutations)
+        foreach (name; mutation.kills)
+            if (!controls.canFind(mutation.file ~ "|" ~ name))
+                controls ~= mutation.file ~ "|" ~ name;
+    const mutantCount = kernelMutations.length;
+    auto caught = new bool[mutantCount];
+    auto clean = new bool[controls.length];
+
+    int testStatus(string overlay, string name)
     {
+        const binary = overlay ~ name;
+        run([
+            t.ldc, "-O2", "-boundscheck=on", "-I" ~ overlay ~ "source", "-Isource", "-Itools",
+            "-i", "-od=" ~ overlay ~ name ~ "-obj", "tests/" ~ name ~ "_test.d", "-of=" ~ binary
+        ]);
+        return execute([binary], maxOutput: 8 * 1024 * 1024).status;
+    }
+
+    // Controls run beside the mutants: an unmodified overlay must stay green if the runs are isolated.
+    foreach (index; parallel(iota(mutantCount + controls.length), 1))
+    {
+        if (index >= mutantCount)
+        {
+            const parts = controls[index - mutantCount].split("|");
+            const overlay = "build/kernel-mutants/control-" ~ (index - mutantCount).to!string ~ "/";
+            mkdirRecurse(dirName(buildPath(overlay, parts[0])));
+            write(buildPath(overlay, parts[0]), readText(parts[0]));
+            clean[index - mutantCount] = testStatus(overlay, parts[1]) == 0;
+            continue;
+        }
+        ref mutation = kernelMutations[index];
         const overlay = "build/kernel-mutants/" ~ index.to!string ~ "/";
         const target = buildPath(overlay, mutation.file);
         mkdirRecurse(dirName(target));
         write(target, mutated(readText(mutation.file), mutation));
         bool red;
         foreach (name; mutation.kills)
-        {
-            const binary = overlay ~ name;
-            run([
-                t.ldc, "-O2", "-boundscheck=on", "-I" ~ overlay ~ "source", "-Isource", "-Itools",
-                "-i", "-od=" ~ overlay ~ name ~ "-obj", "tests/" ~ name ~ "_test.d", "-of=" ~ binary
-            ]);
-            const result = execute([binary], maxOutput: 8 * 1024 * 1024);
-            red = red || result.status != 0;
-        }
+            red = red || testStatus(overlay, name) != 0;
         caught[index] = red;
     }
+    foreach (index, ok; clean)
+        enforce(ok, "an unmodified copy of " ~ controls[index] ~ " fails, so parallel runs are not isolated");
     string[] missed;
     foreach (index, ref mutation; kernelMutations)
     {
