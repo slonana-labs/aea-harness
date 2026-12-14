@@ -31,6 +31,13 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 - After the calls, the job and treasury balances are compared with a separate prediction from `planJob`, the
   destination must equal the stored treasury, and every other account is hashed before and after.
 
+## Worker admission rules, measured 2026-12-14
+
+`make test-worker-mutants` passes: 19 deliberate defects, each caught. The worker admission pipeline in
+`source/aea/worker_job.d` has 25 `require!` rules (margin, price and cost coverage, windows, phases, payment) and
+none of their names appears in `tools/host/worker_mutations.d`. Some are probably caught through the body rows
+that do exist, but that is unchecked. The kernel gate fails on an unnamed rule; the worker gate does not.
+
 ## Not covered
 
 The rest of the harness is not read line by line: creation, persistence, the MCP server, the oracle and the decision
