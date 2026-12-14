@@ -33,10 +33,15 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 
 ## Worker admission rules, measured 2026-12-14
 
-`make test-worker-mutants` passes: 19 deliberate defects, each caught. The worker admission pipeline in
-`source/aea/worker_job.d` has 25 `require!` rules (margin, price and cost coverage, windows, phases, payment) and
-none of their names appears in `tools/host/worker_mutations.d`. Some are probably caught through the body rows
-that do exist, but that is unchecked. The kernel gate fails on an unnamed rule; the worker gate does not.
+`make test-worker-mutants` passes: 19 deliberate defects, each caught, but its table named none of the 25 `require!`
+rules in `source/aea/worker_job.d` (margin, price and cost coverage, windows, phases, payment).
+
+Closed the same day through the fast native gate: `make test-kernel-mutants` now removes each of those rules in
+turn and requires `tests/worker_job_test.d` to fail, and refuses any rule with no row or waiver. 21 were caught
+at once or after new tests for the offered phase, the prepared window and the kernel deadline limits. Three were
+not, and are backed by another layer: `validOffer` by the aggregate step in `admissionValue`, and
+`validPaidState` and `paidPhase` by each other, so their pair is broken together and caught. The worker gate
+itself still has no unnamed-rule check.
 
 ## Not covered
 

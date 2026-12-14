@@ -948,7 +948,7 @@ void deployPreflightCommand()
 void kernelMutants(Tools t)
 {
     string[] sources;
-    foreach (name; ["job", "job_transition", "job_offer", "job_state"])
+    foreach (name; ["job", "job_transition", "job_offer", "job_state", "worker_job"])
         sources ~= readText("source/aea/" ~ name ~ ".d");
     const unbroken = unbrokenRules(sources);
     enforce(unbroken.length == 0, "no mutation breaks these rules and no waiver excuses them: " ~ unbroken

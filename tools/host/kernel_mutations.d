@@ -1,17 +1,19 @@
-/// Deliberate defects in the kernel's money rules. Each must turn a native test red.
+/// Deliberate defects in the kernel and worker admission rules. Each must turn a native test red.
 module host.kernel_mutations;
 
 import host.worker_mutations : Mutation;
 
 private enum job = "source/aea/job.d", transition = "source/aea/job_transition.d",
-    offer = "source/aea/job_offer.d", state = "source/aea/job_state.d";
+    offer = "source/aea/job_offer.d", state = "source/aea/job_state.d", workerJob = "source/aea/worker_job.d";
 private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_offer"], funding = [
     "job"
-];
+],
+    workerAdmission = ["worker_job"];
 
 /// Not listed: the payout bound is enforced three times (`principalCovered`, `fundedAmount`, `paymentValid`),
 /// so removing any one of them changes nothing a test can see. The two `knownOperation` checks are also backed by
-/// the switch default, `commandShape` and `writableJob`.
+/// the switch default, `commandShape` and `writableJob`. `validOffer` is backed by the aggregate step in
+/// `admissionValue`, and `validPaidState` and `paidPhase` back each other, so only their pair is broken.
 immutable Mutation[] kernelMutations = [
     Mutation("sweep works outside a terminal phase", job,
             "require!(terminal, JobStatus.phase), sweep", "sweep",
@@ -104,10 +106,59 @@ immutable Mutation[] kernelMutations = [
     Mutation("a read-only job account is accepted", transition,
             "\n            require!(writableJob, JobStatus.authority))(context, checked)", ")(context, checked)",
             lifecycle),
+    Mutation("the worker skips validPolicy", workerJob,
+            "require!(validPolicy, WorkerStatus.policy),", "", workerAdmission),
+    Mutation("the worker skips isolatedAuthority", workerJob,
+            "require!(isolatedAuthority, WorkerStatus.identity),", "", workerAdmission),
+    Mutation("the worker skips boundOffer", workerJob,
+            "require!(boundOffer, WorkerStatus.identity),", "", workerAdmission),
+    Mutation("the worker skips offeredPhase", workerJob,
+            "require!(offeredPhase, WorkerStatus.phase),", "", workerAdmission),
+    Mutation("the worker skips futureWindow", workerJob,
+            "require!(futureWindow, WorkerStatus.deadline),", "", workerAdmission),
+    Mutation("the worker skips sufficientSlack", workerJob,
+            "require!(sufficientSlack, WorkerStatus.deadline),", "", workerAdmission),
+    Mutation("the worker skips beforeKernelDeadlines", workerJob,
+            "require!(beforeKernelDeadlines, WorkerStatus.deadline),", "", workerAdmission),
+    Mutation("the worker skips costCovered", workerJob,
+            "require!(costCovered, WorkerStatus.margin),", "", workerAdmission),
+    Mutation("the worker skips positiveMargin", workerJob,
+            "require!(positiveMargin, WorkerStatus.margin),", "", workerAdmission),
+    Mutation("the worker skips marginRateCovered", workerJob,
+            "require!(marginRateCovered, WorkerStatus.margin),", "", workerAdmission),
+    Mutation("the worker skips rentObserved", workerJob,
+            "require!(rentObserved, WorkerStatus.funding),", "", workerAdmission),
+    Mutation("the worker skips storageCovered", workerJob,
+            "require!(storageCovered, WorkerStatus.funding),", "", workerAdmission),
+    Mutation("the worker skips priceCovered", workerJob,
+            "require!(priceCovered, WorkerStatus.funding),", "", workerAdmission),
+    Mutation("the worker skips validAdmission", workerJob,
+            "require!(validAdmission, WorkerStatus.state),", "", workerAdmission),
+    Mutation("the worker skips immutableTerms", workerJob,
+            "require!(immutableTerms, WorkerStatus.identity),", "", workerAdmission),
+    Mutation("the worker skips exactResult", workerJob,
+            "require!(exactResult, WorkerStatus.result),", "", workerAdmission),
+    Mutation("the worker skips validWindow", workerJob,
+            "require!(validWindow, WorkerStatus.deadline),", "", workerAdmission),
+    Mutation("the worker skips currentExecution", workerJob,
+            "require!(currentExecution, WorkerStatus.deadline),", "", workerAdmission),
+    Mutation("the worker skips atomicPayment", workerJob,
+            "require!(atomicPayment, WorkerStatus.settlement),", "", workerAdmission),
+    Mutation("the worker skips jobDebit", workerJob,
+            "require!(jobDebit, WorkerStatus.settlement),", "", workerAdmission),
+    Mutation("the worker skips treasuryCredit", workerJob,
+            "require!(treasuryCredit, WorkerStatus.settlement),", "", workerAdmission),
+    Mutation("the worker skips provenPayment", workerJob,
+            "require!(provenPayment, WorkerStatus.settlement),", "", workerAdmission),
+    Mutation("the worker settles a paid state with no validity or phase rule", workerJob,
+            "require!(validPaidState, WorkerStatus.state),\n            require!(paidPhase, WorkerStatus.phase),", "",
+            workerAdmission),
 ];
 
 /// Rules left out on purpose, each backed by another layer (see the note above the table).
-immutable string[] waivedRules = ["principalCovered", "fundedAmount", "knownOperation"];
+immutable string[] waivedRules = [
+    "principalCovered", "fundedAmount", "knownOperation", "validOffer"
+];
 
 /// Every `require!` rule name in the given sources that no mutation breaks and no waiver excuses.
 string[] unbrokenRules(const(string)[] sources)

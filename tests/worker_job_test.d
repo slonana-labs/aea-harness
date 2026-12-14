@@ -55,6 +55,13 @@ private bool admitted(ref const JobState job, ref const WorkerPolicy terms, ref 
     });
 }
 
+private bool refusedOffer(ref const JobState job)
+{
+    const terms = policy(job);
+    const seen = observation();
+    return !admitted(job, terms, seen);
+}
+
 private WorkerAdmission admission(ref const JobState job)
 {
     const terms = policy(job);
@@ -148,6 +155,11 @@ private size_t boundaryChecks()
     const sharedPolicy = policy(reusedAuthority);
     const seen = observation();
     assert(!admitted(reusedAuthority, sharedPolicy, seen), "treasury may not be reused as worker authority");
+    JobState accepted = offer();
+    accepted.meta.phase = JobPhase.accepted;
+    accepted.meta.revision = 2;
+    accepted.meta.acceptedSlot = accepted.meta.createdSlot + 1;
+    assert(refusedOffer(accepted), "only an offered job is admitted");
     foreach (maximum; [false, true])
     {
         const job = offer(maximum);
@@ -160,7 +172,7 @@ private size_t boundaryChecks()
         assert(owned.result[0 .. owned.resultLength] == jobOutput(maximum));
         checks += 2;
     }
-    return checks + 1;
+    return checks + 2;
 }
 
 private JobState paidState(ref const WorkerAdmission admitted, ref const JobState before, ulong slot)
@@ -266,7 +278,32 @@ private size_t settlementChecks()
     WorkerAdmission alteredOutput = accepted;
     alteredOutput.result[4] ^= 1;
     assert(!settled(alteredOutput, paid, validPayment));
-    return checks + 2;
+    JobState notPaid = paid;
+    notPaid.meta.phase = JobPhase.earned;
+    assert(!settled(accepted, notPaid, validPayment), "only a paid job settles");
+    JobState wrongRevision = paid;
+    wrongRevision.meta.revision = 5;
+    assert(!settled(accepted, wrongRevision, validPayment), "a paid job has its final revision");
+    JobState refundReason = paid;
+    refundReason.meta.reason = RefundReason.workerFailure;
+    assert(!settled(accepted, refundReason, validPayment), "a paid job carries no refund reason");
+    static foreach (field; ["preparedSlot", "earliestSlot"])
+    {
+        {
+            WorkerAdmission up = accepted, down = accepted;
+            ++__traits(getMember, up, field);
+            --__traits(getMember, down, field);
+            assert(!settled(up, paid, validPayment) && !settled(down, paid, validPayment),
+                    "the prepared window is exact");
+        }
+    }
+    foreach (limit; [accepted.offered.acceptBy, accepted.offered.deliverBy])
+    {
+        WorkerAdmission late = accepted;
+        late.deadlineSlot = limit;
+        assert(!settled(late, paid, validPayment), "the deadline stays below the kernel's limits");
+    }
+    return checks + 8;
 }
 
 private ubyte[] workerSnapshot()
