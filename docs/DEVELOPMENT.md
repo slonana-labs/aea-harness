@@ -306,7 +306,7 @@ only the one broken file into `build/kernel-mutants/`, puts it first on the
 import path and requires a native test to fail. The
 [list of breaks](../tools/host/kernel_mutations.d) breaks rules that back each other in pairs and names the one
 check it leaves out, `knownOperation`. `make check` runs it,
-about six minutes, so a change to `job.d`, `job_transition.d`, `job_offer.d`, `job_state.d` or `worker_job.d` cannot skip it.
+about a minute on sixteen cores, so a change to `job.d`, `job_transition.d`, `job_offer.d`, `job_state.d` or `worker_job.d` cannot skip it.
 
 Neither check runs on a validator. Address derivation is a lookup table, and
 nothing enforces account privileges or rolls back a failed transaction. Those

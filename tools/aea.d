@@ -6,6 +6,7 @@ import host.network;
 import host.loader_survey : brokenAssumptions;
 import host.deploy : Artifact;
 import std.array : join;
+import std.parallelism : parallel;
 import host.corpus;
 import host.docs;
 import host.cpi_checks;
@@ -954,22 +955,28 @@ void kernelMutants(Tools t)
     enforce(unbroken.length == 0, "no mutation breaks these rules and no waiver excuses them: " ~ unbroken
             .join(", "));
     bool[string] seen;
+    string[] tests;
     foreach (ref mutation; kernelMutations)
         foreach (name; mutation.kills)
             if (name !in seen)
             {
                 seen[name] = true;
-                const binary = "build/kernel-mutants/baseline-" ~ name;
-                mkdirRecurse("build/kernel-mutants");
-                run([
-                    t.ldc, "-O2", "-boundscheck=on", "-Isource", "-Itools", "-i",
-                    "tests/" ~ name ~ "_test.d", "-of=" ~ binary
-                ]);
-                const result = execute([binary], maxOutput: 8 * 1024 * 1024);
-                enforce(result.status == 0, "the unmodified " ~ name ~ " test must pass before mutants mean anything");
+                tests ~= name;
             }
-    string[] missed;
-    foreach (index, ref mutation; kernelMutations)
+    mkdirRecurse("build/kernel-mutants");
+    foreach (name; parallel(tests, 1))
+    {
+        const binary = "build/kernel-mutants/baseline-" ~ name;
+        run([
+            t.ldc, "-O2", "-boundscheck=on", "-Isource", "-Itools", "-i",
+            "-od=build/kernel-mutants/baseline-" ~ name ~ "-obj", "tests/" ~ name ~ "_test.d",
+            "-of=" ~ binary
+        ]);
+        const result = execute([binary], maxOutput: 8 * 1024 * 1024);
+        enforce(result.status == 0, "the unmodified " ~ name ~ " test must pass before mutants mean anything");
+    }
+    auto caught = new bool[kernelMutations.length];
+    foreach (index, ref mutation; parallel(kernelMutations, 1))
     {
         const overlay = "build/kernel-mutants/" ~ index.to!string ~ "/";
         const target = buildPath(overlay, mutation.file);
@@ -981,14 +988,18 @@ void kernelMutants(Tools t)
             const binary = overlay ~ name;
             run([
                 t.ldc, "-O2", "-boundscheck=on", "-I" ~ overlay ~ "source", "-Isource", "-Itools",
-                "-i",
-                "tests/" ~ name ~ "_test.d", "-of=" ~ binary
+                "-i", "-od=" ~ overlay ~ name ~ "-obj", "tests/" ~ name ~ "_test.d", "-of=" ~ binary
             ]);
             const result = execute([binary], maxOutput: 8 * 1024 * 1024);
             red = red || result.status != 0;
         }
-        writeln(red ? "caught  " : "MISSED  ", mutation.rule);
-        if (!red)
+        caught[index] = red;
+    }
+    string[] missed;
+    foreach (index, ref mutation; kernelMutations)
+    {
+        writeln(caught[index] ? "caught  " : "MISSED  ", mutation.rule);
+        if (!caught[index])
             missed ~= mutation.rule;
     }
     enforce(missed.length == 0, "no native test fails for: " ~ missed.join("; "));
