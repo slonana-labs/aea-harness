@@ -155,6 +155,9 @@ private size_t boundaryChecks()
     const sharedPolicy = policy(reusedAuthority);
     const seen = observation();
     assert(!admitted(reusedAuthority, sharedPolicy, seen), "treasury may not be reused as worker authority");
+    JobState shortLength = offer();
+    --shortLength.meta.inputLength;
+    assert(refusedOffer(shortLength), "an offer records the length of its payload");
     JobState accepted = offer();
     accepted.meta.phase = JobPhase.accepted;
     accepted.meta.revision = 2;
@@ -172,7 +175,7 @@ private size_t boundaryChecks()
         assert(owned.result[0 .. owned.resultLength] == jobOutput(maximum));
         checks += 2;
     }
-    return checks + 2;
+    return checks + 3;
 }
 
 private JobState paidState(ref const WorkerAdmission admitted, ref const JobState before, ulong slot)

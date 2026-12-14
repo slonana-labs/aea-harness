@@ -41,11 +41,12 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 rules in `source/aea/worker_job.d` (margin, price and cost coverage, windows, phases, payment).
 
 Closed the same day through the fast native gate: `make test-kernel-mutants` now removes each of those rules in
-turn and requires `tests/worker_job_test.d` to fail, and refuses any rule with no row or waiver. 21 were caught
-at once or after new tests for the offered phase, the prepared window and the kernel deadline limits. Three were
-not, and are backed by another layer: `validOffer` by the aggregate step in `admissionValue`, and
-`validPaidState` and `paidPhase` by each other, so their pair is broken together and caught. The worker gate
-itself still has no unnamed-rule check.
+turn and requires `tests/worker_job_test.d` to fail, and refuses any rule with no row or waiver. 23 were caught
+singly, some after new tests for the offered phase, the prepared window, the kernel deadline limits and an offer
+whose recorded input length disagrees with its payload. Two are backed by each other, `validPaidState` and
+`paidPhase`, so their pair is broken together and caught. I first waived `validOffer` as redundant with the
+aggregate step in `admissionValue`; that was wrong, and the length test shows only `validOffer` refuses it. The
+worker gate itself still has no unnamed-rule check.
 
 ## Not covered
 

@@ -12,8 +12,8 @@ private enum string[] lifecycle = ["job_transition", "job"], offering = ["job_of
 
 /// Not listed: the payout bound is enforced three times (`principalCovered`, `fundedAmount`, `paymentValid`),
 /// so removing any one of them changes nothing a test can see. The two `knownOperation` checks are also backed by
-/// the switch default, `commandShape` and `writableJob`. `validOffer` is backed by the aggregate step in
-/// `admissionValue`, and `validPaidState` and `paidPhase` back each other, so only their pair is broken.
+/// the switch default, `commandShape` and `writableJob`. `validPaidState` and `paidPhase` back each other, so only
+/// their pair is broken.
 immutable Mutation[] kernelMutations = [
     Mutation("sweep works outside a terminal phase", job,
             "require!(terminal, JobStatus.phase), sweep", "sweep",
@@ -153,11 +153,13 @@ immutable Mutation[] kernelMutations = [
     Mutation("the worker settles a paid state with no validity or phase rule", workerJob,
             "require!(validPaidState, WorkerStatus.state),\n            require!(paidPhase, WorkerStatus.phase),", "",
             workerAdmission),
+    Mutation("the worker skips validOffer", workerJob,
+            "require!(validOffer, WorkerStatus.state),", "", workerAdmission),
 ];
 
 /// Rules left out on purpose, each backed by another layer (see the note above the table).
 immutable string[] waivedRules = [
-    "principalCovered", "fundedAmount", "knownOperation", "validOffer"
+    "principalCovered", "fundedAmount", "knownOperation"
 ];
 
 /// Every `require!` rule name in the given sources that no mutation breaks and no waiver excuses.
