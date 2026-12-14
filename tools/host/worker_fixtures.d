@@ -498,6 +498,9 @@ private void recordCases(ref Builder b)
         world.action[92 .. 124] = strangerKey;
     });
     b.prepare("job with a foreign magic", 1100, (ref world, ref wire) { world.job[0] ^= 1; });
+    b.prepare("job input differs from its recorded hash", identity, (ref world, ref wire) {
+        world.job[256] ^= 1;
+    });
 
     b.prepare("stale core revision", state, (ref world, ref wire) { wire[4] = 2; });
     b.prepare("stale action revision", state, (ref world, ref wire) { wire[12] = 2; });

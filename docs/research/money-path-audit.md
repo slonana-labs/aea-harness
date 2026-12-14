@@ -24,6 +24,10 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 - The call target is the kernel account the frame carries. `authenticateWorkerKernel` checks the loader metadata,
   the exact ELF hash at preparation and a saved deployment commitment at execution. It runs inside `load`
   (`trustedParties`, status `identity`), and `runWorkerJobInstruction` reaches no CPI unless `load` returned 0.
+- `verifyJobHashes` runs in the kernel's transition, in the worker when it loads the job (`boundJob`), after every
+  kernel call (`reloadedJob`) and on the read path. The load-time check had no case; the corpus case "job input
+  differs from its recorded hash" and its mutant now pin it. Settlement and admission rely on this, not on their
+  own payload rules, which is why a flipped `inputHash` or `outputHash` is not refused by `planWorkerJob`.
 - The harness refuses a kernel that still has an upgrade authority. `make test-worker-mutants` breaks that rule,
   the kernel image hash, the deploy slot and the post-call comparisons, and requires a failing case for each.
 - The worker signs only `accept`, and only with a program derived address that is re-derived and compared with the
@@ -33,7 +37,7 @@ Two real risks remain, neither of them a code defect in a rule that is meant to 
 
 ## Worker admission rules, measured 2026-12-14
 
-`make test-worker-mutants` passes: 19 deliberate defects, each caught, but its table named none of the 25 `require!`
+`make test-worker-mutants` passes: 20 deliberate defects, each caught, but its table named none of the 25 `require!`
 rules in `source/aea/worker_job.d` (margin, price and cost coverage, windows, phases, payment).
 
 Closed the same day through the fast native gate: `make test-kernel-mutants` now removes each of those rules in
