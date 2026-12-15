@@ -984,16 +984,17 @@ void kernelMutants(Tools t)
                 controls ~= mutation.file ~ "|" ~ name;
     const mutantCount = kernelMutations.length;
     auto caught = new bool[mutantCount];
+    auto how = new string[mutantCount];
     auto clean = new bool[controls.length];
 
-    int testStatus(string overlay, string name)
+    auto testRun(string overlay, string name)
     {
         const binary = overlay ~ name;
         run([
             t.ldc, "-O2", "-boundscheck=on", "-I" ~ overlay ~ "source", "-Isource", "-Itools",
             "-i", "-od=" ~ overlay ~ name ~ "-obj", "tests/" ~ name ~ "_test.d", "-of=" ~ binary
         ]);
-        return execute([binary], maxOutput: 8 * 1024 * 1024).status;
+        return execute([binary], maxOutput: 8 * 1024 * 1024);
     }
 
     // Controls run beside the mutants: an unmodified overlay must stay green if the runs are isolated.
@@ -1005,7 +1006,7 @@ void kernelMutants(Tools t)
             const overlay = "build/kernel-mutants/control-" ~ (index - mutantCount).to!string ~ "/";
             mkdirRecurse(dirName(buildPath(overlay, parts[0])));
             write(buildPath(overlay, parts[0]), readText(parts[0]));
-            clean[index - mutantCount] = testStatus(overlay, parts[1]) == 0;
+            clean[index - mutantCount] = testRun(overlay, parts[1]).status == 0;
             continue;
         }
         ref mutation = kernelMutations[index];
@@ -1013,23 +1014,38 @@ void kernelMutants(Tools t)
         const target = buildPath(overlay, mutation.file);
         mkdirRecurse(dirName(target));
         write(target, mutated(readText(mutation.file), mutation));
-        bool red;
+        bool red, asserts;
+        string other;
         foreach (name; mutation.kills)
-            red = red || testStatus(overlay, name) != 0;
+        {
+            const result = testRun(overlay, name);
+            if (result.status == 0)
+                continue;
+            red = true;
+            if (result.output.canFind("AssertError"))
+                asserts = true;
+            else if (other.length == 0)
+                other = "status " ~ result.status.to!string ~ ": " ~ result.output.split("\n")[0];
+        }
         caught[index] = red;
+        how[index] = asserts ? "" : other;
     }
     foreach (index, ok; clean)
         enforce(ok, "an unmodified copy of " ~ controls[index] ~ " fails, so parallel runs are not isolated");
     string[] missed;
+    size_t asserted;
     foreach (index, ref mutation; kernelMutations)
     {
-        writeln(caught[index] ? "caught  " : "MISSED  ", mutation.rule);
+        writeln(caught[index] ? "caught  " : "MISSED  ", mutation.rule,
+                how[index].length ? "  [" ~ how[index] ~ "]" : "");
         if (!caught[index])
             missed ~= mutation.rule;
+        else if (how[index].length == 0)
+            asserted++;
     }
     enforce(missed.length == 0, "no native test fails for: " ~ missed.join("; "));
-    writeln("PASS ", kernelMutations.length, " deliberate kernel defects, each caught by a native test; ",
-            controls.length, " unmodified controls stayed green");
+    writeln("PASS ", kernelMutations.length, " deliberate kernel defects, each caught by a native test (",
+            asserted, " by an assertion); ", controls.length, " unmodified controls stayed green");
 }
 
 /// Breaks one adapter rule at a time in a copy of the source and requires red checks.

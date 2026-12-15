@@ -48,6 +48,14 @@ whose recorded input length disagrees with its payload. Two are backed by each o
 aggregate step in `admissionValue`; that was wrong, and the length test shows only `validOffer` refuses it. The
 worker gate itself still has no unnamed-rule check.
 
+## How the native mutants fail
+
+The gate records how each mutant went red. 70 of 71 are caught by an assertion. One, skipping `validAdmission`, is
+caught by an `ArraySliceError` at `exactResult` (`worker_job.d`), which slices `expectedResult[0 .. resultLength]`
+and relies on `validAdmission` having bounded `resultLength` first. The harness builds with bounds checks off, so
+without that rule the slice would read past the buffer. The rule is present and enforced in order, but
+`exactResult` is not safe on its own.
+
 ## Not covered
 
 The rest of the harness is not read line by line: creation, persistence, the MCP server, the oracle and the decision
