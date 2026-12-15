@@ -1028,7 +1028,8 @@ void kernelMutants(Tools t)
             missed ~= mutation.rule;
     }
     enforce(missed.length == 0, "no native test fails for: " ~ missed.join("; "));
-    writeln("PASS ", kernelMutations.length, " deliberate kernel defects, each caught by a native test");
+    writeln("PASS ", kernelMutations.length, " deliberate kernel defects, each caught by a native test; ",
+            controls.length, " unmodified controls stayed green");
 }
 
 /// Breaks one adapter rule at a time in a copy of the source and requires red checks.

@@ -98,6 +98,7 @@ string mutated(string source, ref const Mutation mutation)
                 ~ mutation.file);
         text = text.replace(edits[i], edits[i + 1]);
     }
+    enforce(text != source, mutation.rule ~ ": the break changes nothing in " ~ mutation.file);
     return text;
 }
 
